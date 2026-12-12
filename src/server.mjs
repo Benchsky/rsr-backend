@@ -104,6 +104,35 @@ function createRateLimiter(limitPerMinute) {
   };
 }
 
+/**
+ * Call the provider and validate its JSON. Overlong prose is normalised by
+ * the validators, but a response can still fail strict safety validation
+ * (wrong keys, a class outside the allow-list, coordinates outside the
+ * image, malformed JSON). Rather than failing the user's request outright,
+ * ask the provider exactly once to repair its own output, naming the
+ * validation problem. Provider/transport errors (timeout, rate limit,
+ * unreachable) are not retried, and a second invalid response still 502s —
+ * invalid content is never passed to the app.
+ */
+async function callVisionValidated(vision, { prompt, imageBuffer, mimeType }, validate) {
+  try {
+    const raw = await vision.callVision({ prompt, imageBuffer, mimeType });
+    return validate(raw);
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.code !== 'invalid_provider_response') throw err;
+    const repairPrompt = [
+      prompt,
+      `Your previous reply was rejected: ${err.message}`,
+      'Reply again with one corrected JSON object only, in exactly the shape requested above:',
+      'no extra or missing keys, enum and class values exactly as specified, finding coordinates',
+      'as percentages with x+width <= 100 and y+height <= 100, at most 8 findings, and every',
+      'text field short (summary under 800 characters).',
+    ].join(' ');
+    const repaired = await vision.callVision({ prompt: repairPrompt, imageBuffer, mimeType });
+    return validate(repaired);
+  }
+}
+
 export function createServer({ config = configFromEnv(), provider, logger = console } = {}) {
   const vision = provider ?? createVisionProvider(config.provider);
   const allowRequest = createRateLimiter(config.rateLimitPerMinute);
@@ -154,21 +183,21 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
       // body.fileName is intentionally not forwarded or logged.
 
       if (isDetect) {
-        const raw = await vision.callVision({
+        const result = await callVisionValidated(vision, {
           prompt: buildDetectPrompt(body.selectedType, body.language),
           imageBuffer,
           mimeType: body.mimeType,
-        });
+        }, validateDetectResult);
         status = 200;
-        sendJson(res, 200, validateDetectResult(raw), cors);
+        sendJson(res, 200, result, cors);
       } else {
-        const raw = await vision.callVision({
+        const result = await callVisionValidated(vision, {
           prompt: buildDescribePrompt(body.scanType, body.style, body.language),
           imageBuffer,
           mimeType: body.mimeType,
-        });
+        }, (raw) => validateDescription(raw, body.scanType, body.language));
         status = 200;
-        sendJson(res, 200, validateDescription(raw, body.scanType, body.language), cors);
+        sendJson(res, 200, result, cors);
       }
     } catch (err) {
       const httpErr = err instanceof HttpError

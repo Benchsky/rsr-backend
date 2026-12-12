@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { decodeAndStripImage } from '../src/image.mjs';
 import { createVisionProvider } from '../src/provider.mjs';
 import { configFromEnv, createServer } from '../src/server.mjs';
-import { validateDescription } from '../src/validation.mjs';
+import { HttpError, truncateText, validateDescription, validateDetectResult } from '../src/validation.mjs';
 
 // Minimal valid 1x1 PNG and a structurally valid minimal JPEG (SOI, APP0, SOS...EOI).
 const PNG_1X1 = Buffer.from(
@@ -437,4 +437,123 @@ test('ultrasound and other_medical: detection, description, class rules', async 
     summary: 'This does not appear to be a medical image.',
   };
   assert.equal(validateDescription(structuredClone(notMedical), 'other_medical').verdict, 'not_a_scan');
+});
+
+test('overlong provider prose is truncated to caps, not rejected (Polish dental case)', () => {
+  // Regression: live Polish other_medical dental description 502'd with
+  // "summary must be a non-empty string (max 1200 chars)".
+  const sentence = 'Na zdjęciu widać zęby oraz kość żuchwy i szczęki w projekcji panoramicznej. ';
+  const finding = (i) => ({
+    id: `f${i}`, title: `Możliwa zmiana ${i} `.repeat(20),
+    location: 'Okolica zęba trzonowego po stronie lewej '.repeat(10),
+    appearance: 'Ciemniejszy obszar o nieregularnym kształcie '.repeat(30),
+    closestClass: 'uncertain', confidence: 'low',
+    x: 10, y: 10, width: 20, height: 20,
+  });
+  const overlong = {
+    verdict: 'possible_finding',
+    summary: sentence.repeat(40), // ~3000 chars
+    modalityView: 'Zdjęcie panoramiczne zębów. '.repeat(60),
+    visibleStructures: Array.from({ length: 20 }, (_, i) => `Struktura ${i} `.repeat(60)),
+    notableFeatures: Array.from({ length: 15 }, () => 'Cecha warta bliższego obejrzenia '.repeat(30)),
+    closestClass: 'uncertain',
+    uncertainty: 'Jedno zdjęcie nie wystarcza do pełnej oceny. '.repeat(50),
+    findings: Array.from({ length: 11 }, (_, i) => finding(i + 1)),
+  };
+  const json = validateDescription(overlong, 'other_medical', 'pl');
+  assert.ok(json.summary.length <= 1200, `summary ${json.summary.length}`);
+  assert.ok(json.summary.length > 600);
+  assert.ok(json.modalityView.length <= 800);
+  assert.equal(json.visibleStructures.length, 12);
+  assert.ok(json.visibleStructures.every((s) => s.length <= 500));
+  assert.equal(json.notableFeatures.length, 12);
+  assert.ok(json.notableFeatures.every((s) => s.length <= 500));
+  assert.equal(json.findings.length, 8);
+  for (const f of json.findings) {
+    assert.ok(f.title.length <= 160);
+    assert.ok(f.location.length <= 240);
+    assert.ok(f.appearance.length <= 600);
+    assert.equal(f.closestClass, 'uncertain');
+  }
+  // Safety sentence still appended, and the total stays within the cap.
+  assert.ok(json.uncertainty.length <= 1200, `uncertainty ${json.uncertainty.length}`);
+  assert.match(json.uncertainty, /nie jest diagnozą/);
+  assert.equal(json.verdict, 'possible_finding');
+
+  // Detection message is truncated too.
+  const detect = validateDetectResult({
+    detectedType: 'other_medical', confidence: 'high', message: sentence.repeat(20),
+  });
+  assert.ok(detect.message.length <= 500);
+
+  // Truncation prefers a sentence boundary and never splits code points.
+  assert.equal(truncateText('Krótkie zdanie.', 1200), 'Krótkie zdanie.');
+  const cut = truncateText(`${'A'.repeat(90)}. ${'B'.repeat(90)}`, 100);
+  assert.equal(cut, `${'A'.repeat(90)}.`);
+  const emoji = truncateText('😀'.repeat(50), 10);
+  assert.ok(Array.from(emoji).length <= 10);
+});
+
+test('safety validation still rejects after normalisation', () => {
+  // Overlong prose is fine, but a disallowed class / bad coordinates /
+  // empty summary must still be rejected (the server then repair-retries).
+  assert.throws(
+    () => validateDescription({ ...DESCRIBE_OK, summary: 'x'.repeat(3000), closestClass: 'banana' }, 'kidney_ct'),
+    /not a Kaggle class/,
+  );
+  const badCoords = structuredClone(DESCRIBE_OK);
+  badCoords.summary = 'y'.repeat(3000);
+  badCoords.findings[0].x = 90;
+  assert.throws(() => validateDescription(badCoords, 'kidney_ct'), /coordinates/);
+  assert.throws(
+    () => validateDescription({ ...DESCRIBE_OK, summary: '   ' }, 'kidney_ct'),
+    /summary must be a non-empty string/,
+  );
+});
+
+test('invalid provider JSON gets exactly one repair retry, then succeeds', async () => {
+  const bad = structuredClone(DESCRIBE_OK);
+  bad.findings[0].x = 90; // x + width > 100
+  const prompts = [];
+  const provider = stubProvider(async ({ prompt }) => {
+    prompts.push(prompt);
+    return prompts.length === 1 ? structuredClone(bad) : structuredClone(DESCRIBE_OK);
+  });
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).verdict, 'possible_finding');
+    assert.equal(prompts.length, 2);
+    assert.match(prompts[1], /Your previous reply was rejected/);
+    assert.match(prompts[1], /coordinates/);
+  });
+});
+
+test('repair retry that is still invalid returns 502 after two calls', async () => {
+  const bad = structuredClone(DESCRIBE_OK);
+  bad.closestClass = 'banana';
+  let calls = 0;
+  const provider = stubProvider(async () => { calls += 1; return structuredClone(bad); });
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 502);
+    assert.equal((await res.json()).error.code, 'invalid_provider_response');
+    assert.equal(calls, 2);
+  });
+});
+
+test('provider transport errors are not repair-retried', async () => {
+  let calls = 0;
+  const provider = stubProvider(async () => {
+    calls += 1;
+    throw new HttpError(504, 'provider_timeout', 'Vision provider timed out. Please try again.');
+  });
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 504);
+    assert.equal(calls, 1);
+  });
 });

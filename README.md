@@ -57,9 +57,12 @@ provider is an env change, not a code change.
 - Limits: JPEG/PNG only, magic-byte check, `MAX_IMAGE_BYTES` (default
   8 MiB → `413`), per-IP `RATE_LIMIT_PER_MINUTE` (default 30 → `429`),
   provider timeout (`504`), clear JSON errors `{error:{code,message}}`.
-- Strict response validation: exact fields, enums, string/array caps,
-  coordinates within the image, Kaggle-class allow-list. Invalid model
-  output returns `502` instead of reaching the app.
+- Strict response validation: exact fields, enums, coordinates within the
+  image, Kaggle-class allow-list. Overlong prose/lists/findings are
+  truncated/capped to the app's display limits instead of failing the
+  request; anything still invalid triggers exactly one provider repair
+  retry naming the problem, and only a second invalid response returns
+  `502` instead of reaching the app.
 - CORS via `ALLOWED_ORIGINS` (native apps don't need CORS; restrict it if
   you also serve a web client).
 

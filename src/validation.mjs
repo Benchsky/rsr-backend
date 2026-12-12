@@ -51,11 +51,39 @@ function exactKeys(obj, allowed, label) {
   }
 }
 
-function reqString(value, label, max = 2000) {
-  if (typeof value !== 'string' || value.trim().length === 0 || value.length > max) {
+/**
+ * Models occasionally return a perfectly usable description whose prose is
+ * simply longer than the app's display caps (seen live with a Polish
+ * other_medical dental description whose summary exceeded 1200 chars).
+ * Rejecting that with a 502 loses the whole result, so overlong prose is
+ * shortened deterministically instead: prefer ending at a sentence
+ * boundary, otherwise at a word boundary, and mark a mid-sentence cut with
+ * an ellipsis. This never relaxes the safety-relevant checks (verdict,
+ * Kaggle class allow-list, finding coordinates, safety sentence) — those
+ * still reject, and the server then asks the provider to repair its JSON.
+ */
+export function truncateText(value, max) {
+  const text = value.trim();
+  const chars = Array.from(text); // code points: never split a surrogate pair
+  if (chars.length <= max) return text;
+  const limit = Math.max(1, max - 1); // leave room for the ellipsis
+  const head = chars.slice(0, limit).join('');
+  // Sentence boundary reasonably close to the cap: cleanest ending.
+  const sentenceEnd = Math.max(
+    head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '),
+    head.lastIndexOf('.\n'), head.lastIndexOf('!\n'), head.lastIndexOf('?\n'),
+  );
+  if (sentenceEnd >= limit * 0.6) return head.slice(0, sentenceEnd + 1).trim();
+  const wordEnd = head.lastIndexOf(' ');
+  const cut = wordEnd >= limit * 0.6 ? head.slice(0, wordEnd) : head;
+  return `${cut.trimEnd()}…`;
+}
+
+function reqString(value, label, max = 2000, { truncate = true } = {}) {
+  if (typeof value !== 'string' || value.trim().length === 0 || (!truncate && value.trim().length > max)) {
     throw new HttpError(502, 'invalid_provider_response', `${label} must be a non-empty string (max ${max} chars).`);
   }
-  return value.trim();
+  return truncate ? truncateText(value, max) : value.trim();
 }
 
 function reqEnum(value, allowed, label) {
@@ -66,14 +94,16 @@ function reqEnum(value, allowed, label) {
 }
 
 function reqStringArray(value, label, maxItems = 12) {
-  if (!Array.isArray(value) || value.length > maxItems) {
-    throw new HttpError(502, 'invalid_provider_response', `${label} must be an array of at most ${maxItems} strings.`);
+  if (!Array.isArray(value)) {
+    throw new HttpError(502, 'invalid_provider_response', `${label} must be an array of strings.`);
   }
-  return value.map((item, i) => reqString(item, `${label}[${i}]`, 500));
+  // Overlong lists are capped, not rejected; each kept item is shortened
+  // to the per-item cap by reqString. Non-string/empty items still reject.
+  return value.slice(0, maxItems).map((item, i) => reqString(item, `${label}[${i}]`, 500));
 }
 
 export function normaliseClass(value, scanType) {
-  const raw = reqString(value, 'closestClass', 80);
+  const raw = reqString(value, 'closestClass', 80, { truncate: false });
   const lowered = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (['uncertain', 'not applicable', 'n/a', 'unknown'].includes(lowered)) return 'uncertain';
   const aliases = {
@@ -119,7 +149,7 @@ function validateFinding(value, index, scanType) {
       `${label} coordinates must be percentages within the image (x/y top-left, x+width and y+height <= 100).`);
   }
   return {
-    id: reqString(value.id, `${label}.id`, 40),
+    id: reqString(value.id, `${label}.id`, 40, { truncate: false }),
     title: reqString(value.title, `${label}.title`, 160),
     location: reqString(value.location, `${label}.location`, 240),
     appearance: reqString(value.appearance, `${label}.appearance`, 600),
@@ -142,19 +172,29 @@ export function validateDescription(value, scanType, language = 'en') {
   exactKeys(value,
     ['verdict', 'summary', 'modalityView', 'visibleStructures', 'notableFeatures', 'closestClass', 'uncertainty', 'findings'],
     'Description');
-  if (!Array.isArray(value.findings) || value.findings.length > 8) {
-    throw new HttpError(502, 'invalid_provider_response', 'findings must be an array of at most 8 items.');
+  if (!Array.isArray(value.findings)) {
+    throw new HttpError(502, 'invalid_provider_response', 'findings must be an array.');
   }
-  const findings = value.findings.map((f, i) => validateFinding(f, i, scanType));
+  // More highlights than the app can show: keep the first 8 rather than
+  // discarding the whole description. Kept findings are still fully
+  // validated (class allow-list and in-image coordinates included).
+  const findings = value.findings.slice(0, 8).map((f, i) => validateFinding(f, i, scanType));
   let verdict = reqEnum(value.verdict, VERDICTS, 'verdict');
   // Deterministic consistency reconciliation (never hide a finding, never
   // claim a finding that has no highlight):
   if (findings.length > 0 && (verdict === 'nothing_detected' || verdict === 'not_a_scan')) verdict = 'possible_finding';
   if (findings.length === 0 && verdict === 'possible_finding') verdict = 'unclear';
 
-  let uncertainty = reqString(value.uncertainty, 'uncertainty', 1200);
+  // The safety sentence is mandatory, so an overlong uncertainty text is
+  // shortened with room reserved for it; the final text stays within the
+  // 1200-char cap instead of growing past it when the sentence is appended.
   const safetySentence = SAFETY_SENTENCES[language] ?? SAFETY_SENTENCE;
-  if (!/not a diagnosis|nie jest diagnoz|ní diagnóis é/i.test(uncertainty)) uncertainty = `${uncertainty} ${safetySentence}`;
+  const hasSafetyWording = (text) => /not a diagnosis|nie jest diagnoz|ní diagnóis é/i.test(text);
+  let uncertainty = reqString(value.uncertainty, 'uncertainty', 1200);
+  if (!hasSafetyWording(uncertainty)) {
+    const room = 1200 - safetySentence.length - 1;
+    uncertainty = `${truncateText(uncertainty, room)} ${safetySentence}`;
+  }
 
   return {
     verdict,

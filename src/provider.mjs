@@ -75,6 +75,7 @@ export function buildDetectPrompt(selectedType, language = 'en') {
     'Return JSON exactly in this shape:',
     '{"detectedType":"chest_xray|brain_mri|kidney_ct|breast_mammography|ultrasound|other_medical|not_a_scan|uncertain",',
     '"confidence":"low|medium|high","message":"one short sentence describing what the image shows"}',
+    'Keep the message under 300 characters.',
   ].join(' ');
 }
 
@@ -134,6 +135,10 @@ export function buildDescribePrompt(scanType, style, language = 'en') {
     '"closestClass":"...","confidence":"low|medium|high",',
     '"x":0,"y":0,"width":10,"height":10}]}',
     'The uncertainty text must state the limits of a single image and that this is not a diagnosis.',
+    'Keep every text field concise: summary under 800 characters, modalityView under 500,',
+    'uncertainty under 800, each visibleStructures/notableFeatures item under 300 characters',
+    'with at most 8 items per list, and each finding title under 100, location under 160 and',
+    'appearance under 400 characters. Longer text is cut off by the app, so be brief.',
   ].join(' ');
 }
 
