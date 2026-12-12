@@ -19,6 +19,7 @@ import {
  *
  * Implements docs/API_CONTRACT.md exactly:
  *   GET  /health              (also /healthz)
+ *   GET  /privacy             (public privacy policy page)
  *   POST /v1/detect-scan-type
  *   POST /v1/describe-scan
  *
@@ -68,6 +69,69 @@ function sendJson(res, status, payload, extraHeaders = {}) {
     ...extraHeaders,
   });
   res.end(body);
+}
+
+const PRIVACY_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — RSR Radiology Screen Reader</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: #202124; background: #ffffff; line-height: 1.55;
+         max-width: 720px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 26px; line-height: 1.25; }
+  h2 { font-size: 18px; margin-top: 28px; }
+  .updated { color: #5f6368; }
+</style>
+</head>
+<body>
+<h1>Privacy Policy — RSR Radiology Screen Reader</h1>
+<p class="updated">Last updated: 12 December 2026</p>
+<p>RSR Radiology Screen Reader is an educational app that describes medical
+images in plain language. It is an educational and research prototype only.
+It is not a medical device and it does not provide a diagnosis, rule out any
+condition, or recommend treatment. Always check with a doctor or another
+qualified healthcare professional before making any medical decision.</p>
+
+<h2>What happens to a photo you choose</h2>
+<p>When you choose or take a photo and agree in the app, the image is sent
+over an encrypted (HTTPS) connection to our server (the RSR backend), which
+forwards it to a third-party AI service, <strong>OpenAI</strong>, to generate
+an educational description. Image metadata (such as EXIF data) is stripped
+before the image is sent to OpenAI, and the file name is not forwarded.</p>
+<p><strong>We do not store your image on our server.</strong> The image is
+held in memory only for the time needed to generate the description and is
+not written to disk or logged by the RSR backend. Please do not upload
+images containing personal data, such as your name, date of birth, or
+patient identifiers.</p>
+
+<h2>What stays on your device</h2>
+<p>Descriptions you save are stored only on your device. You can delete them
+in the app at any time. Deleting the app removes them. Your language choice
+and your consent choice are also remembered only on your device.</p>
+
+<h2>What we do not do</h2>
+<p>We do not ask for an account and we do not collect your name, email
+address, or location. We do not use advertising or tracking, and we do not
+sell data.</p>
+
+<h2>Children</h2>
+<p>The app is intended for adults learning about medical images.</p>
+</body>
+</html>
+`;
+
+function sendHtml(res, status, html, extraHeaders = {}) {
+  res.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': Buffer.byteLength(html),
+    'Cache-Control': 'public, max-age=3600',
+    'X-Content-Type-Options': 'nosniff',
+    ...extraHeaders,
+  });
+  res.end(html);
 }
 
 async function readJsonBody(req, maxBodyBytes) {
@@ -165,6 +229,13 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
           providerConfigured: Boolean(vision.configured),
           educationalUseOnly: true,
         }, cors);
+        return;
+      }
+
+      if (path === '/privacy') {
+        if (req.method !== 'GET') throw new HttpError(405, 'method_not_allowed', 'Use GET for /privacy.');
+        status = 200;
+        sendHtml(res, 200, PRIVACY_HTML, cors);
         return;
       }
 

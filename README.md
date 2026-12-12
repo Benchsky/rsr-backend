@@ -19,6 +19,9 @@ Mobile app ──JSON + base64 image──▶ This backend ──vision API─�
 ```
 
 - `GET /health` — status + whether the provider is configured (no secrets).
+- `GET /privacy` — public privacy policy page (HTML) linked from the app;
+  discloses that images are sent via this backend to OpenAI for the
+  educational description and are not stored on the backend.
 - `POST /v1/detect-scan-type` — `{imageBase64, fileName, mimeType, selectedType}`
   → `{detectedType, confidence, message}`.
 - `POST /v1/describe-scan` — `{imageBase64, fileName, mimeType, scanType, style}`

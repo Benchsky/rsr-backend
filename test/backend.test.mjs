@@ -80,6 +80,23 @@ test('health endpoint reports provider configuration without secrets', async () 
   });
 });
 
+test('privacy page is public HTML disclosing OpenAI processing', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const res = await fetch(`${base}/privacy`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/html/);
+    const html = await res.text();
+    assert.match(html, /Privacy Policy/);
+    assert.match(html, /OpenAI/);
+    assert.match(html, /do not store your image/i);
+    assert.match(html, /not a medical device/i);
+    assert.match(html, /does not provide a diagnosis/i);
+    assert.equal(html.includes('@'), false); // no invented contact email
+    const postRes = await post(base, '/privacy', {});
+    assert.equal(postRes.status, 405);
+  });
+});
+
 test('detect-scan-type returns validated provider result', async () => {
   let seenPrompt = '';
   const provider = stubProvider(async ({ prompt }) => { seenPrompt = prompt; return DETECT_OK; });
