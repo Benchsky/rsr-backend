@@ -1,0 +1,14 @@
+{
+  "description": "Educational prototype backend for the Radiology Screen Reader mobile app. Not for clinical diagnosis.",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "radiology-screen-reader-backend",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

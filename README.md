@@ -1,0 +1,141 @@
+# Radiology Screen Reader — backend
+
+Server side for the mobile app. It implements `../docs/API_CONTRACT.md`
+exactly, so the demo can read **any** uploaded chest X-ray / brain MRI /
+kidney CT / breast mammogram / ultrasound / other medical image with full
+functionality (auto-detection, structured English
+description, highlight coordinates, nothing-detected handling) instead of
+mock examples.
+
+**Educational/research prototype only — not for clinical diagnosis.** The
+prompt and response validation enforce cautious, non-diagnostic wording and
+append a "not a diagnosis" safety sentence if the model omits it.
+
+## How it works
+
+```
+Mobile app ──JSON + base64 image──▶ This backend ──vision API──▶ Provider
+             (no secret in app)      (key in env only)   (OpenAI-compatible)
+```
+
+- `GET /health` — status + whether the provider is configured (no secrets).
+- `POST /v1/detect-scan-type` — `{imageBase64, fileName, mimeType, selectedType}`
+  → `{detectedType, confidence, message}`.
+- `POST /v1/describe-scan` — `{imageBase64, fileName, mimeType, scanType, style}`
+  → structured description matching `../src/types.ts`, with finding
+  highlight coordinates as image percentages and Kaggle class mapping:
+  chest `NORMAL|PNEUMONIA`, brain `glioma|meningioma|pituitary|no tumour`,
+  kidney `cyst|normal|stone|tumour`, breast mammography
+  `benign mass|malignant mass|benign calcification|malignant calcification`
+  (Kaggle CBIS-DDSM, `awsaf49/cbis-ddsm-breast-cancer-image-dataset`; no
+  "normal" class, so nothing-detected → `uncertain`; labels are educational
+  visual similarity only, never a cancer diagnosis), ultrasound
+  `normal|benign|malignant` (Kaggle BUSI,
+  `aryashah2k/breast-ultrasound-images-dataset`; breast ultrasound only,
+  other body parts → `uncertain`), and `other_medical` always `uncertain`
+  (generic category, no dataset classes; description says what the image
+  appears to be, non-medical images get verdict `not_a_scan`) — or
+  `uncertain` for any type.
+
+Default provider (simplest option): **OpenAI**, model **`gpt-4o-mini`** —
+only `VISION_API_KEY` must be supplied; everything else has a working
+default. Polish step-by-step setup (account, key, spending limit):
+[`../docs/OPENAI_SETUP_PL.md`](../docs/OPENAI_SETUP_PL.md).
+
+Provider shape: mainstream **OpenAI-compatible Chat Completions** vision
+API (`POST {base}/chat/completions`, Bearer key, `image_url` data URL,
+JSON-object response). Works with OpenAI and compatible gateways; swapping
+provider is an env change, not a code change.
+
+## Privacy and safety properties
+
+- Images exist **only in memory** for one request. Nothing is written to
+  disk; request bodies, file names and image data are **never logged**
+  (only method, path, status, duration).
+- JPEG EXIF/XMP/comment segments and PNG text/EXIF chunks are stripped
+  before the provider call; the client file name is never forwarded.
+- Limits: JPEG/PNG only, magic-byte check, `MAX_IMAGE_BYTES` (default
+  8 MiB → `413`), per-IP `RATE_LIMIT_PER_MINUTE` (default 30 → `429`),
+  provider timeout (`504`), clear JSON errors `{error:{code,message}}`.
+- Strict response validation: exact fields, enums, string/array caps,
+  coordinates within the image, Kaggle-class allow-list. Invalid model
+  output returns `502` instead of reaching the app.
+- CORS via `ALLOWED_ORIGINS` (native apps don't need CORS; restrict it if
+  you also serve a web client).
+
+Before exposing this publicly, also consider: authentication/quotas (anyone
+with the URL can spend your provider credit), a privacy policy and lawful
+basis for health data, provider data-processing terms, and medical-device
+regulation advice. See the publication checklist in the mobile README.
+
+## Configuration (environment variables only)
+
+Copy `.env.example` to `.env` locally, or set the same variables in your
+host's dashboard. **Never** put the key in the mobile app or commit it.
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `VISION_API_KEY` | ✅ | Provider API key (account holder supplies it) |
+| `VISION_MODEL` | – | Default `gpt-4o-mini`; change only when switching provider/model |
+| `VISION_API_BASE_URL` | – | Default `https://api.openai.com/v1`; change for a compatible gateway |
+| `VISION_RESPONSE_FORMAT` | – | `json_object` (default) or `none` if the provider rejects it |
+| `VISION_TIMEOUT_MS` | – | Default `50000` (app gives up after 60 s) |
+| `PORT` / `HOST` | – | Default `8787` / `0.0.0.0` |
+| `MAX_IMAGE_BYTES` | – | Default `8388608` (8 MiB) |
+| `RATE_LIMIT_PER_MINUTE` | – | Default `30` per IP |
+| `ALLOWED_ORIGINS` | – | CORS origins, comma-separated, default `*` |
+
+Without `VISION_API_KEY` the server still starts and
+`/health` reports `providerConfigured:false`; the two POST endpoints
+return a clear `503` explaining what to set. The mobile app keeps its
+mock/demo mode as fallback until a backend URL is configured.
+
+## Run locally
+
+Requires Node.js 20+ (no dependencies to install).
+
+```bash
+cd backend
+cp .env.example .env   # fill in VISION_API_KEY and VISION_MODEL
+set -a; source .env; set +a
+npm start              # http://localhost:8787/health
+```
+
+Then point the mobile app at it (from the project root):
+
+```bash
+cp .env.example .env.local
+# EXPO_PUBLIC_API_BASE_URL=http://<your-computer-LAN-IP>:8787
+# EXPO_PUBLIC_FORCE_MOCK=false
+npm start
+```
+
+Use your computer's LAN IP, not `localhost`, when testing on a physical
+phone. Plain HTTP on a LAN is fine for local testing; a hosted backend
+must be HTTPS (iOS/Android block cleartext by default in release builds).
+
+## Deploy on a host
+
+Any Node host or container platform works — there is no database and no
+state to persist.
+
+- **Container:** `docker build -t radiology-backend ./backend`, then run it
+  with the env vars above and publish port `8787` behind HTTPS.
+- **PaaS (Render/Railway/Fly.io/etc.):** root directory `backend`, start
+  command `npm start`, set the env vars in the dashboard. The platform's
+  `PORT` is honoured automatically.
+- After deploying, check `https://your-host/health`, then set
+  `EXPO_PUBLIC_API_BASE_URL=https://your-host` and
+  `EXPO_PUBLIC_FORCE_MOCK=false` in the mobile app / EAS build env.
+
+## Tests
+
+```bash
+cd backend && npm test
+```
+
+Node's built-in test runner with a **mocked provider** (no real API key,
+no network): health, detection, description + coordinates, nothing
+detected, invalid model output → 502, Kaggle-class validation, mime/magic
+checks, oversized → 413, EXIF/PNG-metadata stripping, CORS, rate limiting,
+unconfigured provider → 503, and the OpenAI-compatible request shape.

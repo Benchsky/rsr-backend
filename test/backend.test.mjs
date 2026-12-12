@@ -1,0 +1,440 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { decodeAndStripImage } from '../src/image.mjs';
+import { createVisionProvider } from '../src/provider.mjs';
+import { configFromEnv, createServer } from '../src/server.mjs';
+import { validateDescription } from '../src/validation.mjs';
+
+// Minimal valid 1x1 PNG and a structurally valid minimal JPEG (SOI, APP0, SOS...EOI).
+const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+  'base64',
+);
+function jpegWithExif() {
+  const app1Payload = Buffer.from('Exif\0\0SECRET-GPS-DATA', 'latin1');
+  const app1 = Buffer.alloc(4 + app1Payload.length);
+  app1[0] = 0xff; app1[1] = 0xe1;
+  app1.writeUInt16BE(app1Payload.length + 2, 2);
+  app1Payload.copy(app1, 4);
+  const sos = Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0xfb, 0xd2, 0xff, 0xd9]);
+  return Buffer.concat([Buffer.from([0xff, 0xd8]), app1, sos]);
+}
+
+const DETECT_OK = { detectedType: 'brain_mri', confidence: 'high', message: 'Axial brain MRI slice.' };
+const DESCRIBE_OK = {
+  verdict: 'possible_finding',
+  summary: 'One area may be worth a closer look.',
+  modalityView: 'Axial CT slice through the kidneys.',
+  visibleStructures: ['Both kidneys', 'Vertebral body'],
+  notableFeatures: ['A local area of different density.'],
+  closestClass: 'cyst',
+  uncertainty: 'Single slice only; limited assessment.',
+  findings: [{
+    id: 'f1', title: 'Possible focal change', location: 'Left kidney',
+    appearance: 'Round, lower-density area.', closestClass: 'cyst',
+    confidence: 'low', x: 30, y: 38, width: 28, height: 26,
+  }],
+};
+const NOTHING_OK = {
+  ...DESCRIBE_OK,
+  verdict: 'nothing_detected',
+  summary: 'No obvious abnormality spotted in this prototype description.',
+  notableFeatures: [],
+  closestClass: 'normal',
+  findings: [],
+};
+
+async function withServer({ provider, configOverrides = {} }, run) {
+  const config = { ...configFromEnv({}), ...configOverrides };
+  const server = createServer({ config, provider, logger: { info() {} } });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    await run(base);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+const stubProvider = (impl) => ({ configured: true, callVision: impl });
+const post = (base, path, body, headers = {}) => fetch(`${base}${path}`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...headers },
+  body: JSON.stringify(body),
+});
+const pngBody = (extra = {}) => ({
+  imageBase64: PNG_1X1.toString('base64'),
+  fileName: 'scan.png',
+  mimeType: 'image/png',
+  ...extra,
+});
+
+test('health endpoint reports provider configuration without secrets', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const res = await fetch(`${base}/health`);
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.status, 'ok');
+    assert.equal(json.providerConfigured, true);
+    assert.equal(JSON.stringify(json).includes('VISION_API_KEY'), false);
+  });
+});
+
+test('detect-scan-type returns validated provider result', async () => {
+  let seenPrompt = '';
+  const provider = stubProvider(async ({ prompt }) => { seenPrompt = prompt; return DETECT_OK; });
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/detect-scan-type', pngBody({ selectedType: 'chest_xray' }));
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), DETECT_OK);
+    assert.match(seenPrompt, /chest_xray/);
+  });
+});
+
+test('describe-scan returns findings with coordinates and safety wording', async () => {
+  const provider = stubProvider(async () => structuredClone(DESCRIBE_OK));
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.verdict, 'possible_finding');
+    assert.equal(json.findings[0].x, 30);
+    assert.match(json.uncertainty, /not a diagnosis/i);
+  });
+});
+
+test('nothing_detected passes through with empty findings', async () => {
+  const provider = stubProvider(async () => structuredClone(NOTHING_OK));
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'student' }));
+    const json = await res.json();
+    assert.equal(json.verdict, 'nothing_detected');
+    assert.deepEqual(json.findings, []);
+  });
+});
+
+test('invalid provider output is rejected with 502, not passed to the app', async () => {
+  const bad = structuredClone(DESCRIBE_OK);
+  bad.findings[0].x = 90; // x + width > 100
+  const provider = stubProvider(async () => bad);
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 502);
+    assert.equal((await res.json()).error.code, 'invalid_provider_response');
+  });
+});
+
+test('breast mammography: detection, description, nothing-detected, class rules', async () => {
+  const breastDetect = {
+    detectedType: 'breast_mammography', confidence: 'high',
+    message: 'Screening mammogram, MLO view.',
+  };
+  const breastDescribe = {
+    verdict: 'possible_finding',
+    summary: 'One area may be worth a closer look.',
+    modalityView: 'Screening mammogram, single MLO view.',
+    visibleStructures: ['Breast tissue', 'Pectoral muscle edge'],
+    notableFeatures: ['A cluster of tiny bright specks.'],
+    closestClass: 'Benign Calcification',
+    uncertainty: 'Single view only; cannot assess the whole breast.',
+    findings: [{
+      id: 'f1', title: 'Possible cluster of bright specks', location: 'Upper breast tissue',
+      appearance: 'Cluster of calcification-like bright specks.',
+      closestClass: 'benign calcification', confidence: 'low',
+      x: 42, y: 30, width: 18, height: 16,
+    }],
+  };
+  let seenDetectPrompt = '';
+  let seenDescribePrompt = '';
+  const provider = stubProvider(async ({ prompt }) => {
+    if (prompt.includes('Classify this image')) { seenDetectPrompt = prompt; return breastDetect; }
+    seenDescribePrompt = prompt;
+    return structuredClone(breastDescribe);
+  });
+  await withServer({ provider }, async (base) => {
+    let res = await post(base, '/v1/detect-scan-type', pngBody({ selectedType: 'breast_mammography' }));
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), breastDetect);
+    assert.match(seenDetectPrompt, /breast_mammography/);
+
+    res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'breast_mammography', style: 'plain' }));
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.closestClass, 'benign calcification'); // case-normalised
+    assert.equal(json.findings[0].closestClass, 'benign calcification');
+    assert.match(json.uncertainty, /not a diagnosis/i);
+    assert.match(seenDescribePrompt, /CBIS-DDSM/);
+    assert.match(seenDescribePrompt, /Never state or imply that cancer is present or absent/);
+    assert.match(seenDescribePrompt, /no "normal" class/);
+  });
+
+  // Nothing detected on a mammogram: CBIS-DDSM has no "normal" class,
+  // so closestClass must be "uncertain"; "normal"/bare "benign" rejected.
+  const nothing = {
+    ...breastDescribe, verdict: 'nothing_detected', notableFeatures: [],
+    closestClass: 'uncertain', findings: [],
+  };
+  assert.equal(validateDescription(structuredClone(nothing), 'breast_mammography').verdict,
+    'nothing_detected');
+  assert.throws(
+    () => validateDescription({ ...nothing, closestClass: 'normal' }, 'breast_mammography'),
+    /not a Kaggle class/,
+  );
+  assert.throws(
+    () => validateDescription({ ...nothing, closestClass: 'benign' }, 'breast_mammography'),
+    /not a Kaggle class/,
+  );
+});
+
+test('unknown Kaggle class is rejected; case variants are normalised', () => {
+  assert.throws(
+    () => validateDescription({ ...DESCRIBE_OK, closestClass: 'banana' }, 'kidney_ct'),
+    /not a Kaggle class/,
+  );
+  const ok = validateDescription(
+    { ...structuredClone(DESCRIBE_OK), closestClass: 'CYST' }, 'kidney_ct');
+  assert.equal(ok.closestClass, 'cyst');
+});
+
+test('rejects wrong mime type, mismatched magic bytes and bad enums with 400', async () => {
+  const provider = stubProvider(async () => DETECT_OK);
+  await withServer({ provider }, async (base) => {
+    let res = await post(base, '/v1/detect-scan-type',
+      pngBody({ mimeType: 'image/gif', selectedType: 'chest_xray' }));
+    assert.equal(res.status, 400);
+
+    res = await post(base, '/v1/detect-scan-type',
+      pngBody({ mimeType: 'image/jpeg', selectedType: 'chest_xray' })); // PNG bytes, JPEG claim
+    assert.equal(res.status, 400);
+
+    res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'poetic' }));
+    assert.equal(res.status, 400);
+  });
+});
+
+test('oversized image returns 413', async () => {
+  const provider = stubProvider(async () => DETECT_OK);
+  await withServer({ provider, configOverrides: { maxImageBytes: 10 } }, async (base) => {
+    const res = await post(base, '/v1/detect-scan-type', pngBody({ selectedType: 'chest_xray' }));
+    assert.equal(res.status, 413);
+  });
+});
+
+test('JPEG EXIF segment is stripped before the provider sees the image', async () => {
+  let seen = null;
+  const provider = stubProvider(async ({ imageBuffer }) => { seen = imageBuffer; return DETECT_OK; });
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/detect-scan-type', {
+      imageBase64: jpegWithExif().toString('base64'),
+      fileName: 'photo.jpg',
+      mimeType: 'image/jpeg',
+      selectedType: 'brain_mri',
+    });
+    assert.equal(res.status, 200);
+    assert.equal(seen.includes(Buffer.from('SECRET-GPS-DATA')), false);
+    assert.equal(seen[0], 0xff);
+    assert.equal(seen[1], 0xd8);
+  });
+});
+
+test('PNG text chunks are stripped', () => {
+  const textData = Buffer.from('Comment\0SECRET', 'latin1');
+  const chunk = Buffer.alloc(12 + textData.length);
+  chunk.writeUInt32BE(textData.length, 0);
+  chunk.write('tEXt', 4, 'ascii');
+  textData.copy(chunk, 8);
+  const withText = Buffer.concat([PNG_1X1.subarray(0, 33), chunk, PNG_1X1.subarray(33)]);
+  const stripped = decodeAndStripImage(withText.toString('base64'), 'image/png', 1024 * 1024);
+  assert.equal(stripped.includes(Buffer.from('SECRET')), false);
+});
+
+test('CORS preflight and rate limiting', async () => {
+  const provider = stubProvider(async () => DETECT_OK);
+  await withServer({ provider, configOverrides: { rateLimitPerMinute: 1 } }, async (base) => {
+    const preflight = await fetch(`${base}/v1/describe-scan`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://example.com', 'Access-Control-Request-Method': 'POST' },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+
+    const first = await post(base, '/v1/detect-scan-type', pngBody({ selectedType: 'chest_xray' }));
+    assert.equal(first.status, 200);
+    const second = await post(base, '/v1/detect-scan-type', pngBody({ selectedType: 'chest_xray' }));
+    assert.equal(second.status, 429);
+  });
+});
+
+test('unconfigured provider returns a clear 503', async () => {
+  const provider = createVisionProvider(
+    { apiKey: '', model: '', baseUrl: 'https://api.openai.com/v1', timeoutMs: 1000, responseFormat: 'json_object' },
+    async () => { throw new Error('must not be called'); },
+  );
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/detect-scan-type', pngBody({ selectedType: 'chest_xray' }));
+    assert.equal(res.status, 503);
+    assert.match((await res.json()).error.message, /VISION_API_KEY/);
+  });
+});
+
+test('OpenAI-compatible provider shape: auth header, image_url, JSON parsing', async () => {
+  let seenUrl; let seenInit;
+  const fakeFetch = async (url, init) => {
+    seenUrl = url; seenInit = init;
+    return {
+      ok: true, status: 200,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify(DETECT_OK) } }] }),
+    };
+  };
+  const provider = createVisionProvider(
+    { apiKey: 'test-key-not-real', model: 'test-vision-model', baseUrl: 'https://provider.example/v1', timeoutMs: 1000, responseFormat: 'json_object' },
+    fakeFetch,
+  );
+  const result = await provider.callVision({
+    prompt: 'classify', imageBuffer: PNG_1X1, mimeType: 'image/png',
+  });
+  assert.deepEqual(result, DETECT_OK);
+  assert.equal(seenUrl, 'https://provider.example/v1/chat/completions');
+  assert.equal(seenInit.headers.Authorization, 'Bearer test-key-not-real');
+  const sent = JSON.parse(seenInit.body);
+  assert.equal(sent.model, 'test-vision-model');
+  assert.match(sent.messages[1].content[1].image_url.url, /^data:image\/png;base64,/);
+  assert.equal(JSON.stringify(sent).includes('scan.png'), false);
+});
+
+test('Irish (ga): prompts ask for Irish, safety sentence appended in Irish, bad language rejected', async () => {
+  const prompts = [];
+  const provider = stubProvider(async ({ prompt }) => {
+    prompts.push(prompt);
+    return prompt.includes('Classify this image') ? DETECT_OK : structuredClone(DESCRIBE_OK);
+  });
+  await withServer({ provider }, async (base) => {
+    let res = await post(base, '/v1/detect-scan-type',
+      pngBody({ selectedType: 'chest_xray', language: 'ga' }));
+    assert.equal(res.status, 200);
+
+    res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain', language: 'ga' }));
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    // Model uncertainty had no not-a-diagnosis wording, so the Irish
+    // safety sentence must have been appended.
+    assert.match(json.uncertainty, /ní diagnóis é/);
+    assert.equal(prompts.length, 2);
+    for (const prompt of prompts) {
+      assert.match(prompt, /in Irish \(Gaeilge\)/);
+      assert.match(prompt, /Kaggle class labels exactly as specified, in English/);
+    }
+
+    res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain', language: 'fr' }));
+    assert.equal(res.status, 400);
+  });
+});
+
+test('ultrasound and other_medical: detection, description, class rules', async () => {
+  const detectResults = {
+    ultrasound: {
+      detectedType: 'ultrasound', confidence: 'high',
+      message: 'Grainy ultrasound image.',
+    },
+    other_medical: {
+      detectedType: 'other_medical', confidence: 'medium',
+      message: 'A dental X-ray image.',
+    },
+  };
+  const ultrasoundDescribe = {
+    verdict: 'possible_finding',
+    summary: 'One darker round area may be worth a closer look.',
+    modalityView: 'Ultrasound still frame, appears to show breast tissue.',
+    visibleStructures: ['Grainy soft tissue'],
+    notableFeatures: ['A round darker area.'],
+    closestClass: 'Benign',
+    uncertainty: 'Single still frame; a live ultrasound examination cannot be replaced by one image.',
+    findings: [{
+      id: 'f1', title: 'Possible darker round area', location: 'Centre of the image',
+      appearance: 'Round, darker area in grainy tissue.',
+      closestClass: 'uncertain', confidence: 'low',
+      x: 38, y: 34, width: 24, height: 26,
+    }],
+  };
+  const otherDescribe = {
+    verdict: 'nothing_detected',
+    summary: 'This appears to be a dental X-ray. No obvious worrying area spotted in this prototype description.',
+    modalityView: 'Appears to be a dental (panoramic) X-ray image.',
+    visibleStructures: ['Teeth', 'Jaw bone'],
+    notableFeatures: [],
+    closestClass: 'uncertain',
+    uncertainty: 'Single image only; generic category with no dataset classes.',
+    findings: [],
+  };
+  const prompts = [];
+  let describeQueue = [ultrasoundDescribe, otherDescribe];
+  const provider = stubProvider(async ({ prompt }) => {
+    prompts.push(prompt);
+    if (prompt.includes('Classify this image')) return detectResults.ultrasound;
+    return structuredClone(describeQueue.shift());
+  });
+  await withServer({ provider }, async (base) => {
+    // Detection prompt must offer both new types and the other_medical fallback.
+    let res = await post(base, '/v1/detect-scan-type', pngBody({ selectedType: 'ultrasound' }));
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), detectResults.ultrasound);
+    assert.match(prompts[0], /"ultrasound" \(ultrasound\/sonogram image/);
+    assert.match(prompts[0], /"other_medical"/);
+    assert.match(prompts[0], /choose "other_medical" rather than forcing a wrong type/);
+
+    // Ultrasound description: BUSI class case-normalised, safety wording added.
+    res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'ultrasound', style: 'plain' }));
+    assert.equal(res.status, 200);
+    let json = await res.json();
+    assert.equal(json.closestClass, 'benign');
+    assert.equal(json.findings[0].closestClass, 'uncertain');
+    assert.match(json.uncertainty, /not a diagnosis/i);
+    assert.match(prompts[1], /BUSI/);
+    assert.match(prompts[1], /Never state or imply|never state or imply that cancer is present or absent/);
+
+    // Other medical image: nothing-detected with closestClass "uncertain".
+    res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'other_medical', style: 'plain', language: 'pl' }));
+    assert.equal(res.status, 200);
+    json = await res.json();
+    assert.equal(json.verdict, 'nothing_detected');
+    assert.equal(json.closestClass, 'uncertain');
+    assert.deepEqual(json.findings, []);
+    assert.match(json.uncertainty, /nie jest diagnozą/);
+    assert.match(prompts[2], /first state plainly what the image appears/);
+    assert.match(prompts[2], /closestClass must always be "uncertain"/);
+    assert.match(prompts[2], /do not invent findings/);
+  });
+
+  // Class rules: ultrasound accepts BUSI classes only; other_medical
+  // accepts only "uncertain" (no invented dataset class).
+  const usNothing = {
+    ...ultrasoundDescribe, verdict: 'nothing_detected', notableFeatures: [],
+    closestClass: 'normal', findings: [],
+  };
+  assert.equal(validateDescription(structuredClone(usNothing), 'ultrasound').closestClass, 'normal');
+  assert.throws(
+    () => validateDescription({ ...usNothing, closestClass: 'cyst' }, 'ultrasound'),
+    /not a Kaggle class/,
+  );
+  assert.equal(validateDescription(structuredClone(otherDescribe), 'other_medical').verdict,
+    'nothing_detected');
+  assert.throws(
+    () => validateDescription({ ...otherDescribe, closestClass: 'normal' }, 'other_medical'),
+    /not a Kaggle class/,
+  );
+  // A clearly non-medical image in the generic category: plain not_a_scan.
+  const notMedical = {
+    ...otherDescribe, verdict: 'not_a_scan',
+    summary: 'This does not appear to be a medical image.',
+  };
+  assert.equal(validateDescription(structuredClone(notMedical), 'other_medical').verdict, 'not_a_scan');
+});
