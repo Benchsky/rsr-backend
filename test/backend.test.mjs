@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeAndStripImage } from '../src/image.mjs';
-import { createVisionProvider } from '../src/provider.mjs';
+import { buildDescribePrompt, createVisionProvider } from '../src/provider.mjs';
 import { configFromEnv, createServer } from '../src/server.mjs';
 import { HttpError, truncateText, validateDescription, validateDetectResult } from '../src/validation.mjs';
 
@@ -541,6 +541,56 @@ test('repair retry that is still invalid returns 502 after two calls', async () 
     assert.equal(res.status, 502);
     assert.equal((await res.json()).error.code, 'invalid_provider_response');
     assert.equal(calls, 2);
+  });
+});
+
+test('oversized highlight ellipses are rejected; tight ones pass (dental grounding case)', () => {
+  // Regression: live dental panoramic got ellipses covering most of the
+  // image / below the jaw. Width or height over 35% must reject so the
+  // server repair-retries for a tight ellipse.
+  const huge = structuredClone(DESCRIBE_OK);
+  huge.findings[0] = { ...huge.findings[0], x: 8, y: 20, width: 80, height: 45 };
+  assert.throws(() => validateDescription(huge, 'kidney_ct'), /highlight ellipse is too large/);
+
+  const tall = structuredClone(DESCRIBE_OK);
+  tall.findings[0] = { ...tall.findings[0], x: 30, y: 55, width: 20, height: 40 };
+  assert.throws(() => validateDescription(tall, 'kidney_ct'), /at most 35 percent/);
+
+  // Boundary: exactly 35% is allowed, as are typical tight 5-25% ellipses.
+  const boundary = structuredClone(DESCRIBE_OK);
+  boundary.findings[0] = { ...boundary.findings[0], x: 30, y: 30, width: 35, height: 35 };
+  assert.equal(validateDescription(boundary, 'kidney_ct').findings[0].width, 35);
+  const tight = structuredClone(DESCRIBE_OK);
+  tight.findings[0] = { ...tight.findings[0], x: 62, y: 58, width: 12, height: 10 };
+  assert.equal(validateDescription(tight, 'kidney_ct').findings[0].height, 10);
+
+  // The prompt itself must demand tight, small, top-left ellipses.
+  const prompt = buildDescribePrompt('other_medical', 'plain', 'pl');
+  assert.match(prompt, /TOP-LEFT corner of the highlight ellipse \(not its centre\)/);
+  assert.match(prompt, /TIGHTLY around the specific small area/);
+  assert.match(prompt, /typically each be only 5-25 percent/);
+  assert.match(prompt, /must NEVER exceed 35 percent/);
+  assert.match(prompt, /never covering most of the image/);
+});
+
+test('oversized ellipse triggers repair retry and tight repair succeeds', async () => {
+  const bad = structuredClone(DESCRIBE_OK);
+  bad.findings[0] = { ...bad.findings[0], x: 5, y: 15, width: 85, height: 60 };
+  const prompts = [];
+  const provider = stubProvider(async ({ prompt }) => {
+    prompts.push(prompt);
+    return prompts.length === 1 ? structuredClone(bad) : structuredClone(DESCRIBE_OK);
+  });
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.ok(json.findings[0].width <= 35 && json.findings[0].height <= 35);
+    assert.equal(prompts.length, 2);
+    assert.match(prompts[1], /Your previous reply was rejected/);
+    assert.match(prompts[1], /highlight ellipse is too large/);
+    assert.match(prompts[1], /never more than 35/);
   });
 });
 

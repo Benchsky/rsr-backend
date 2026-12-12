@@ -148,6 +148,19 @@ function validateFinding(value, index, scanType) {
     throw new HttpError(502, 'invalid_provider_response',
       `${label} coordinates must be percentages within the image (x/y top-left, x+width and y+height <= 100).`);
   }
+  // Live grounding failure (dental panoramic, 2026-12-12): the model drew
+  // ellipses covering most of the image and below the jaw. A highlight that
+  // big does not point at a specific finding, so reject it and let the
+  // server's repair retry ask for a tight ellipse. Capping each dimension
+  // at 35% also caps the ellipse at ~12% of the image area. Legitimately
+  // diffuse changes are marked on a representative sub-area instead (the
+  // prompt says so), so no exception is needed here.
+  if (coords.width > 35 || coords.height > 35) {
+    throw new HttpError(502, 'invalid_provider_response',
+      `${label} highlight ellipse is too large (width ${coords.width}, height ${coords.height}): ` +
+      'width and height must each be at most 35 percent of the image, typically 5-25, ' +
+      'drawn tightly around the specific finding with x/y as its top-left corner.');
+  }
   return {
     id: reqString(value.id, `${label}.id`, 40, { truncate: false }),
     title: reqString(value.title, `${label}.title`, 160),

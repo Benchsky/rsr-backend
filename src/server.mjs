@@ -125,7 +125,9 @@ async function callVisionValidated(vision, { prompt, imageBuffer, mimeType }, va
       `Your previous reply was rejected: ${err.message}`,
       'Reply again with one corrected JSON object only, in exactly the shape requested above:',
       'no extra or missing keys, enum and class values exactly as specified, finding coordinates',
-      'as percentages with x+width <= 100 and y+height <= 100, at most 8 findings, and every',
+      'as percentages with x/y the top-left corner of a TIGHT highlight ellipse around the specific',
+      'finding (width and height each typically 5-25 percent and never more than 35,',
+      'x+width <= 100 and y+height <= 100), at most 8 findings, and every',
       'text field short (summary under 800 characters).',
     ].join(' ');
     const repaired = await vision.callVision({ prompt: repairPrompt, imageBuffer, mimeType });
