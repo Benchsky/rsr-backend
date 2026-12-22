@@ -20,9 +20,10 @@ function jpegWithExif() {
   return Buffer.concat([Buffer.from([0xff, 0xd8]), app1, sos]);
 }
 
-const DETECT_OK = { detectedType: 'brain_mri', confidence: 'high', message: 'Axial brain MRI slice.' };
+const DETECT_OK = { detectedType: 'brain_mri', imageKind: 'Brain MRI', confidence: 'high', message: 'Axial brain MRI slice.' };
 const DESCRIBE_OK = {
   verdict: 'possible_finding',
+  imageKind: 'Kidney CT',
   summary: 'One area may be worth a closer look.',
   modalityView: 'Axial CT slice through the kidneys.',
   visibleStructures: ['Both kidneys', 'Vertebral body'],
@@ -116,7 +117,7 @@ test('describe-scan returns findings with coordinates and safety wording', async
     assert.equal(res.status, 200);
     const json = await res.json();
     assert.equal(json.verdict, 'possible_finding');
-    assert.equal(json.findings[0].x, 30);
+    assert.equal(json.findings[0].x, 16); // centre 30 - width 28/2
     assert.match(json.uncertainty, /not a diagnosis/i);
   });
 });
@@ -134,7 +135,7 @@ test('nothing_detected passes through with empty findings', async () => {
 
 test('invalid provider output is rejected with 502, not passed to the app', async () => {
   const bad = structuredClone(DESCRIBE_OK);
-  bad.findings[0].x = 90; // x + width > 100
+  bad.findings[0].width = 0; // non-positive highlight size
   const provider = stubProvider(async () => bad);
   await withServer({ provider }, async (base) => {
     const res = await post(base, '/v1/describe-scan',
@@ -146,7 +147,7 @@ test('invalid provider output is rejected with 502, not passed to the app', asyn
 
 test('breast mammography: detection, description, nothing-detected, class rules', async () => {
   const breastDetect = {
-    detectedType: 'breast_mammography', confidence: 'high',
+    detectedType: 'breast_mammography', imageKind: null, confidence: 'high',
     message: 'Screening mammogram, MLO view.',
   };
   const breastDescribe = {
@@ -357,7 +358,7 @@ test('Irish (ga): prompts ask for Irish, safety sentence appended in Irish, bad 
 test('ultrasound and other_medical: detection, description, class rules', async () => {
   const detectResults = {
     ultrasound: {
-      detectedType: 'ultrasound', confidence: 'high',
+      detectedType: 'ultrasound', imageKind: null, confidence: 'high',
       message: 'Grainy ultrasound image.',
     },
     other_medical: {
@@ -512,25 +513,108 @@ test('overlong provider prose is truncated to caps, not rejected (Polish dental 
 });
 
 test('safety validation still rejects after normalisation', () => {
-  // Overlong prose is fine, but a disallowed class / bad coordinates /
-  // empty summary must still be rejected (the server then repair-retries).
+  // Overlong/empty prose is normalised, but a disallowed class or bad
+  // coordinates must still be rejected (the server then repair-retries).
   assert.throws(
     () => validateDescription({ ...DESCRIBE_OK, summary: 'x'.repeat(3000), closestClass: 'banana' }, 'kidney_ct'),
     /not a Kaggle class/,
   );
   const badCoords = structuredClone(DESCRIBE_OK);
   badCoords.summary = 'y'.repeat(3000);
-  badCoords.findings[0].x = 90;
-  assert.throws(() => validateDescription(badCoords, 'kidney_ct'), /coordinates/);
+  badCoords.findings[0].width = 0;
+  assert.throws(() => validateDescription(badCoords, 'kidney_ct'), /positive percentages/);
+  // Bad verdict enum still rejects.
   assert.throws(
-    () => validateDescription({ ...DESCRIBE_OK, summary: '   ' }, 'kidney_ct'),
-    /summary must be a non-empty string/,
+    () => validateDescription({ ...DESCRIBE_OK, verdict: 'banana' }, 'kidney_ct'),
+    /verdict must be one of/,
   );
 });
 
-test('invalid provider JSON gets exactly one repair retry, then succeeds', async () => {
+test('empty/missing summary is rebuilt from the model output, not 502 (English dental case)', () => {
+  // Regression: live English other_medical dental description 502'd with
+  // "summary must be a non-empty string (max 1200 chars)" despite
+  // truncation and one repair retry — the summary was empty/missing.
+  const dental = {
+    verdict: 'possible_finding',
+    summary: '',
+    modalityView: 'Panoramic dental X-ray showing upper and lower teeth.',
+    visibleStructures: ['Teeth', 'Jaw bone'],
+    notableFeatures: ['One tooth may be worth a closer look.'],
+    closestClass: 'uncertain',
+    uncertainty: 'Single image only.',
+    findings: [{
+      id: 'f1', title: 'Possible focal change', location: 'Lower right molar area',
+      appearance: 'Darker area around the tooth root.', closestClass: 'uncertain',
+      confidence: 'low', x: 60, y: 55, width: 15, height: 15,
+    }],
+  };
+  // Empty summary -> modalityView (the model's own words).
+  let json = validateDescription(structuredClone(dental), 'other_medical', 'en');
+  assert.equal(json.summary, dental.modalityView);
+  assert.equal(json.verdict, 'possible_finding');
+  assert.equal(json.findings.length, 1);
+
+  // Missing summary key entirely -> same recovery.
+  const missing = structuredClone(dental);
+  delete missing.summary;
+  json = validateDescription(missing, 'other_medical', 'en');
+  assert.equal(json.summary, dental.modalityView);
+
+  // Whitespace / non-string summary and empty modalityView -> notable feature.
+  json = validateDescription(
+    { ...structuredClone(dental), summary: '   ', modalityView: null },
+    'other_medical', 'en',
+  );
+  assert.equal(json.summary, dental.notableFeatures[0]);
+  assert.ok(json.modalityView.length > 0);
+
+  // No summary/modality/notable prose -> first finding's own text.
+  json = validateDescription(
+    { ...structuredClone(dental), summary: 42, modalityView: '', notableFeatures: [] },
+    'other_medical', 'en',
+  );
+  assert.match(json.summary, /Possible focal change/);
+  assert.match(json.summary, /Lower right molar area/);
+
+  // No usable prose at all -> safe generic sentence in the requested
+  // language, with list/uncertainty/class defaults and no invented finding.
+  json = validateDescription(
+    { verdict: 'nothing_detected' }, 'other_medical', 'pl',
+  );
+  assert.match(json.summary, /wyłącznie w celach edukacyjnych/);
+  assert.ok(json.modalityView.length > 0);
+  assert.deepEqual(json.visibleStructures, []);
+  assert.deepEqual(json.notableFeatures, []);
+  assert.equal(json.closestClass, 'uncertain');
+  assert.deepEqual(json.findings, []);
+  assert.match(json.uncertainty, /nie jest diagnozą/);
+  assert.equal(json.verdict, 'nothing_detected');
+
+  // Missing finding prose/id/confidence defaults label the model's own
+  // highlight; coordinates and class rules are unchanged.
+  const sparse = structuredClone(dental);
+  sparse.findings = [{ x: 60, y: 55, width: 15, height: 15 }];
+  json = validateDescription(sparse, 'other_medical', 'en');
+  assert.equal(json.findings[0].id, 'f1');
+  assert.equal(json.findings[0].confidence, 'low');
+  assert.equal(json.findings[0].closestClass, 'uncertain');
+  assert.ok(json.findings[0].title.length > 0);
+  assert.ok(json.findings[0].location.length > 0);
+  assert.ok(json.findings[0].appearance.length > 0);
+
+  // Detect message/confidence defaults; detectedType enum still strict.
+  const detect = validateDetectResult({ detectedType: 'other_medical' }, 'en');
+  assert.equal(detect.confidence, 'low');
+  assert.ok(detect.message.length > 0);
+  assert.throws(
+    () => validateDetectResult({ detectedType: 'banana', confidence: 'high', message: 'x' }),
+    /detectedType must be one of/,
+  );
+});
+
+test('invalid provider JSON gets a repair retry, then succeeds', async () => {
   const bad = structuredClone(DESCRIBE_OK);
-  bad.findings[0].x = 90; // x + width > 100
+  bad.findings[0].width = 0; // non-positive highlight size
   const prompts = [];
   const provider = stubProvider(async ({ prompt }) => {
     prompts.push(prompt);
@@ -543,11 +627,38 @@ test('invalid provider JSON gets exactly one repair retry, then succeeds', async
     assert.equal((await res.json()).verdict, 'possible_finding');
     assert.equal(prompts.length, 2);
     assert.match(prompts[1], /Your previous reply was rejected/);
-    assert.match(prompts[1], /coordinates/);
+    assert.match(prompts[1], /positive percentages/);
   });
 });
 
-test('repair retry that is still invalid returns 502 after two calls', async () => {
+test('double-invalid provider JSON succeeds on the second repair retry', async () => {
+  // Regression: live 502 persisted after a single repair retry. Two
+  // invalid replies followed by a valid one must now succeed (3 calls).
+  const badClass = structuredClone(DESCRIBE_OK);
+  badClass.closestClass = 'banana';
+  const badCoords = structuredClone(DESCRIBE_OK);
+  badCoords.findings[0].width = 0; // non-positive highlight size
+  const replies = [badClass, badCoords, structuredClone(DESCRIBE_OK)];
+  const prompts = [];
+  const provider = stubProvider(async ({ prompt }) => {
+    prompts.push(prompt);
+    return structuredClone(replies[prompts.length - 1]);
+  });
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).verdict, 'possible_finding');
+    assert.equal(prompts.length, 3);
+    assert.match(prompts[1], /Your previous reply was rejected/);
+    assert.match(prompts[1], /not a Kaggle class/);
+    assert.match(prompts[2], /Your previous reply was rejected/);
+    assert.match(prompts[2], /positive percentages/);
+    assert.match(prompts[2], /summary and imageKind/);
+  });
+});
+
+test('repair retries that stay invalid return 502 after three calls', async () => {
   const bad = structuredClone(DESCRIBE_OK);
   bad.closestClass = 'banana';
   let calls = 0;
@@ -557,58 +668,55 @@ test('repair retry that is still invalid returns 502 after two calls', async () 
       pngBody({ scanType: 'kidney_ct', style: 'plain' }));
     assert.equal(res.status, 502);
     assert.equal((await res.json()).error.code, 'invalid_provider_response');
-    assert.equal(calls, 2);
+    assert.equal(calls, 3);
   });
 });
 
-test('oversized highlight ellipses are rejected; tight ones pass (dental grounding case)', () => {
-  // Regression: live dental panoramic got ellipses covering most of the
-  // image / below the jaw. Width or height over 35% must reject so the
-  // server repair-retries for a tight ellipse.
-  const huge = structuredClone(DESCRIBE_OK);
-  huge.findings[0] = { ...huge.findings[0], x: 8, y: 20, width: 80, height: 45 };
-  assert.throws(() => validateDescription(huge, 'kidney_ct'), /highlight ellipse is too large/);
+test('ellipse centre is converted to top-left and oversized ellipses are clamped, not rejected', () => {
+  // Live tests 2026-12-22: ellipses were systematically offset (the model
+  // answers with the centre), and a hand X-ray analysis failed outright
+  // because one ellipse was 40% tall. Centre -> top-left conversion and
+  // clamping to 35% around the centre replace rejection.
+  const centred = structuredClone(DESCRIBE_OK);
+  centred.findings[0] = { ...centred.findings[0], x: 62, y: 58, width: 12, height: 10 };
+  const f = validateDescription(centred, 'kidney_ct').findings[0];
+  assert.equal(f.x, 56); // 62 - 12/2
+  assert.equal(f.y, 53); // 58 - 10/2
+  assert.equal(f.width, 12);
+  assert.equal(f.height, 10);
 
   const tall = structuredClone(DESCRIBE_OK);
   tall.findings[0] = { ...tall.findings[0], x: 30, y: 55, width: 20, height: 40 };
-  assert.throws(() => validateDescription(tall, 'kidney_ct'), /at most 35 percent/);
+  const clamped = validateDescription(tall, 'kidney_ct').findings[0];
+  assert.equal(clamped.height, 35);
+  assert.equal(clamped.y, 37.5); // centre 55 kept, 55 - 35/2
 
-  // Boundary: exactly 35% is allowed, as are typical tight 5-25% ellipses.
-  const boundary = structuredClone(DESCRIBE_OK);
-  boundary.findings[0] = { ...boundary.findings[0], x: 30, y: 30, width: 35, height: 35 };
-  assert.equal(validateDescription(boundary, 'kidney_ct').findings[0].width, 35);
-  const tight = structuredClone(DESCRIBE_OK);
-  tight.findings[0] = { ...tight.findings[0], x: 62, y: 58, width: 12, height: 10 };
-  assert.equal(validateDescription(tight, 'kidney_ct').findings[0].height, 10);
+  const huge = structuredClone(DESCRIBE_OK);
+  huge.findings[0] = { ...huge.findings[0], x: 95, y: 5, width: 80, height: 45 };
+  const inImage = validateDescription(huge, 'kidney_ct').findings[0];
+  assert.ok(inImage.width <= 35 && inImage.height <= 35);
+  assert.ok(inImage.x >= 0 && inImage.y >= 0);
+  assert.ok(inImage.x + inImage.width <= 100 && inImage.y + inImage.height <= 100);
 
-  // The prompt itself must demand tight, small, top-left ellipses.
+  // imageKind passes through for the result heading; missing becomes null.
+  assert.equal(validateDescription(structuredClone(DESCRIBE_OK), 'kidney_ct').imageKind, 'Kidney CT');
+  const noKind = structuredClone(DESCRIBE_OK);
+  delete noKind.imageKind;
+  assert.equal(validateDescription(noKind, 'kidney_ct').imageKind, null);
+  assert.equal(
+    validateDetectResult({ detectedType: 'other_medical', imageKind: 'Endoscopy', confidence: 'high', message: 'x' }).imageKind,
+    'Endoscopy',
+  );
+
+  // The prompt itself must demand centre coordinates, tight ellipses,
+  // matching sides and the image kind/method name.
   const prompt = buildDescribePrompt('other_medical', 'plain', 'pl');
-  assert.match(prompt, /TOP-LEFT corner of the highlight ellipse \(not its centre\)/);
-  assert.match(prompt, /TIGHTLY around the specific small area/);
+  assert.match(prompt, /x and y are the CENTRE of the highlight ellipse/);
+  assert.match(prompt, /cover the whole visible feature/);
   assert.match(prompt, /typically each be only 5-25 percent/);
   assert.match(prompt, /must NEVER exceed 35 percent/);
-  assert.match(prompt, /never covering most of the image/);
-});
-
-test('oversized ellipse triggers repair retry and tight repair succeeds', async () => {
-  const bad = structuredClone(DESCRIBE_OK);
-  bad.findings[0] = { ...bad.findings[0], x: 5, y: 15, width: 85, height: 60 };
-  const prompts = [];
-  const provider = stubProvider(async ({ prompt }) => {
-    prompts.push(prompt);
-    return prompts.length === 1 ? structuredClone(bad) : structuredClone(DESCRIBE_OK);
-  });
-  await withServer({ provider }, async (base) => {
-    const res = await post(base, '/v1/describe-scan',
-      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
-    assert.equal(res.status, 200);
-    const json = await res.json();
-    assert.ok(json.findings[0].width <= 35 && json.findings[0].height <= 35);
-    assert.equal(prompts.length, 2);
-    assert.match(prompts[1], /Your previous reply was rejected/);
-    assert.match(prompts[1], /highlight ellipse is too large/);
-    assert.match(prompts[1], /never more than 35/);
-  });
+  assert.match(prompt, /left side of the image is usually the patient right side/);
+  assert.match(prompt, /imageKind/);
 });
 
 test('provider transport errors are not repair-retried', async () => {

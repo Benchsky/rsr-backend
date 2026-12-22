@@ -41,15 +41,12 @@ export class HttpError extends Error {
 
 const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-function exactKeys(obj, allowed, label) {
-  const keys = Object.keys(obj);
-  const extra = keys.filter((k) => !allowed.includes(k));
-  const missing = allowed.filter((k) => !(k in obj));
-  if (extra.length || missing.length) {
-    throw new HttpError(502, 'invalid_provider_response',
-      `${label} must contain exactly: ${allowed.join(', ')}.`);
-  }
-}
+// Extra provider keys are ignored (the returned object is built field by
+// field below, so nothing unvalidated reaches the app), and missing
+// prose/list keys are normalised with safe defaults. Safety-relevant
+// fields are NOT defaulted into existence: verdict and detectedType must
+// be valid enums, a non-empty closestClass must be on the Kaggle
+// allow-list, and finding coordinates/highlight size must be valid.
 
 /**
  * Models occasionally return a perfectly usable description whose prose is
@@ -93,16 +90,68 @@ function reqEnum(value, allowed, label) {
   return value;
 }
 
-function reqStringArray(value, label, maxItems = 12) {
-  if (!Array.isArray(value)) {
-    throw new HttpError(502, 'invalid_provider_response', `${label} must be an array of strings.`);
-  }
-  // Overlong lists are capped, not rejected; each kept item is shortened
-  // to the per-item cap by reqString. Non-string/empty items still reject.
-  return value.slice(0, maxItems).map((item, i) => reqString(item, `${label}[${i}]`, 500));
+/**
+ * Best-effort prose extraction: a non-empty string (or an array of strings,
+ * which models occasionally return instead of one string) truncated to the
+ * cap, otherwise null. Live failure 2026-12-13: an English other_medical
+ * dental description 502'd with "summary must be a non-empty string
+ * (max 1200 chars)" even after truncation and one repair retry — the
+ * summary was empty/missing, not overlong. Empty prose is recoverable
+ * from the rest of the model's own output (see validateDescription), so
+ * it must not discard an otherwise valid, safety-checked description.
+ */
+function cleanText(value, max) {
+  const raw = Array.isArray(value)
+    ? value.filter((item) => typeof item === 'string').join(' ')
+    : value;
+  if (typeof raw !== 'string' || raw.trim().length === 0) return null;
+  return truncateText(raw, max);
 }
 
+/** String list with safe defaults: missing/non-list becomes [], a single
+ * string becomes a one-item list, empty/non-string items are dropped. */
+function cleanStringArray(value, maxItems = 12) {
+  const items = Array.isArray(value) ? value : [value];
+  return items
+    .map((item) => cleanText(item, 500))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+// Safe generic fallbacks, used only when the model supplied no usable
+// prose at all. They assert nothing about the image or the person.
+const FALLBACK_TEXT = {
+  en: {
+    summary: 'This image is described below in educational terms only; a qualified specialist must review the real image.',
+    modalityView: 'Medical image described in educational terms.',
+    detectMessage: 'The image type was detected automatically.',
+    findingTitle: 'Area worth a closer look',
+    findingLocation: 'Marked area on the image',
+    findingAppearance: 'The marked area may be worth a closer look by a specialist.',
+  },
+  pl: {
+    summary: 'Obraz jest opisany poniżej wyłącznie w celach edukacyjnych; prawdziwe zdjęcie musi ocenić wykwalifikowany specjalista.',
+    modalityView: 'Zdjęcie medyczne opisane w celach edukacyjnych.',
+    detectMessage: 'Typ zdjęcia został wykryty automatycznie.',
+    findingTitle: 'Miejsce warte bliższego obejrzenia',
+    findingLocation: 'Zaznaczone miejsce na zdjęciu',
+    findingAppearance: 'Zaznaczone miejsce może być warte bliższego obejrzenia przez specjalistę.',
+  },
+  ga: {
+    summary: 'Déantar cur síos oideachais ar an íomhá thíos; caithfidh speisialtóir cáilithe an íomhá fhíor a athbhreithniú.',
+    modalityView: 'Íomhá leighis a ndéantar cur síos oideachais uirthi.',
+    detectMessage: 'Braithadh cineál na híomhá go huathoibríoch.',
+    findingTitle: 'Áit ar fiú breathnú níos géire uirthi',
+    findingLocation: 'An áit mharcáilte ar an íomhá',
+    findingAppearance: 'D’fhéadfadh sé a bheith fiú breathnú níos géire ar an áit mharcáilte ag speisialtóir.',
+  },
+};
+const fallbackText = (language) => FALLBACK_TEXT[language] ?? FALLBACK_TEXT.en;
+
 export function normaliseClass(value, scanType) {
+  // Missing/empty/non-string class safely means "uncertain"; a non-empty
+  // class outside the allow-list still rejects below.
+  if (typeof value !== 'string' || value.trim().length === 0) return 'uncertain';
   const raw = reqString(value, 'closestClass', 80, { truncate: false });
   const lowered = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (['uncertain', 'not applicable', 'n/a', 'unknown'].includes(lowered)) return 'uncertain';
@@ -121,20 +170,22 @@ export function normaliseClass(value, scanType) {
   return match;
 }
 
-export function validateDetectResult(value) {
+export function validateDetectResult(value, language = 'en') {
   if (!isRecord(value)) throw new HttpError(502, 'invalid_provider_response', 'Detection result must be a JSON object.');
-  exactKeys(value, ['detectedType', 'confidence', 'message'], 'Detection result');
   return {
     detectedType: reqEnum(value.detectedType, DETECTED_TYPES, 'detectedType'),
-    confidence: reqEnum(value.confidence, CONFIDENCE, 'confidence'),
-    message: reqString(value.message, 'message', 500),
+    // Presumed kind/method of image (e.g. "Endoscopy"), shown as the result
+    // heading for other_medical instead of the generic category name.
+    imageKind: cleanText(value.imageKind, 80),
+    // Missing/invalid confidence conservatively becomes "low".
+    confidence: CONFIDENCE.includes(value.confidence) ? value.confidence : 'low',
+    message: cleanText(value.message, 500) ?? fallbackText(language).detectMessage,
   };
 }
 
-function validateFinding(value, index, scanType) {
+function validateFinding(value, index, scanType, language = 'en') {
   const label = `findings[${index}]`;
   if (!isRecord(value)) throw new HttpError(502, 'invalid_provider_response', `${label} must be an object.`);
-  exactKeys(value, ['id', 'title', 'location', 'appearance', 'closestClass', 'confidence', 'x', 'y', 'width', 'height'], label);
   const coords = {};
   for (const key of ['x', 'y', 'width', 'height']) {
     const n = value[key];
@@ -143,32 +194,43 @@ function validateFinding(value, index, scanType) {
     }
     coords[key] = n;
   }
-  if (coords.x < 0 || coords.y < 0 || coords.width <= 0 || coords.height <= 0 ||
-      coords.x + coords.width > 100 || coords.y + coords.height > 100) {
+  if (coords.width <= 0 || coords.height <= 0) {
     throw new HttpError(502, 'invalid_provider_response',
-      `${label} coordinates must be percentages within the image (x/y top-left, x+width and y+height <= 100).`);
+      `${label} highlight width and height must be positive percentages.`);
   }
-  // Live grounding failure (dental panoramic, 2026-12-12): the model drew
-  // ellipses covering most of the image and below the jaw. A highlight that
-  // big does not point at a specific finding, so reject it and let the
-  // server's repair retry ask for a tight ellipse. Capping each dimension
-  // at 35% also caps the ellipse at ~12% of the image area. Legitimately
-  // diffuse changes are marked on a representative sub-area instead (the
-  // prompt says so), so no exception is needed here.
-  if (coords.width > 35 || coords.height > 35) {
-    throw new HttpError(502, 'invalid_provider_response',
-      `${label} highlight ellipse is too large (width ${coords.width}, height ${coords.height}): ` +
-      'width and height must each be at most 35 percent of the image, typically 5-25, ' +
-      'drawn tightly around the specific finding with x/y as its top-left corner.');
-  }
+  // The model reports x/y as the CENTRE of the ellipse (live tests
+  // 2026-12-22: ellipses were systematically offset when the model was
+  // asked for the top-left corner — it evidently answered with the centre).
+  // Clients render x/y as top-left, so convert here. Oversized ellipses
+  // are clamped to 35% around their centre instead of failing the whole
+  // analysis (live hand X-ray 2026-12-22: height 40 discarded a usable
+  // description). The centre is clamped so the ellipse stays in-image.
+  const width = Math.min(coords.width, 35);
+  const height = Math.min(coords.height, 35);
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  const centreX = clamp(coords.x, width / 2, 100 - width / 2);
+  const centreY = clamp(coords.y, height / 2, 100 - height / 2);
+  const box = {
+    x: Math.round((centreX - width / 2) * 10) / 10,
+    y: Math.round((centreY - height / 2) * 10) / 10,
+    width,
+    height,
+  };
+  const fb = fallbackText(language);
+  const title = cleanText(value.title, 160);
+  const location = cleanText(value.location, 240);
+  const appearance = cleanText(value.appearance, 600);
+  const id = cleanText(value.id, 40);
   return {
-    id: reqString(value.id, `${label}.id`, 40, { truncate: false }),
-    title: reqString(value.title, `${label}.title`, 160),
-    location: reqString(value.location, `${label}.location`, 240),
-    appearance: reqString(value.appearance, `${label}.appearance`, 600),
+    // Prose/id/confidence defaults only label the model's own highlight;
+    // they never create a finding (coordinates above remain mandatory).
+    id: id && id.length <= 40 ? id : `f${index + 1}`,
+    title: title ?? appearance ?? location ?? fb.findingTitle,
+    location: location ?? fb.findingLocation,
+    appearance: appearance ?? title ?? fb.findingAppearance,
     closestClass: normaliseClass(value.closestClass, scanType),
-    confidence: reqEnum(value.confidence, CONFIDENCE, `${label}.confidence`),
-    ...coords,
+    confidence: CONFIDENCE.includes(value.confidence) ? value.confidence : 'low',
+    ...box,
   };
 }
 
@@ -182,39 +244,62 @@ const SAFETY_SENTENCES = { en: SAFETY_SENTENCE, pl: SAFETY_SENTENCE_PL, ga: SAFE
 
 export function validateDescription(value, scanType, language = 'en') {
   if (!isRecord(value)) throw new HttpError(502, 'invalid_provider_response', 'Description must be a JSON object.');
-  exactKeys(value,
-    ['verdict', 'summary', 'modalityView', 'visibleStructures', 'notableFeatures', 'closestClass', 'uncertainty', 'findings'],
-    'Description');
-  if (!Array.isArray(value.findings)) {
+  // Missing findings safely means none were marked; a single finding
+  // object is wrapped. Anything else still rejects.
+  const rawFindings = value.findings === undefined || value.findings === null
+    ? []
+    : isRecord(value.findings) ? [value.findings] : value.findings;
+  if (!Array.isArray(rawFindings)) {
     throw new HttpError(502, 'invalid_provider_response', 'findings must be an array.');
   }
   // More highlights than the app can show: keep the first 8 rather than
   // discarding the whole description. Kept findings are still fully
   // validated (class allow-list and in-image coordinates included).
-  const findings = value.findings.slice(0, 8).map((f, i) => validateFinding(f, i, scanType));
+  const findings = rawFindings.slice(0, 8).map((f, i) => validateFinding(f, i, scanType, language));
   let verdict = reqEnum(value.verdict, VERDICTS, 'verdict');
   // Deterministic consistency reconciliation (never hide a finding, never
   // claim a finding that has no highlight):
   if (findings.length > 0 && (verdict === 'nothing_detected' || verdict === 'not_a_scan')) verdict = 'possible_finding';
   if (findings.length === 0 && verdict === 'possible_finding') verdict = 'unclear';
 
+  const fb = fallbackText(language);
+  const visibleStructures = cleanStringArray(value.visibleStructures);
+  const notableFeatures = cleanStringArray(value.notableFeatures);
+  const modalityView = cleanText(value.modalityView, 800);
+  // Empty/missing summary (the live 2026-12-13 dental 502) is rebuilt from
+  // the model's own words — modalityView, then a notable feature, then
+  // the first finding — and only then from a generic educational sentence
+  // in the requested language. No finding is invented by this fallback.
+  const firstFinding = findings[0];
+  const summary = cleanText(value.summary, 1200)
+    ?? modalityView
+    ?? notableFeatures[0]
+    ?? (firstFinding
+      ? truncateText(`${firstFinding.title} — ${firstFinding.location}. ${firstFinding.appearance}`, 1200)
+      : null)
+    ?? fb.summary;
+
   // The safety sentence is mandatory, so an overlong uncertainty text is
   // shortened with room reserved for it; the final text stays within the
   // 1200-char cap instead of growing past it when the sentence is appended.
+  // Missing/empty uncertainty becomes the safety sentence alone.
   const safetySentence = SAFETY_SENTENCES[language] ?? SAFETY_SENTENCE;
   const hasSafetyWording = (text) => /not a diagnosis|nie jest diagnoz|ní diagnóis é/i.test(text);
-  let uncertainty = reqString(value.uncertainty, 'uncertainty', 1200);
-  if (!hasSafetyWording(uncertainty)) {
+  let uncertainty = cleanText(value.uncertainty, 1200);
+  if (!uncertainty) {
+    uncertainty = safetySentence;
+  } else if (!hasSafetyWording(uncertainty)) {
     const room = 1200 - safetySentence.length - 1;
     uncertainty = `${truncateText(uncertainty, room)} ${safetySentence}`;
   }
 
   return {
     verdict,
-    summary: reqString(value.summary, 'summary', 1200),
-    modalityView: reqString(value.modalityView, 'modalityView', 800),
-    visibleStructures: reqStringArray(value.visibleStructures, 'visibleStructures'),
-    notableFeatures: reqStringArray(value.notableFeatures, 'notableFeatures'),
+    imageKind: cleanText(value.imageKind, 80),
+    summary,
+    modalityView: modalityView ?? fb.modalityView,
+    visibleStructures,
+    notableFeatures,
     closestClass: normaliseClass(value.closestClass, scanType),
     uncertainty,
     findings,

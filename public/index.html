@@ -49,7 +49,7 @@
   .status { text-align:center; font-size:17px; padding:44px 10px; color:var(--ink); }
   .spinner { width:44px; height:44px; margin:0 auto 18px; border:5px solid #e2f5f6; border-top-color:var(--teal); border-radius:50%; animation:spin 1s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
-  h2.scan-type { font-size:24px; margin:8px 0 16px; }
+  h2.scan-type { font-size:24px; margin:8px 0 16px; text-align:center; }
   .image-box { position:relative; background:#000; border-radius:20px; overflow:hidden; line-height:0; }
   .image-box img { width:100%; height:auto; display:block; }
   .ellipse { position:absolute; border:3px solid #ff3b30; border-radius:50%; pointer-events:none; }
@@ -316,7 +316,7 @@ function analyse(file) {
         $('loading-text').textContent = t().analysing;
         return postJson('/v1/describe-scan', Object.assign({ scanType: scanType, style: 'plain' }, payload))
           .then(function(description) {
-            return { scanType: scanType, detectedType: detect.detectedType, description: description, dataUrl: img.dataUrl };
+            return { scanType: scanType, detectedType: detect.detectedType, imageKind: detect.imageKind || description.imageKind || null, description: description, dataUrl: img.dataUrl };
           });
       });
   }).then(function(result) {
@@ -326,7 +326,9 @@ function analyse(file) {
   }).catch(function(err) {
     lastResult = { error: err };
     $('result-type').textContent = '';
+    $('image-box').hidden = true;
     $('result-image').removeAttribute('src');
+    $('result-image').alt = '';
     clearEllipses();
     $('result-body').hidden = true;
     $('read-aloud').hidden = true;
@@ -355,9 +357,12 @@ function renderResult(result) {
   $('result-error').hidden = true;
   $('result-body').hidden = false;
   $('read-aloud').hidden = false;
-  $('result-type').textContent = t().scanLabels[result.scanType] || '';
+  $('image-box').hidden = false;
+  var heading = (result.scanType === 'other_medical' && result.imageKind)
+    ? result.imageKind : (t().scanLabels[result.scanType] || '');
+  $('result-type').textContent = heading;
   $('result-image').src = result.dataUrl;
-  $('result-image').alt = t().scanLabels[result.scanType] || '';
+  $('result-image').alt = heading;
   clearEllipses();
   d.findings.forEach(function(f, i) {
     var el = document.createElement('div');
@@ -432,7 +437,7 @@ $('read-aloud').addEventListener('click', function() {
   if (speaking) { stopSpeaking(); return; }
   if (!lastResult || lastResult.error || !window.speechSynthesis) return;
   var d = lastResult.description;
-  var parts = [t().scanLabels[lastResult.scanType], verdictText(d), d.summary];
+  var parts = [$('result-type').textContent, verdictText(d), d.summary];
   d.findings.forEach(function(f, i){ parts.push((i + 1) + '. ' + f.title + '. ' + f.location + '. ' + f.appearance); });
   parts.push(d.uncertainty);
   var utterance = new SpeechSynthesisUtterance(parts.filter(Boolean).join(' '));

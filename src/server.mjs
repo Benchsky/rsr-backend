@@ -241,33 +241,41 @@ function createRateLimiter(limitPerMinute) {
 }
 
 /**
- * Call the provider and validate its JSON. Overlong prose is normalised by
- * the validators, but a response can still fail strict safety validation
- * (wrong keys, a class outside the allow-list, coordinates outside the
- * image, malformed JSON). Rather than failing the user's request outright,
- * ask the provider exactly once to repair its own output, naming the
- * validation problem. Provider/transport errors (timeout, rate limit,
- * unreachable) are not retried, and a second invalid response still 502s —
- * invalid content is never passed to the app.
+ * Call the provider and validate its JSON. Overlong or empty prose is
+ * normalised by the validators, but a response can still fail strict
+ * safety validation (bad enum, a class outside the allow-list,
+ * coordinates outside the image, malformed JSON). Rather than failing
+ * the user's request outright, ask the provider up to twice to repair
+ * its own output, naming the latest validation problem each time
+ * (live 2026-12-13: one repair was not always enough). Provider/
+ * transport errors (timeout, rate limit, unreachable) are not retried,
+ * and a third invalid response still 502s — invalid content is never
+ * passed to the app.
  */
+const MAX_REPAIR_RETRIES = 2;
+
 async function callVisionValidated(vision, { prompt, imageBuffer, mimeType }, validate) {
-  try {
-    const raw = await vision.callVision({ prompt, imageBuffer, mimeType });
-    return validate(raw);
-  } catch (err) {
-    if (!(err instanceof HttpError) || err.code !== 'invalid_provider_response') throw err;
-    const repairPrompt = [
-      prompt,
-      `Your previous reply was rejected: ${err.message}`,
-      'Reply again with one corrected JSON object only, in exactly the shape requested above:',
-      'no extra or missing keys, enum and class values exactly as specified, finding coordinates',
-      'as percentages with x/y the top-left corner of a TIGHT highlight ellipse around the specific',
-      'finding (width and height each typically 5-25 percent and never more than 35,',
-      'x+width <= 100 and y+height <= 100), at most 8 findings, and every',
-      'text field short (summary under 800 characters).',
-    ].join(' ');
-    const repaired = await vision.callVision({ prompt: repairPrompt, imageBuffer, mimeType });
-    return validate(repaired);
+  let currentPrompt = prompt;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const raw = await vision.callVision({ prompt: currentPrompt, imageBuffer, mimeType });
+      return validate(raw);
+    } catch (err) {
+      if (!(err instanceof HttpError) || err.code !== 'invalid_provider_response') throw err;
+      if (attempt >= MAX_REPAIR_RETRIES) throw err;
+      currentPrompt = [
+        prompt,
+        `Your previous reply was rejected: ${err.message}`,
+        'Reply again with one corrected JSON object only, in exactly the shape requested above:',
+        'no extra or missing keys, every text field present and non-empty (summary and imageKind',
+        'must never be empty), enum and class values exactly as specified, finding coordinates',
+        'as percentages with x/y the CENTRE of a TIGHT highlight ellipse exactly on the specific',
+        'finding (width and height each typically 5-25 percent and never more than 35, the whole',
+        'ellipse inside the image), the side named in the text matching the ellipse side, at most',
+        '8 findings, and every',
+        'text field short (summary under 800 characters).',
+      ].join(' ');
+    }
   }
 }
 
@@ -340,7 +348,7 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
           prompt: buildDetectPrompt(body.selectedType, body.language),
           imageBuffer,
           mimeType: body.mimeType,
-        }, validateDetectResult);
+        }, (raw) => validateDetectResult(raw, body.language));
         status = 200;
         sendJson(res, 200, result, cors);
       } else {
