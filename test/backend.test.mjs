@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeAndStripImage } from '../src/image.mjs';
-import { buildDescribePrompt, createVisionProvider } from '../src/provider.mjs';
+import {
+  buildBloodPressureExtractPrompt, buildDescribePrompt, buildGlucoseExtractPrompt,
+  createVisionProvider,
+} from '../src/provider.mjs';
 import { configFromEnv, createServer } from '../src/server.mjs';
-import { HttpError, truncateText, validateDescription, validateDetectResult } from '../src/validation.mjs';
+import {
+  HttpError, truncateText, validateClientRequest, validateDescription,
+  validateBloodPressureExtract, validateDetectResult, validateGlucoseExtract,
+} from '../src/validation.mjs';
+import '../public/glucose.js';
+const glucoseLogic = globalThis.RSRGlucose;
+import '../public/blood-pressure.js';
+const bpLogic = globalThis.RSRBloodPressure;
 
 // Minimal valid 1x1 PNG and a structurally valid minimal JPEG (SOI, APP0, SOS...EOI).
 const PNG_1X1 = Buffer.from(
@@ -932,7 +942,9 @@ test('root serves the full RSR web app and its assets, no external CDN', async (
     assert.match(html, /Nothing detected/);
     assert.match(html, /Nic nie wykryto/);
     assert.match(html, /Níor braitheadh aon rud/);
-    assert.equal(/https?:\/\/(?!rsr-backend)/.test(html.replace(/https:\/\/rsr-backend[^"'\s]*/g, '')), false);
+    assert.equal(/https?:\/\/(?!rsr-backend)/.test(
+      html.replace(/https:\/\/rsr-backend[^"'\s]*/g, '')
+        .replaceAll('http://www.w3.org/2000/svg', '')), false); // SVG namespace, never fetched
     for (const asset of ['/logo-cross.png', '/icon-row-pink.png']) {
       const assetRes = await fetch(`${base}${asset}`);
       assert.equal(assetRes.status, 200);
@@ -981,5 +993,220 @@ test('DAILY_ANALYSIS_LIMIT env: default 50, configurable, 0 blocks all', async (
     const res = await post(base, '/v1/describe-scan', pngBody({ scanType: 'kidney_ct', style: 'plain' }));
     assert.equal(res.status, 429);
     assert.equal((await res.json()).error.code, 'daily_limit_reached');
+  });
+});
+
+test('glucose extraction validation: strict shape, conversion, plausibility flag', () => {
+  const ok = validateGlucoseExtract({ readings: [
+    { date: '2026-12-20', time: '07:30', value: 132, unit: 'mg/dl', context: 'fasting', confidence: 'high', name: 'Jan Kowalski' },
+    { date: null, time: null, value: '7,4', unit: 'mmol/l', context: 'after_meal', confidence: 'low' },
+    { date: '2026-12-20', time: '21:00', value: 900, unit: 'mg/dl' },
+  ] });
+  assert.equal(ok.readings.length, 3);
+  assert.equal(ok.readings[0].valueMgDl, 132);
+  assert.equal(ok.readings[0].plausible, true);
+  assert.equal('name' in ok.readings[0], false); // personal data has no field
+  assert.ok(Math.abs(ok.readings[1].valueMgDl - 133.3) < 0.2); // 7.4 mmol/l
+  assert.equal(ok.readings[2].plausible, false); // flagged, not rejected
+  assert.equal(ok.readings[2].context, 'other');
+  assert.equal(ok.readings[2].confidence, 'low');
+  assert.deepEqual(validateGlucoseExtract({ readings: [] }), { readings: [] });
+  for (const bad of [
+    { readings: [{ value: -5, unit: 'mg/dl' }] },
+    { readings: [{ value: 120, unit: 'g/l' }] },
+    { readings: [{ value: 120, unit: 'mg/dl', context: 'night' }] },
+    { readings: [{ value: 120, unit: 'mg/dl', date: '2026-02-30' }] },
+    { readings: [{ value: 120, unit: 'mg/dl', time: '25:00' }] },
+    { readings: Array.from({ length: 101 }, () => ({ value: 120, unit: 'mg/dl' })) },
+    { readings: 'nope' },
+    {},
+  ]) {
+    assert.throws(() => validateGlucoseExtract(bad), /invalid|must|at most|not a real/i);
+  }
+  const prompt = buildGlucoseExtractPrompt('pl');
+  assert.match(prompt, /Never invent a value/);
+  assert.match(prompt, /Ignore and never return names, personal data/);
+  assert.match(prompt, /na czczo/);
+  assert.match(prompt, /no medical advice/);
+});
+
+test('extract-glucose endpoint: data URL, daily limit shared with describe', async () => {
+  let seenPrompt = '';
+  const provider = stubProvider(async ({ prompt }) => {
+    seenPrompt = prompt;
+    if (prompt.includes('glucose')) {
+      return { readings: [{ date: '2026-12-20', time: '07:30', value: 132, unit: 'mg/dl', context: 'fasting', confidence: 'high' }] };
+    }
+    return structuredClone(DESCRIBE_OK);
+  });
+  await withServer({ provider, configOverrides: { dailyAnalysisLimit: 2 } }, async (base) => {
+    const dataUrl = `data:image/png;base64,${PNG_1X1.toString('base64')}`;
+    let res = await post(base, '/v1/extract-glucose', { imageDataUrl: dataUrl, language: 'pl' });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.readings[0].value, 132);
+    assert.match(seenPrompt, /Transcribe ONLY the glucose readings/);
+    // Base64 envelope (mobile) also works and consumes the second slot.
+    res = await post(base, '/v1/extract-glucose', pngBody({ language: 'en' }));
+    assert.equal(res.status, 200);
+    // Daily cap now reached: describe is blocked too, before the provider.
+    res = await post(base, '/v1/describe-scan', pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 429);
+    assert.equal((await res.json()).error.code, 'daily_limit_reached');
+    // Bad data URL and unexpected fields are rejected.
+    res = await post(base, '/v1/extract-glucose', { imageDataUrl: 'data:text/plain;base64,AAAA' });
+    assert.equal(res.status, 400);
+    assert.throws(
+      () => validateClientRequest({ imageDataUrl: dataUrl, scanType: 'kidney_ct' }, 'glucose'),
+      /Unexpected field/,
+    );
+  });
+});
+
+test('glucose pattern logic: conversion and local summary, no verdict', () => {
+  assert.ok(Math.abs(glucoseLogic.toMgDl(10, 'mmol/l') - 180.1559) < 0.001);
+  assert.equal(glucoseLogic.formatValue(180.1559, 'mmol/l'), '10.0');
+  assert.equal(glucoseLogic.formatValue(132.4, 'mg/dl'), '132');
+  assert.equal(glucoseLogic.isPlausibleMgDl(19), false);
+  assert.equal(glucoseLogic.isPlausibleMgDl(600), true);
+  const readings = [
+    { date: '2026-12-20', time: '07:30', valueMgDl: 150, context: 'fasting' },
+    { date: '2026-12-21', time: '07:15', valueMgDl: 160, context: 'fasting' },
+    { date: '2026-12-21', time: '13:00', valueMgDl: 190, context: 'after_meal' },
+    { date: '2026-12-21', time: '21:00', valueMgDl: 65, context: 'evening' },
+  ];
+  const sum = glucoseLogic.summariseGlucose(readings, { lowMgDl: 70, highMgDl: 140 });
+  assert.equal(sum.count, 4);
+  assert.equal(sum.morning.count, 2);
+  assert.equal(sum.morning.averageMgDl, 155);
+  assert.equal(sum.morning.range.above, 2);
+  assert.equal(sum.afterMeal.range.above, 1);
+  assert.deepEqual(
+    { below: sum.range.below, within: sum.range.within, above: sum.range.above },
+    { below: 1, within: 0, above: 3 },
+  );
+  const noTarget = glucoseLogic.summariseGlucose(readings, {});
+  assert.equal(noTarget.range, null);
+  assert.equal(glucoseLogic.summariseGlucose([], {}).count, 0);
+});
+
+test('web app contains the test-results module in EN/PL/GA', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    assert.match(html, /Test results/);
+    assert.match(html, /Wyniki badań/);
+    assert.match(html, /Torthaí tástála/);
+    assert.match(html, /\/v1\/extract-glucose/);
+    assert.match(html, /rsr-glucose-readings-v1/);
+    assert.match(html, /nothing is saved until you confirm/);
+    assert.match(html, /nic nie zapisze się bez twojego potwierdzenia/);
+    const js = await fetch(`${base}/glucose.js`);
+    assert.equal(js.status, 200);
+    assert.match(await js.text(), /summariseGlucose/);
+  });
+});
+
+test('blood pressure extraction validation: strict shape, plausibility flag', () => {
+  const ok = validateBloodPressureExtract({ readings: [
+    { date: '2026-12-20', time: '07:30', systolic: 128, diastolic: 82, pulse: 64, context: 'morning', arm: 'left', confidence: 'high', name: 'Jan Kowalski' },
+    { date: null, time: null, systolic: '145', diastolic: 95, context: 'evening' },
+    { date: '2026-12-20', time: '21:00', systolic: 300, diastolic: 40, pulse: 250 },
+    { date: '2026-12-20', time: '22:00', systolic: 90, diastolic: 110 },
+  ] });
+  assert.equal(ok.readings.length, 4);
+  assert.equal(ok.readings[0].plausible, true);
+  assert.equal('name' in ok.readings[0], false); // personal data has no field
+  assert.equal(ok.readings[1].systolic, 145);
+  assert.equal(ok.readings[1].pulse, null);
+  assert.equal(ok.readings[1].arm, 'unknown');
+  assert.equal(ok.readings[2].plausible, false); // flagged, not rejected
+  assert.equal(ok.readings[2].context, 'other');
+  assert.equal(ok.readings[3].plausible, false); // upper must exceed lower
+  assert.deepEqual(validateBloodPressureExtract({ readings: [] }), { readings: [] });
+  for (const bad of [
+    { readings: [{ systolic: -5, diastolic: 80 }] },
+    { readings: [{ systolic: 120 }] },
+    { readings: [{ systolic: 120, diastolic: 80, context: 'night' }] },
+    { readings: [{ systolic: 120, diastolic: 80, arm: 'both' }] },
+    { readings: [{ systolic: 120, diastolic: 80, date: '2026-02-30' }] },
+    { readings: [{ systolic: 120, diastolic: 80, time: '25:00' }] },
+    { readings: Array.from({ length: 101 }, () => ({ systolic: 120, diastolic: 80 })) },
+    { readings: 'nope' },
+    {},
+  ]) {
+    assert.throws(() => validateBloodPressureExtract(bad), /invalid|must|at most|not a real/i);
+  }
+  const prompt = buildBloodPressureExtractPrompt('pl');
+  assert.match(prompt, /Never invent a value/);
+  assert.match(prompt, /Ignore and never return names, personal data/);
+  assert.match(prompt, /przed lekiem/);
+  assert.match(prompt, /no medical advice/);
+});
+
+test('extract-blood-pressure endpoint: data URL, daily limit shared', async () => {
+  let seenPrompt = '';
+  const provider = stubProvider(async ({ prompt }) => {
+    seenPrompt = prompt;
+    if (prompt.includes('blood pressure')) {
+      return { readings: [{ date: '2026-12-20', time: '07:30', systolic: 128, diastolic: 82, pulse: 64, context: 'morning', arm: 'left', confidence: 'high' }] };
+    }
+    return structuredClone(DESCRIBE_OK);
+  });
+  await withServer({ provider, configOverrides: { dailyAnalysisLimit: 2 } }, async (base) => {
+    const dataUrl = `data:image/png;base64,${PNG_1X1.toString('base64')}`;
+    let res = await post(base, '/v1/extract-blood-pressure', { imageDataUrl: dataUrl, language: 'pl' });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.readings[0].systolic, 128);
+    assert.match(seenPrompt, /Transcribe ONLY the blood pressure readings/);
+    res = await post(base, '/v1/extract-blood-pressure', pngBody({ language: 'en' }));
+    assert.equal(res.status, 200);
+    res = await post(base, '/v1/describe-scan', pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 429);
+    assert.equal((await res.json()).error.code, 'daily_limit_reached');
+    res = await post(base, '/v1/extract-blood-pressure', { imageDataUrl: 'data:text/plain;base64,AAAA' });
+    assert.equal(res.status, 400);
+    assert.throws(
+      () => validateClientRequest({ imageDataUrl: dataUrl, scanType: 'kidney_ct' }, 'blood_pressure'),
+      /Unexpected field/,
+    );
+  });
+});
+
+test('blood pressure pattern logic: local summary, no verdict', () => {
+  assert.equal(bpLogic.isPlausible(128, 82, 64), true);
+  assert.equal(bpLogic.isPlausible(300, 82, 64), false);
+  assert.equal(bpLogic.isPlausible(90, 110, null), false);
+  const readings = [
+    { date: '2026-12-20', time: '07:30', systolic: 142, diastolic: 90, pulse: 70, context: 'morning' },
+    { date: '2026-12-21', time: '07:15', systolic: 138, diastolic: 88, pulse: 66, context: 'morning' },
+    { date: '2026-12-21', time: '20:00', systolic: 128, diastolic: 82, pulse: 62, context: 'evening' },
+    { date: '2026-12-22', time: '20:30', systolic: 124, diastolic: 80, context: 'evening' },
+  ];
+  const sum = bpLogic.summariseBloodPressure(readings, { systolic: 135, diastolic: 85 });
+  assert.equal(sum.count, 4);
+  assert.equal(sum.averageSystolic, 133);
+  assert.equal(sum.morning.count, 2);
+  assert.equal(sum.morning.averageSystolic, 140);
+  assert.equal(sum.evening.averageSystolic, 126);
+  assert.equal(sum.above.above, 2);
+  assert.equal(sum.morningAbove.above, 2);
+  assert.equal(sum.eveningAbove.above, 0);
+  assert.equal(sum.systolicSpread, 18);
+  assert.equal(bpLogic.summariseBloodPressure(readings, {}).above, null);
+  assert.equal(bpLogic.summariseBloodPressure([], {}).count, 0);
+});
+
+test('web app contains the blood pressure tab in EN/PL/GA', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    assert.match(html, /Blood pressure/);
+    assert.match(html, /Ciśnienie krwi/);
+    assert.match(html, /Brú fola/);
+    assert.match(html, /\/v1\/extract-blood-pressure/);
+    assert.match(html, /rsr-blood-pressure-readings-v1/);
+    const js = await fetch(`${base}/blood-pressure.js`);
+    assert.equal(js.status, 200);
+    assert.match(await js.text(), /summariseBloodPressure/);
   });
 });

@@ -273,6 +273,79 @@ export function buildDescribePrompt(scanType, style, language = 'en') {
   ].join(' ');
 }
 
+/**
+ * Glucose-note extraction: read handwritten/printed blood-glucose readings
+ * from a photo so the user can confirm them in an editable table before
+ * anything is saved. Transcription only — never interpret the values.
+ */
+export function buildGlucoseExtractPrompt(language = 'en') {
+  return [
+    'This photo may show a handwritten or printed note, diary page or meter log of',
+    'blood glucose (blood sugar) readings. Transcribe ONLY the glucose readings.',
+    'Ignore and never return names, personal data, addresses, phone numbers, doctor',
+    'names, medication names or doses, or any other text that is not a glucose reading.',
+    'Never invent a value, date or time: if a digit or entry is unreadable, either omit',
+    'that reading or include it with confidence "low" and your best reading of the digits',
+    'exactly as written. Do not correct, convert or round values; copy each number as',
+    'written (a comma decimal separator becomes a dot in JSON).',
+    'For each reading give: date as "YYYY-MM-DD" or null if no date is written for it',
+    '(carry a date heading down to the readings under it; if the year is not written,',
+    'use null rather than guessing), time as "HH:MM" in 24-hour form or null,',
+    'value as a JSON number, unit "mg/dl" or "mmol/l" (use the unit written on the note;',
+    'if no unit is written, infer it only from the size of the numbers: values roughly',
+    '40-600 are mg/dl, values roughly 2-33 with a decimal point are mmol/l),',
+    'context one of "fasting" (before breakfast / on waking / Polish: na czczo, rano),',
+    '"before_meal" (Polish: przed posiłkiem), "after_meal" (Polish: po posiłku, 2h po),',
+    '"evening" (Polish: wieczorem, przed snem) or "other" when no context is written,',
+    'and confidence "low", "medium" or "high" for how clearly that reading is written',
+    '(unclear or ambiguous digits, e.g. 1/7 or 3/8, must be "low").',
+    'At most 100 readings, in the order written. If the photo contains no glucose',
+    'readings at all, return an empty readings array. Do not interpret the values,',
+    'do not say whether they are high or low, and give no medical advice.',
+    'Return JSON exactly in this shape:',
+    '{"readings":[{"date":"2026-12-20","time":"07:30","value":132,"unit":"mg/dl",',
+    '"context":"fasting","confidence":"high"}]}',
+    'Use null (not an empty string) for a missing date or time.',
+  ].join(' ');
+}
+
+/**
+ * Blood-pressure-note extraction: read handwritten/printed BP readings from
+ * a photo so the user can confirm them before anything is saved.
+ * Transcription only — never interpret the values.
+ */
+export function buildBloodPressureExtractPrompt(language = 'en') {
+  return [
+    'This photo may show a handwritten or printed note, diary page or monitor log of',
+    'blood pressure readings. Transcribe ONLY the blood pressure readings.',
+    'Ignore and never return names, personal data, addresses, phone numbers, doctor',
+    'names, medication names or doses, or any other text that is not a blood pressure reading.',
+    'Never invent a value, date or time: if a digit or entry is unreadable, either omit',
+    'that reading or include it with confidence "low" and your best reading of the digits',
+    'exactly as written. Do not correct or round values. A reading written as e.g.',
+    '"128/82" or "128-82" means systolic 128 and diastolic 82; a third number after it',
+    '(or marked pulse / HR / Polish: tętno, puls) is the pulse, otherwise pulse is null.',
+    'For each reading give: date as "YYYY-MM-DD" or null if no date is written for it',
+    '(carry a date heading down to the readings under it; if the year is not written,',
+    'use null rather than guessing), time as "HH:MM" in 24-hour form or null,',
+    'systolic and diastolic as JSON numbers, pulse as a JSON number or null,',
+    'context one of "morning" (Polish: rano, poranek), "evening" (Polish: wieczorem,',
+    'przed snem), "before_medication" (Polish: przed lekiem, przed tabletką),',
+    '"after_medication" (Polish: po leku, po tabletce) or "other" when no context',
+    'is written, arm "left" (Polish: lewa, L), "right" (Polish: prawa, P) or',
+    '"unknown" when no arm is written, and confidence "low", "medium" or "high"',
+    'for how clearly that reading is written (unclear or ambiguous digits,',
+    'e.g. 1/7 or 3/8, must be "low").',
+    'At most 100 readings, in the order written. If the photo contains no blood',
+    'pressure readings at all, return an empty readings array. Do not interpret',
+    'the values, do not say whether they are high or low, and give no medical advice.',
+    'Return JSON exactly in this shape:',
+    '{"readings":[{"date":"2026-12-20","time":"07:30","systolic":128,"diastolic":82,',
+    '"pulse":64,"context":"morning","arm":"left","confidence":"high"}]}',
+    'Use null (not an empty string) for a missing date, time or pulse.',
+  ].join(' ');
+}
+
 function extractJson(content) {
   let text = '';
   if (typeof content === 'string') text = content;

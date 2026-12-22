@@ -371,14 +371,159 @@ export function validateDescription(value, scanType, language = 'en') {
   };
 }
 
+export const GLUCOSE_CONTEXTS = ['fasting', 'before_meal', 'after_meal', 'evening', 'other'];
+export const GLUCOSE_UNITS = ['mg/dl', 'mmol/l'];
+export const MAX_EXTRACTED_READINGS = 100;
+const MGDL_PER_MMOLL = 18.01559;
+
+function glucoseDate(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new HttpError(502, 'invalid_provider_response', 'reading date must be YYYY-MM-DD or null.');
+  }
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+    throw new HttpError(502, 'invalid_provider_response', `reading date "${value}" is not a real calendar date.`);
+  }
+  return value;
+}
+
+function glucoseTime(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+    throw new HttpError(502, 'invalid_provider_response', 'reading time must be HH:MM (24h) or null.');
+  }
+  return value;
+}
+
+/**
+ * Validate glucose readings extracted from a photo of a handwritten note.
+ * Strict shape, capped count; values are never invented or corrected here —
+ * an implausible value is flagged (plausible:false) for the user's
+ * confirmation table, where they can edit or drop it before saving.
+ * Personal data has no field to land in: only date/time/value/unit/
+ * context/confidence survive validation.
+ */
+export function validateGlucoseExtract(value) {
+  if (!isRecord(value)) throw new HttpError(502, 'invalid_provider_response', 'Glucose extraction must be a JSON object.');
+  if (!Array.isArray(value.readings)) {
+    throw new HttpError(502, 'invalid_provider_response', 'readings must be an array.');
+  }
+  if (value.readings.length > MAX_EXTRACTED_READINGS) {
+    throw new HttpError(502, 'invalid_provider_response',
+      `readings must contain at most ${MAX_EXTRACTED_READINGS} items.`);
+  }
+  const readings = value.readings.map((r, i) => {
+    const label = `readings[${i}]`;
+    if (!isRecord(r)) throw new HttpError(502, 'invalid_provider_response', `${label} must be an object.`);
+    const numeric = typeof r.value === 'string' ? Number(r.value.replace(',', '.')) : r.value;
+    if (typeof numeric !== 'number' || !Number.isFinite(numeric) || numeric <= 0) {
+      throw new HttpError(502, 'invalid_provider_response', `${label}.value must be a positive number.`);
+    }
+    const unit = typeof r.unit === 'string' ? r.unit.toLowerCase().replace(/\s+/g, '') : '';
+    const normalisedUnit = unit === 'mg/dl' || unit === 'mgdl' ? 'mg/dl'
+      : unit === 'mmol/l' || unit === 'mmoll' ? 'mmol/l' : null;
+    if (!normalisedUnit) {
+      throw new HttpError(502, 'invalid_provider_response', `${label}.unit must be "mg/dl" or "mmol/l".`);
+    }
+    const context = r.context === null || r.context === undefined || r.context === ''
+      ? 'other' : reqEnum(r.context, GLUCOSE_CONTEXTS, `${label}.context`);
+    const valueMgDl = normalisedUnit === 'mmol/l' ? numeric * MGDL_PER_MMOLL : numeric;
+    return {
+      date: glucoseDate(r.date),
+      time: glucoseTime(r.time),
+      value: numeric,
+      unit: normalisedUnit,
+      valueMgDl: Math.round(valueMgDl * 10) / 10,
+      context,
+      confidence: CONFIDENCE.includes(r.confidence) ? r.confidence : 'low',
+      plausible: valueMgDl >= 20 && valueMgDl <= 600,
+    };
+  });
+  return { readings };
+}
+
+
+export const BP_CONTEXTS = ['morning', 'evening', 'before_medication', 'after_medication', 'other'];
+export const BP_ARMS = ['left', 'right', 'unknown'];
+
+function bpNumber(value, label, { optional = false } = {}) {
+  if (value === null || value === undefined || value === '') {
+    if (optional) return null;
+    throw new HttpError(502, 'invalid_provider_response', `${label} must be a positive number.`);
+  }
+  const numeric = typeof value === 'string' ? Number(value.replace(',', '.')) : value;
+  if (typeof numeric !== 'number' || !Number.isFinite(numeric) || numeric <= 0) {
+    throw new HttpError(502, 'invalid_provider_response', `${label} must be a positive number.`);
+  }
+  return Math.round(numeric);
+}
+
+/**
+ * Validate blood-pressure readings extracted from a photo of a handwritten
+ * note. Same contract as glucose: strict shape, capped count, implausible
+ * values flagged (plausible:false) for the confirmation table, personal
+ * data has no field to land in.
+ */
+export function validateBloodPressureExtract(value) {
+  if (!isRecord(value)) throw new HttpError(502, 'invalid_provider_response', 'Blood pressure extraction must be a JSON object.');
+  if (!Array.isArray(value.readings)) {
+    throw new HttpError(502, 'invalid_provider_response', 'readings must be an array.');
+  }
+  if (value.readings.length > MAX_EXTRACTED_READINGS) {
+    throw new HttpError(502, 'invalid_provider_response',
+      `readings must contain at most ${MAX_EXTRACTED_READINGS} items.`);
+  }
+  const readings = value.readings.map((r, i) => {
+    const label = `readings[${i}]`;
+    if (!isRecord(r)) throw new HttpError(502, 'invalid_provider_response', `${label} must be an object.`);
+    const systolic = bpNumber(r.systolic, `${label}.systolic`);
+    const diastolic = bpNumber(r.diastolic, `${label}.diastolic`);
+    const pulse = bpNumber(r.pulse, `${label}.pulse`, { optional: true });
+    const context = r.context === null || r.context === undefined || r.context === ''
+      ? 'other' : reqEnum(r.context, BP_CONTEXTS, `${label}.context`);
+    const arm = r.arm === null || r.arm === undefined || r.arm === ''
+      ? 'unknown' : reqEnum(r.arm, BP_ARMS, `${label}.arm`);
+    return {
+      date: glucoseDate(r.date),
+      time: glucoseTime(r.time),
+      systolic,
+      diastolic,
+      pulse,
+      context,
+      arm,
+      confidence: CONFIDENCE.includes(r.confidence) ? r.confidence : 'low',
+      plausible: systolic >= 60 && systolic <= 260
+        && diastolic >= 30 && diastolic <= 160
+        && (pulse === null || (pulse >= 30 && pulse <= 200))
+        && systolic > diastolic,
+    };
+  });
+  return { readings };
+}
+
 /** Validate the client request envelope (image bytes are checked separately). */
 export function validateClientRequest(body, kind) {
   if (!isRecord(body)) throw new HttpError(400, 'invalid_request', 'Request body must be a JSON object.');
   const allowed = kind === 'detect'
     ? ['imageBase64', 'fileName', 'mimeType', 'selectedType', 'language']
-    : ['imageBase64', 'fileName', 'mimeType', 'scanType', 'style', 'language'];
+    : kind === 'glucose' || kind === 'blood_pressure'
+      ? ['imageDataUrl', 'imageBase64', 'fileName', 'mimeType', 'language']
+      : ['imageBase64', 'fileName', 'mimeType', 'scanType', 'style', 'language'];
   const extra = Object.keys(body).filter((k) => !allowed.includes(k));
   if (extra.length) throw new HttpError(400, 'invalid_request', `Unexpected field(s): ${extra.join(', ')}.`);
+  // Glucose / blood-pressure extraction accepts a data URL (web) or the same base64
+  // envelope as the scan endpoints (mobile); normalise to base64+mime.
+  if ((kind === 'glucose' || kind === 'blood_pressure') && typeof body.imageDataUrl === 'string' && body.imageDataUrl.length > 0) {
+    const match = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(body.imageDataUrl.trim());
+    if (!match) {
+      throw new HttpError(400, 'invalid_image', 'imageDataUrl must be a base64 JPEG or PNG data URL.');
+    }
+    body.mimeType = match[1];
+    body.imageBase64 = match[2];
+    delete body.imageDataUrl;
+  }
   if (typeof body.imageBase64 !== 'string' || body.imageBase64.length === 0) {
     throw new HttpError(400, 'invalid_image', 'imageBase64 must be a non-empty base64 string.');
   }
@@ -398,7 +543,7 @@ export function validateClientRequest(body, kind) {
     if (!SCAN_TYPES.includes(body.selectedType)) {
       throw new HttpError(400, 'invalid_request', `selectedType must be one of: ${SCAN_TYPES.join(', ')}.`);
     }
-  } else {
+  } else if (kind === 'describe') {
     if (!SCAN_TYPES.includes(body.scanType)) {
       throw new HttpError(400, 'invalid_request', `scanType must be one of: ${SCAN_TYPES.join(', ')}.`);
     }

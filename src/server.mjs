@@ -5,6 +5,8 @@ import { decodeAndStripImage } from './image.mjs';
 import {
   buildDescribePrompt,
   buildDetectPrompt,
+  buildBloodPressureExtractPrompt,
+  buildGlucoseExtractPrompt,
   createVisionProvider,
   providerConfigFromEnv,
 } from './provider.mjs';
@@ -13,6 +15,8 @@ import {
   validateClientRequest,
   validateDescription,
   validateDetectResult,
+  validateBloodPressureExtract,
+  validateGlucoseExtract,
 } from './validation.mjs';
 
 /**
@@ -24,6 +28,8 @@ import {
  *   GET  /privacy             (public privacy policy page)
  *   POST /v1/detect-scan-type
  *   POST /v1/describe-scan
+ *   POST /v1/extract-glucose  (handwritten glucose note -> readings to confirm)
+ *   POST /v1/extract-blood-pressure  (handwritten BP note -> readings to confirm)
  *
  * Privacy: images live only in memory for one request, metadata segments
  * are stripped before the provider call, file names are never forwarded,
@@ -117,6 +123,14 @@ not written to disk or logged by the RSR backend. Please do not upload
 images containing personal data, such as your name, date of birth, or
 patient identifiers.</p>
 
+<h2>Test results (blood glucose and blood pressure diaries)</h2>
+<p>Glucose and blood pressure readings you enter or confirm are stored only in your browser or
+on your device, never on our server. If you photograph a handwritten note,
+the photo is sent the same way as a scan photo (via the RSR backend to
+OpenAI, metadata stripped, not stored) so the readings can be read back to
+you for checking; nothing is saved until you confirm the values. Please do
+not include your name or other personal data in the photo.</p>
+
 <h2>What stays on your device</h2>
 <p>Descriptions you save are stored only on your device. You can delete them
 in the app at any time. Deleting the app removes them. Your language choice
@@ -155,6 +169,8 @@ const PUBLIC_FILES = {
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/logo-cross.png': ['logo-cross.png', 'image/png'],
   '/icon-row-pink.png': ['icon-row-pink.png', 'image/png'],
+  '/glucose.js': ['glucose.js', 'text/javascript; charset=utf-8'],
+  '/blood-pressure.js': ['blood-pressure.js', 'text/javascript; charset=utf-8'],
 };
 const publicAssets = new Map();
 for (const [route, [file, contentType]] of Object.entries(PUBLIC_FILES)) {
@@ -180,8 +196,9 @@ function sendAsset(res, asset, extraHeaders = {}) {
 }
 
 /**
- * Daily cost/abuse cap on analyses. Counts POST /v1/describe-scan calls
- * only (one analysis = one describe; the cheaper detect call is not
+ * Daily cost/abuse cap on analyses. Counts POST /v1/describe-scan and
+ * POST /v1/extract-glucose and POST /v1/extract-blood-pressure calls
+ * (the cheaper detect call is not
  * counted but stays under the per-IP per-minute rate limit). The counter
  * is in memory, keyed by UTC date, so it resets at UTC midnight and on
  * every deploy/restart. A call is counted once its request has validated
@@ -254,7 +271,7 @@ function createRateLimiter(limitPerMinute) {
  */
 const MAX_REPAIR_RETRIES = 2;
 
-async function callVisionValidated(vision, { prompt, imageBuffer, mimeType }, validate) {
+async function callVisionValidated(vision, { prompt, imageBuffer, mimeType, repairHint }, validate) {
   let currentPrompt = prompt;
   for (let attempt = 0; ; attempt += 1) {
     try {
@@ -266,14 +283,15 @@ async function callVisionValidated(vision, { prompt, imageBuffer, mimeType }, va
       currentPrompt = [
         prompt,
         `Your previous reply was rejected: ${err.message}`,
-        'Reply again with one corrected JSON object only, in exactly the shape requested above:',
-        'no extra or missing keys, every text field present and non-empty (summary and imageKind',
-        'must never be empty), enum and class values exactly as specified, finding coordinates',
-        'as percentages with x/y the CENTRE of a TIGHT highlight ellipse exactly on the specific',
-        'finding (width and height each typically 5-25 percent and never more than 35, the whole',
-        'ellipse inside the image), the side named in the text matching the ellipse side, at most',
-        '8 findings, and every',
-        'text field short (summary under 800 characters).',
+        'Reply again with one corrected JSON object only, in exactly the shape requested above.',
+        repairHint || [
+          'No extra or missing keys, every text field present and non-empty (summary and imageKind',
+          'must never be empty), enum and class values exactly as specified, finding coordinates',
+          'as percentages with x/y the CENTRE of a TIGHT highlight ellipse exactly on the specific',
+          'finding (width and height each typically 5-25 percent and never more than 35, the whole',
+          'ellipse inside the image), the side named in the text matching the ellipse side, at most',
+          '8 findings, and every text field short (summary under 800 characters).',
+        ].join(' '),
       ].join(' ');
     }
   }
@@ -329,7 +347,9 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
 
       const isDetect = path === '/v1/detect-scan-type';
       const isDescribe = path === '/v1/describe-scan';
-      if (!isDetect && !isDescribe) throw new HttpError(404, 'not_found', `No route for ${req.method} ${path}.`);
+      const isGlucose = path === '/v1/extract-glucose';
+      const isBloodPressure = path === '/v1/extract-blood-pressure';
+      if (!isDetect && !isDescribe && !isGlucose && !isBloodPressure) throw new HttpError(404, 'not_found', `No route for ${req.method} ${path}.`);
       if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed', `Use POST for ${path}.`);
       if (!(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
         throw new HttpError(400, 'invalid_content_type', 'Content-Type must be application/json.');
@@ -339,7 +359,7 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
         throw new HttpError(429, 'rate_limited', 'Too many requests. Please wait a minute and try again.');
       }
 
-      const body = validateClientRequest(await readJsonBody(req, maxBodyBytes), isDetect ? 'detect' : 'describe');
+      const body = validateClientRequest(await readJsonBody(req, maxBodyBytes), isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : 'describe');
       const imageBuffer = decodeAndStripImage(body.imageBase64, body.mimeType, config.maxImageBytes);
       // body.fileName is intentionally not forwarded or logged.
 
@@ -352,6 +372,7 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
         status = 200;
         sendJson(res, 200, result, cors);
       } else {
+        // Describe and note extraction both count toward the daily cap.
         const daily = allowAnalysis();
         if (!daily.allowed) {
           status = 429;
@@ -363,11 +384,25 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
           }, { ...cors, 'Retry-After': String(daily.retryAfterSeconds) });
           return;
         }
-        const result = await callVisionValidated(vision, {
-          prompt: buildDescribePrompt(body.scanType, body.style, body.language),
-          imageBuffer,
-          mimeType: body.mimeType,
-        }, (raw) => validateDescription(raw, body.scanType, body.language));
+        const result = isGlucose
+          ? await callVisionValidated(vision, {
+            prompt: buildGlucoseExtractPrompt(body.language),
+            imageBuffer,
+            mimeType: body.mimeType,
+            repairHint: 'Readings array only: each reading needs a positive numeric value, unit "mg/dl" or "mmol/l", context one of fasting/before_meal/after_meal/evening/other, date "YYYY-MM-DD" or null, time "HH:MM" or null, at most 100 readings, and no personal data.',
+          }, (raw) => validateGlucoseExtract(raw))
+          : isBloodPressure
+            ? await callVisionValidated(vision, {
+              prompt: buildBloodPressureExtractPrompt(body.language),
+              imageBuffer,
+              mimeType: body.mimeType,
+              repairHint: 'Readings array only: each reading needs positive numeric systolic and diastolic, pulse a number or null, context one of morning/evening/before_medication/after_medication/other, arm one of left/right/unknown, date "YYYY-MM-DD" or null, time "HH:MM" or null, at most 100 readings, and no personal data.',
+            }, (raw) => validateBloodPressureExtract(raw))
+          : await callVisionValidated(vision, {
+            prompt: buildDescribePrompt(body.scanType, body.style, body.language),
+            imageBuffer,
+            mimeType: body.mimeType,
+          }, (raw) => validateDescription(raw, body.scanType, body.language));
         status = 200;
         sendJson(res, 200, result, cors);
       }

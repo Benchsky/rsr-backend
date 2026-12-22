@@ -67,6 +67,36 @@
   details p, details li { line-height:1.55; font-size:15.5px; }
   .result-actions { display:flex; flex-direction:column; gap:14px; margin-top:26px; }
   .error { background:#fce8e6; border:1px solid #f2b8b5; border-radius:16px; padding:16px; line-height:1.5; font-size:16px; margin:18px 0; }
+
+  .g-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .g-grid label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--muted); }
+  .g-grid input, .g-grid select { font-size:16px; padding:10px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:#fff; width:100%; }
+  .g-table-wrap { overflow-x:auto; }
+  .g-table { border-collapse:collapse; width:100%; font-size:14px; }
+  .g-table th, .g-table td { border-bottom:1px solid var(--line); padding:6px 4px; text-align:left; }
+  .g-table input, .g-table select { font-size:15px; padding:6px; border:1px solid var(--line); border-radius:8px; max-width:130px; }
+  .g-table input[type=checkbox] { width:22px; height:22px; accent-color:var(--teal-dark); }
+  .g-check { color:#b3261e; font-weight:700; }
+  .g-reading-row { display:flex; justify-content:space-between; align-items:center; gap:12px;
+    border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin-bottom:8px; font-size:15.5px; }
+  .g-delete { border:0; background:none; color:#b3261e; font-size:15px; font-weight:600; cursor:pointer; padding:8px; }
+  .tabs { display:flex; gap:10px; margin:18px 0 6px; }
+  .tabs button { flex:1; min-height:52px; border:1px solid var(--line); border-radius:999px;
+    background:#fff; color:var(--muted); font-size:16px; font-weight:600; cursor:pointer; padding:10px; }
+  .tabs button.active { background:#e2f5f6; color:var(--teal-dark); border-color:var(--teal-dark); }
+  #g-doctor-text, #bp-doctor-text { width:100%; font-size:14.5px; line-height:1.5; border:1px solid var(--line);
+    border-radius:14px; padding:12px; font-family:inherit; color:var(--ink); background:#f8f9fa; }
+  #g-chart, #bp-chart { border:1px solid var(--line); border-radius:16px; padding:10px; }
+  @media print {
+    body * { visibility:hidden; }
+    #g-doctor-wrap, #g-doctor-wrap * { visibility:visible; }
+    #g-doctor-wrap { position:absolute; top:0; left:0; right:0; }
+    .tabs { display:flex; gap:10px; margin:18px 0 6px; }
+  .tabs button { flex:1; min-height:52px; border:1px solid var(--line); border-radius:999px;
+    background:#fff; color:var(--muted); font-size:16px; font-weight:600; cursor:pointer; padding:10px; }
+  .tabs button.active { background:#e2f5f6; color:var(--teal-dark); border-color:var(--teal-dark); }
+  #g-doctor-text, #bp-doctor-text { border:0; background:#fff; }
+  }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -102,6 +132,7 @@
     <div class="actions">
       <button type="button" class="big primary" id="choose" disabled>Choose a photo</button>
       <button type="button" class="big secondary" id="take" disabled>Take a photo</button>
+      <button type="button" class="big secondary" id="open-glucose">Test results</button>
     </div>
     <input type="file" id="file-choose" accept="image/jpeg,image/png" hidden>
     <input type="file" id="file-take" accept="image/jpeg,image/png" capture="environment" hidden>
@@ -144,8 +175,185 @@
       <p id="privacy-notice-2"></p>
     </div>
   </section>
+  <section id="glucose" hidden>
+    <button type="button" class="big secondary" id="g-back"></button>
+    <h2 class="scan-type" id="g-title"></h2>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-g-glucose" class="active"></button>
+      <button type="button" id="tab-g-bp"></button>
+    </div>
+    <p class="hint" id="g-intro"></p>
+
+    <h3 id="g-add-heading"></h3>
+    <div class="g-grid">
+      <label><span id="g-date-label"></span><input type="date" id="g-date"></label>
+      <label><span id="g-time-label"></span><input type="time" id="g-time"></label>
+      <label><span id="g-value-label"></span><input type="number" id="g-value" inputmode="decimal" step="any" min="0"></label>
+      <label><span id="g-unit-label"></span>
+        <select id="g-unit"><option value="mg/dl">mg/dl</option><option value="mmol/l">mmol/l</option></select></label>
+      <label><span id="g-context-label"></span><select id="g-context"></select></label>
+      <label><span id="g-note-label"></span><input type="text" id="g-note" maxlength="120"></label>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="big primary" id="g-add"></button>
+    </div>
+    <p class="hint" id="g-form-status" role="status"></p>
+
+    <h3 id="g-photo-heading"></h3>
+    <p class="hint" id="g-photo-intro"></p>
+    <label class="consent" for="g-consent">
+      <input type="checkbox" id="g-consent">
+      <span><span id="g-consent-text"></span><br>
+      <a class="privacy-link" href="/privacy" id="g-privacy-link">Privacy Policy</a></span>
+    </label>
+    <div class="actions">
+      <button type="button" class="big secondary" id="g-choose" disabled></button>
+      <button type="button" class="big secondary" id="g-take" disabled></button>
+    </div>
+    <input type="file" id="g-file-choose" accept="image/jpeg,image/png" hidden>
+    <input type="file" id="g-file-take" accept="image/jpeg,image/png" capture="environment" hidden>
+    <p class="hint" id="g-photo-status" role="status"></p>
+    <div id="g-confirm-wrap" hidden>
+      <h3 id="g-confirm-heading"></h3>
+      <p class="hint" id="g-confirm-intro"></p>
+      <div class="g-table-wrap"><table class="g-table" id="g-confirm-table"></table></div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" class="big primary" id="g-save-confirmed"></button>
+        <button type="button" class="big secondary" id="g-discard"></button>
+      </div>
+    </div>
+
+    <h3 id="g-settings-heading"></h3>
+    <div class="g-grid">
+      <label><span id="g-display-unit-label"></span>
+        <select id="g-display-unit"><option value="mg/dl">mg/dl</option><option value="mmol/l">mmol/l</option></select></label>
+      <label><span id="g-target-low-label"></span><input type="number" id="g-target-low" inputmode="decimal" step="any" min="0"></label>
+      <label><span id="g-target-high-label"></span><input type="number" id="g-target-high" inputmode="decimal" step="any" min="0"></label>
+    </div>
+    <p class="hint" id="g-target-note"></p>
+
+    <h3 id="g-chart-heading"></h3>
+    <div id="g-chart"></div>
+    <p class="hint" id="g-chart-legend"></p>
+
+    <h3 id="g-summary-heading"></h3>
+    <div class="verdict" id="g-summary"></div>
+    <div class="actions">
+      <button type="button" class="big secondary" id="g-read-aloud"></button>
+    </div>
+
+    <h3 id="g-doctor-heading"></h3>
+    <div id="g-doctor-wrap">
+      <textarea id="g-doctor-text" rows="12" readonly></textarea>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="big secondary" id="g-copy"></button>
+      <button type="button" class="big secondary" id="g-print"></button>
+    </div>
+    <p class="hint" id="g-copy-status" role="status"></p>
+
+    <h3 id="g-list-heading"></h3>
+    <div id="g-list"></div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="big secondary" id="g-clear"></button>
+    </div>
+
+    <div class="notices">
+      <p id="g-privacy"></p>
+      <p id="g-disclaimer"></p>
+    </div>
+  </section>
+  <section id="blood-pressure" hidden>
+    <button type="button" class="big secondary" id="bp-back"></button>
+    <h2 class="scan-type" id="bp-title"></h2>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-bp-glucose"></button>
+      <button type="button" id="tab-bp-bp" class="active"></button>
+    </div>
+    <p class="hint" id="bp-intro"></p>
+
+    <h3 id="bp-add-heading"></h3>
+    <div class="g-grid">
+      <label><span id="bp-date-label"></span><input type="date" id="bp-date"></label>
+      <label><span id="bp-time-label"></span><input type="time" id="bp-time"></label>
+      <label><span id="bp-sys-label"></span><input type="number" id="bp-sys" inputmode="numeric" min="0"></label>
+      <label><span id="bp-dia-label"></span><input type="number" id="bp-dia" inputmode="numeric" min="0"></label>
+      <label><span id="bp-pulse-label"></span><input type="number" id="bp-pulse" inputmode="numeric" min="0"></label>
+      <label><span id="bp-context-label"></span><select id="bp-context"></select></label>
+      <label><span id="bp-arm-label"></span><select id="bp-arm"></select></label>
+      <label><span id="bp-note-label"></span><input type="text" id="bp-note" maxlength="120"></label>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="big primary" id="bp-add"></button>
+    </div>
+    <p class="hint" id="bp-form-status" role="status"></p>
+
+    <h3 id="bp-photo-heading"></h3>
+    <p class="hint" id="bp-photo-intro"></p>
+    <label class="consent" for="bp-consent">
+      <input type="checkbox" id="bp-consent">
+      <span><span id="bp-consent-text"></span><br>
+      <a class="privacy-link" href="/privacy" id="bp-privacy-link">Privacy Policy</a></span>
+    </label>
+    <div class="actions">
+      <button type="button" class="big secondary" id="bp-choose" disabled></button>
+      <button type="button" class="big secondary" id="bp-take" disabled></button>
+    </div>
+    <input type="file" id="bp-file-choose" accept="image/jpeg,image/png" hidden>
+    <input type="file" id="bp-file-take" accept="image/jpeg,image/png" capture="environment" hidden>
+    <p class="hint" id="bp-photo-status" role="status"></p>
+    <div id="bp-confirm-wrap" hidden>
+      <h3 id="bp-confirm-heading"></h3>
+      <p class="hint" id="bp-confirm-intro"></p>
+      <div class="g-table-wrap"><table class="g-table" id="bp-confirm-table"></table></div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" class="big primary" id="bp-save-confirmed"></button>
+        <button type="button" class="big secondary" id="bp-discard"></button>
+      </div>
+    </div>
+
+    <h3 id="bp-settings-heading"></h3>
+    <div class="g-grid">
+      <label><span id="bp-target-sys-label"></span><input type="number" id="bp-target-sys" inputmode="numeric" min="0"></label>
+      <label><span id="bp-target-dia-label"></span><input type="number" id="bp-target-dia" inputmode="numeric" min="0"></label>
+    </div>
+    <p class="hint" id="bp-target-note"></p>
+
+    <h3 id="bp-chart-heading"></h3>
+    <div id="bp-chart"></div>
+    <p class="hint" id="bp-chart-legend"></p>
+
+    <h3 id="bp-summary-heading"></h3>
+    <div class="verdict" id="bp-summary"></div>
+    <div class="actions">
+      <button type="button" class="big secondary" id="bp-read-aloud"></button>
+    </div>
+
+    <h3 id="bp-doctor-heading"></h3>
+    <div id="bp-doctor-wrap">
+      <textarea id="bp-doctor-text" rows="12" readonly></textarea>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="big secondary" id="bp-copy"></button>
+      <button type="button" class="big secondary" id="bp-print"></button>
+    </div>
+    <p class="hint" id="bp-copy-status" role="status"></p>
+
+    <h3 id="bp-list-heading"></h3>
+    <div id="bp-list"></div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="big secondary" id="bp-clear"></button>
+    </div>
+
+    <div class="notices">
+      <p id="bp-privacy"></p>
+      <p id="bp-disclaimer"></p>
+    </div>
+  </section>
 </main>
 
+<script src="/glucose.js"></script>
+<script src="/blood-pressure.js"></script>
 <script>
 'use strict';
 var STRINGS = {
@@ -246,12 +454,16 @@ function applyLanguage() {
   $('new-scan').textContent = s.newScan;
   $('read-aloud').textContent = speaking ? s.stopReading : s.readAloud;
   $('marked-places').textContent = s.markedPlaces;
+  $('open-glucose').textContent = GSTRINGS[language].title;
+  if (!$('glucose').hidden) renderGlucose();
+  if (!$('blood-pressure').hidden) renderBp();
+  renderTabs();
   $('details-summary').textContent = s.details;
   if (lastResult) renderResult(lastResult);
 }
 
 function show(section) {
-  ['home','loading','result'].forEach(function(id){ $(id).hidden = id !== section; });
+  ['home','loading','result','glucose','blood-pressure'].forEach(function(id){ $(id).hidden = id !== section; });
   window.scrollTo(0, 0);
 }
 
@@ -448,6 +660,999 @@ $('read-aloud').addEventListener('click', function() {
   $('read-aloud').textContent = t().stopReading;
   window.speechSynthesis.speak(utterance);
 });
+
+/* ---- Test results: blood glucose diary (separate module) ---- */
+var GSTRINGS = {
+  en: {
+    title:'Test results', back:'‹ Back to scan',
+    intro:'Keep a simple diary of blood glucose readings, see them on a chart and prepare a summary to show your doctor. Educational only — not a diagnosis and no dose advice.',
+    addHeading:'Add a reading', date:'Date', time:'Time', value:'Value', unit:'Unit', context:'When', note:'Note (optional)',
+    contexts:{fasting:'Fasting / morning',before_meal:'Before a meal',after_meal:'After a meal',evening:'Evening',other:'Other'},
+    add:'Add reading', added:'Reading saved in this browser.',
+    formError:'Please fill in the date, time and a positive value.',
+    implausible:'This value is outside the usual meter range (20–600 mg/dl). Save it anyway?',
+    photoHeading:'Photo of a handwritten note',
+    photoIntro:'Photograph a handwritten or printed list of readings. The values are read back into a table for you to check and correct — nothing is saved until you confirm.',
+    consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to read the glucose values. I will not upload personal data such as my name.',
+    choose:'Choose a photo of the note', take:'Take a photo of the note',
+    reading:'Reading the note…', extractFailed:function(e){return 'Could not read the note: '+e;},
+    noReadingsFound:'No glucose readings were found in that photo. Try a clearer photo or add readings by hand.',
+    confirmHeading:'Check the readings', confirmIntro:'Correct any misread digits, untick rows you do not want, then save. Rows marked “check” were unclear or outside the usual meter range.',
+    check:'check', include:'Save', saveConfirmed:'Save checked readings', discard:'Discard',
+    savedExtracted:function(n){return n+' reading(s) saved in this browser.';},
+    settingsHeading:'Display and your target range', displayUnit:'Show values in',
+    targetLow:'Target from', targetHigh:'Target to',
+    targetNote:'Set the target range together with your doctor. It is only used to count how many readings fall below, within or above it.',
+    chartHeading:'Chart', chartEmpty:'Add at least one reading to see the chart.',
+    legend:'Fasting/morning: teal · before meal: blue · after meal: orange · evening: purple · other: grey. The shaded band is your target range.',
+    summaryHeading:'Pattern summary', summaryEmpty:'No readings yet. Add a reading above or photograph your note.',
+    countLine:function(n,from,to){return n+' reading(s)'+(from?' from '+from+' to '+to:'')+'.';},
+    averageLine:function(avg,min,max,unit){return 'Average '+avg+' '+unit+', lowest '+min+' '+unit+', highest '+max+' '+unit+'.';},
+    morningLine:function(n,avg,unit){return 'Morning/fasting: '+n+' reading(s), average '+avg+' '+unit+'.';},
+    afterMealLine:function(n,avg,unit){return 'After meals: '+n+' reading(s), average '+avg+' '+unit+'.';},
+    rangeLine:function(below,within,above,total,low,high,unit){return 'Against your target range '+low+'–'+high+' '+unit+': '+below+' of '+total+' below, '+within+' within, '+above+' above.';},
+    morningRangeLine:function(above,total){return above+' of '+total+' morning readings above your target range.';},
+    afterMealRangeLine:function(above,total){return above+' of '+total+' after-meal readings above your target range.';},
+    repeatedLow:function(n){return n+' reading(s) below your target range — worth mentioning to your doctor, especially if they repeat.';},
+    discuss:'These are patterns in your own numbers to discuss with your doctor. This is not a diagnosis, not an all-clear, and gives no dose advice.',
+    doctorHeading:'Summary to show your doctor', copy:'Copy summary', copied:'Summary copied.',
+    copyFailed:'Copying failed — select the text and copy it by hand.', print:'Print summary',
+    listHeading:'Your readings', listEmpty:'No readings saved yet.',
+    delete:'Delete', clear:'Delete all readings',
+    clearConfirm:'Delete all saved glucose readings from this browser?',
+    privacy:'Privacy: readings are stored only in this browser (localStorage) and are not sent anywhere. A photo of a note is sent via the RSR backend to OpenAI only to read the values, is not stored, and nothing from it is saved until you confirm.',
+    disclaimer:'Educational / research prototype only — not for clinical diagnosis. Discuss your readings and target range with your doctor.',
+    doctorTitle:'Blood glucose readings summary (RSR prototype, educational only)',
+    confidence:'reading confidence'
+  },
+  pl: {
+    title:'Wyniki badań', back:'‹ Wróć do zdjęcia',
+    intro:'Prosty dzienniczek pomiarów cukru we krwi: wykres i podsumowanie do pokazania lekarzowi. Tylko edukacyjnie — to nie diagnoza i nie porada o dawkach.',
+    addHeading:'Dodaj pomiar', date:'Data', time:'Godzina', value:'Wartość', unit:'Jednostka', context:'Kiedy', note:'Notatka (opcjonalnie)',
+    contexts:{fasting:'Na czczo / rano',before_meal:'Przed posiłkiem',after_meal:'Po posiłku',evening:'Wieczorem',other:'Inne'},
+    add:'Dodaj pomiar', added:'Pomiar zapisany w tej przeglądarce.',
+    formError:'Uzupełnij datę, godzinę i dodatnią wartość.',
+    implausible:'Ta wartość jest poza zwykłym zakresem glukometru (20–600 mg/dl). Zapisać mimo to?',
+    photoHeading:'Zdjęcie odręcznej kartki',
+    photoIntro:'Zrób zdjęcie odręcznej lub drukowanej listy pomiarów. Wartości wrócą w tabeli do sprawdzenia i poprawienia — nic nie zapisze się bez twojego potwierdzenia.',
+    consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu odczytania wartości cukru. Nie wgram danych osobowych, np. imienia i nazwiska.',
+    choose:'Wybierz zdjęcie kartki', take:'Zrób zdjęcie kartki',
+    reading:'Odczytuję kartkę…', extractFailed:function(e){return 'Nie udało się odczytać kartki: '+e;},
+    noReadingsFound:'Na tym zdjęciu nie znaleziono pomiarów cukru. Spróbuj wyraźniejszego zdjęcia albo dodaj pomiary ręcznie.',
+    confirmHeading:'Sprawdź pomiary', confirmIntro:'Popraw błędnie odczytane cyfry, odznacz wiersze, których nie chcesz, i zapisz. Wiersze oznaczone „sprawdź” były nieczytelne albo poza zwykłym zakresem glukometru.',
+    check:'sprawdź', include:'Zapisz', saveConfirmed:'Zapisz sprawdzone pomiary', discard:'Odrzuć',
+    savedExtracted:function(n){return 'Zapisano pomiarów: '+n+' (w tej przeglądarce).';},
+    settingsHeading:'Wyświetlanie i twój zakres docelowy', displayUnit:'Pokazuj wartości w',
+    targetLow:'Zakres od', targetHigh:'Zakres do',
+    targetNote:'Zakres docelowy ustal razem z lekarzem. Służy tylko do policzenia, ile pomiarów jest poniżej, w zakresie i powyżej.',
+    chartHeading:'Wykres', chartEmpty:'Dodaj co najmniej jeden pomiar, aby zobaczyć wykres.',
+    legend:'Na czczo/rano: turkusowy · przed posiłkiem: niebieski · po posiłku: pomarańczowy · wieczorem: fioletowy · inne: szary. Zacieniony pas to twój zakres docelowy.',
+    summaryHeading:'Podsumowanie wzorców', summaryEmpty:'Brak pomiarów. Dodaj pomiar powyżej albo sfotografuj kartkę.',
+    countLine:function(n,from,to){return 'Pomiarów: '+n+(from?', od '+from+' do '+to:'')+'.';},
+    averageLine:function(avg,min,max,unit){return 'Średnia '+avg+' '+unit+', najniższy '+min+' '+unit+', najwyższy '+max+' '+unit+'.';},
+    morningLine:function(n,avg,unit){return 'Rano/na czczo: '+n+' pomiarów, średnia '+avg+' '+unit+'.';},
+    afterMealLine:function(n,avg,unit){return 'Po posiłkach: '+n+' pomiarów, średnia '+avg+' '+unit+'.';},
+    rangeLine:function(below,within,above,total,low,high,unit){return 'Względem twojego zakresu '+low+'–'+high+' '+unit+': poniżej '+below+' z '+total+', w zakresie '+within+', powyżej '+above+'.';},
+    morningRangeLine:function(above,total){return above+' z '+total+' porannych pomiarów powyżej twojego zakresu docelowego.';},
+    afterMealRangeLine:function(above,total){return above+' z '+total+' pomiarów po posiłkach powyżej twojego zakresu docelowego.';},
+    repeatedLow:function(n){return 'Pomiarów poniżej twojego zakresu: '+n+' — warto wspomnieć o tym lekarzowi, zwłaszcza jeśli się powtarzają.';},
+    discuss:'To wzorce w twoich własnych liczbach do omówienia z lekarzem. To nie jest diagnoza, nie jest „wszystko w porządku” i nie daje porad o dawkach.',
+    doctorHeading:'Podsumowanie do pokazania lekarzowi', copy:'Kopiuj podsumowanie', copied:'Podsumowanie skopiowane.',
+    copyFailed:'Kopiowanie nie udało się — zaznacz tekst i skopiuj ręcznie.', print:'Drukuj podsumowanie',
+    listHeading:'Twoje pomiary', listEmpty:'Brak zapisanych pomiarów.',
+    delete:'Usuń', clear:'Usuń wszystkie pomiary',
+    clearConfirm:'Usunąć wszystkie zapisane pomiary cukru z tej przeglądarki?',
+    privacy:'Prywatność: pomiary są przechowywane tylko w tej przeglądarce (localStorage) i nigdzie nie są wysyłane. Zdjęcie kartki jest wysyłane przez backend RSR do OpenAI tylko w celu odczytania wartości, nie jest przechowywane i nic z niego nie zapisze się bez twojego potwierdzenia.',
+    disclaimer:'Wyłącznie prototyp edukacyjny / badawczy — nie do diagnozy klinicznej. Omów pomiary i zakres docelowy z lekarzem.',
+    doctorTitle:'Podsumowanie pomiarów cukru we krwi (prototyp RSR, tylko edukacyjnie)',
+    confidence:'pewność odczytu'
+  },
+  ga: {
+    title:'Torthaí tástála', back:'‹ Ar ais chuig an scan',
+    intro:'Dialann shimplí de léamha glúcóis fola, cairt, agus achoimre le taispeáint do do dhochtúir. Oideachas amháin — ní diagnóis é agus níl comhairle dáileoige ann.',
+    addHeading:'Cuir léamh leis', date:'Dáta', time:'Am', value:'Luach', unit:'Aonad', context:'Cathain', note:'Nóta (roghnach)',
+    contexts:{fasting:'Ar troscadh / ar maidin',before_meal:'Roimh bhéile',after_meal:'Tar éis béile',evening:'Tráthnóna',other:'Eile'},
+    add:'Cuir léamh leis', added:'Léamh sábháilte sa bhrabhsálaí seo.',
+    formError:'Líon an dáta, an t-am agus luach dearfach, le do thoil.',
+    implausible:'Tá an luach seo lasmuigh de ghnáthraon méadair (20–600 mg/dl). An sábhálfar ar aon nós é?',
+    photoHeading:'Grianghraf de nóta lámhscríofa',
+    photoIntro:'Glac grianghraf de liosta lámhscríofa nó clóite léamha. Cuirfear na luachanna i dtábla le seiceáil agus a cheartú — ní shábhálfar aon rud go ndeimhneoidh tú é.',
+    consentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun na luachanna glúcóis a léamh. Ní uaslódálfaidh mé sonraí pearsanta amhail m’ainm.',
+    choose:'Roghnaigh grianghraf den nóta', take:'Glac grianghraf den nóta',
+    reading:'An nóta á léamh…', extractFailed:function(e){return 'Níorbh fhéidir an nóta a léamh: '+e;},
+    noReadingsFound:'Níor aimsíodh aon léamh glúcóis sa ghrianghraf sin. Bain triail as grianghraf níos soiléire nó cuir léamha leis de láimh.',
+    confirmHeading:'Seiceáil na léamha', confirmIntro:'Ceartaigh aon digit a léadh go mícheart, díthiceáil sraitheanna nach dteastaíonn uait, ansin sábháil. Bhí sraitheanna marcáilte “seiceáil” doiléir nó lasmuigh de ghnáthraon méadair.',
+    check:'seiceáil', include:'Sábháil', saveConfirmed:'Sábháil na léamha seiceáilte', discard:'Caith uait',
+    savedExtracted:function(n){return n+' léamh sábháilte sa bhrabhsálaí seo.';},
+    settingsHeading:'Taispeáint agus do raon sprice', displayUnit:'Taispeáin luachanna i',
+    targetLow:'Raon ó', targetHigh:'Raon go',
+    targetNote:'Socraigh an raon sprice le do dhochtúir. Ní úsáidtear é ach chun a chomhaireamh cé mhéad léamh atá faoi, laistigh de agus os a chionn.',
+    chartHeading:'Cairt', chartEmpty:'Cuir léamh amháin ar a laghad leis chun an chairt a fheiceáil.',
+    legend:'Ar troscadh/maidin: turcaid · roimh bhéile: gorm · tar éis béile: oráiste · tráthnóna: corcra · eile: liath. Is é an banda scáthaithe do raon sprice.',
+    summaryHeading:'Achoimre patrún', summaryEmpty:'Níl aon léamh go fóill. Cuir léamh leis thuas nó glac grianghraf de do nóta.',
+    countLine:function(n,from,to){return n+' léamh'+(from?' ó '+from+' go '+to:'')+'.';},
+    averageLine:function(avg,min,max,unit){return 'Meán '+avg+' '+unit+', is ísle '+min+' '+unit+', is airde '+max+' '+unit+'.';},
+    morningLine:function(n,avg,unit){return 'Maidin/ar troscadh: '+n+' léamh, meán '+avg+' '+unit+'.';},
+    afterMealLine:function(n,avg,unit){return 'Tar éis béilí: '+n+' léamh, meán '+avg+' '+unit+'.';},
+    rangeLine:function(below,within,above,total,low,high,unit){return 'I gcomparáid le do raon '+low+'–'+high+' '+unit+': '+below+' as '+total+' faoi, '+within+' laistigh, '+above+' os a chionn.';},
+    morningRangeLine:function(above,total){return above+' as '+total+' léamh maidine os cionn do raoin sprice.';},
+    afterMealRangeLine:function(above,total){return above+' as '+total+' léamh tar éis béile os cionn do raoin sprice.';},
+    repeatedLow:function(n){return n+' léamh faoi do raon sprice — is fiú é a lua le do dhochtúir, go háirithe má tharlaíonn sé arís.';},
+    discuss:'Patrúin i do chuid uimhreacha féin le plé le do dhochtúir iad seo. Ní diagnóis é, ní “gach rud go maith” é, agus níl comhairle dáileoige ann.',
+    doctorHeading:'Achoimre le taispeáint do do dhochtúir', copy:'Cóipeáil an achoimre', copied:'Achoimre cóipeáilte.',
+    copyFailed:'Theip ar an gcóipeáil — roghnaigh an téacs agus cóipeáil de láimh é.', print:'Priontáil an achoimre',
+    listHeading:'Do léamha', listEmpty:'Níl aon léamh sábháilte go fóill.',
+    delete:'Scrios', clear:'Scrios na léamha go léir',
+    clearConfirm:'An scriosfar na léamha glúcóis sábháilte go léir ón mbrabhsálaí seo?',
+    privacy:'Príobháideachas: stóráiltear léamha sa bhrabhsálaí seo amháin (localStorage) agus ní sheoltar áit ar bith iad. Seoltar grianghraf de nóta tríd an gcúltaca RSR chuig OpenAI chun na luachanna a léamh amháin, ní stóráiltear é, agus ní shábhálfar aon rud uaidh go ndeimhneoidh tú é.',
+    disclaimer:'Fréamhshamhail oideachais / taighde amháin — ní le haghaidh diagnóis chliniciúil. Pléigh do léamha agus do raon sprice le do dhochtúir.',
+    doctorTitle:'Achoimre léamha glúcóis fola (fréamhshamhail RSR, oideachas amháin)',
+    confidence:'muinín léitheoireachta'
+  }
+};
+var G = window.RSRGlucose;
+var G_READINGS_KEY = 'rsr-glucose-readings-v1';
+var G_SETTINGS_KEY = 'rsr-glucose-settings-v1';
+var glucoseReadings = [];
+var glucoseSettings = { unit:'mg/dl', targetLowMgDl:null, targetHighMgDl:null };
+var pendingExtracted = [];
+var glucoseSpeaking = false;
+try {
+  var gr = JSON.parse(window.localStorage.getItem(G_READINGS_KEY) || '[]');
+  if (Array.isArray(gr)) glucoseReadings = gr.filter(function(r){ return r && isFinite(r.valueMgDl) && r.date; });
+  var gs = JSON.parse(window.localStorage.getItem(G_SETTINGS_KEY) || '{}');
+  if (gs && (gs.unit === 'mg/dl' || gs.unit === 'mmol/l')) glucoseSettings.unit = gs.unit;
+  if (gs && isFinite(gs.targetLowMgDl)) glucoseSettings.targetLowMgDl = gs.targetLowMgDl;
+  if (gs && isFinite(gs.targetHighMgDl)) glucoseSettings.targetHighMgDl = gs.targetHighMgDl;
+} catch (e) { /* storage unavailable: diary works for this visit only */ }
+function gt() { return GSTRINGS[language]; }
+function saveGlucose() {
+  try {
+    window.localStorage.setItem(G_READINGS_KEY, JSON.stringify(glucoseReadings));
+    window.localStorage.setItem(G_SETTINGS_KEY, JSON.stringify(glucoseSettings));
+  } catch (e) { /* ignore */ }
+}
+function fmtMgDl(v) { return G.formatValue(v, glucoseSettings.unit); }
+function contextOptions(select, selected) {
+  select.textContent = '';
+  G.CONTEXTS.forEach(function(c) {
+    var o = document.createElement('option');
+    o.value = c; o.textContent = gt().contexts[c];
+    if (c === selected) o.selected = true;
+    select.appendChild(o);
+  });
+}
+function glucoseSummaryLines() {
+  var s = gt(), unit = glucoseSettings.unit;
+  var sum = G.summariseGlucose(glucoseReadings, {
+    lowMgDl: glucoseSettings.targetLowMgDl, highMgDl: glucoseSettings.targetHighMgDl });
+  if (!sum.count) return [s.summaryEmpty];
+  var lines = [s.countLine(sum.count, sum.firstDate, sum.lastDate),
+    s.averageLine(fmtMgDl(sum.averageMgDl), fmtMgDl(sum.minMgDl), fmtMgDl(sum.maxMgDl), unit)];
+  if (sum.morning.count) lines.push(s.morningLine(sum.morning.count, fmtMgDl(sum.morning.averageMgDl), unit));
+  if (sum.afterMeal.count) lines.push(s.afterMealLine(sum.afterMeal.count, fmtMgDl(sum.afterMeal.averageMgDl), unit));
+  if (sum.range) {
+    lines.push(s.rangeLine(sum.range.below, sum.range.within, sum.range.above, sum.range.total,
+      fmtMgDl(sum.targetLowMgDl), fmtMgDl(sum.targetHighMgDl), unit));
+    if (sum.morning.range && sum.morning.range.total) lines.push(s.morningRangeLine(sum.morning.range.above, sum.morning.range.total));
+    if (sum.afterMeal.range && sum.afterMeal.range.total) lines.push(s.afterMealRangeLine(sum.afterMeal.range.above, sum.afterMeal.range.total));
+    if (sum.range.below) lines.push(s.repeatedLow(sum.range.below));
+  }
+  lines.push(s.discuss);
+  return lines;
+}
+function renderGlucoseChart() {
+  var wrap = $('g-chart'); wrap.textContent = '';
+  var sorted = G.sortedReadings(glucoseReadings);
+  if (!sorted.length) { wrap.textContent = gt().chartEmpty; return; }
+  var unit = glucoseSettings.unit;
+  var W = 600, H = 260, padL = 52, padR = 14, padT = 14, padB = 34;
+  var values = sorted.map(function(r){ return G.fromMgDl(r.valueMgDl, unit); });
+  var lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
+  if (glucoseSettings.targetLowMgDl !== null) lo = Math.min(lo, G.fromMgDl(glucoseSettings.targetLowMgDl, unit));
+  if (glucoseSettings.targetHighMgDl !== null) hi = Math.max(hi, G.fromMgDl(glucoseSettings.targetHighMgDl, unit));
+  var span = Math.max(hi - lo, unit === 'mmol/l' ? 2 : 40);
+  lo -= span * 0.12; hi += span * 0.12;
+  var t0 = Date.parse(sorted[0].date + 'T' + (sorted[0].time || '00:00'));
+  var t1 = Date.parse(sorted[sorted.length - 1].date + 'T' + (sorted[sorted.length - 1].time || '00:00'));
+  if (!(t1 > t0)) { t0 -= 3600000; t1 += 3600000; }
+  function X(r) { return padL + (Date.parse(r.date + 'T' + (r.time || '00:00')) - t0) / (t1 - t0) * (W - padL - padR); }
+  function Y(v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); }
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', gt().chartHeading);
+  svg.style.width = '100%'; svg.style.height = 'auto';
+  function el(name, attrs, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs).forEach(function(k){ n.setAttribute(k, attrs[k]); });
+    if (text) n.textContent = text;
+    svg.appendChild(n); return n;
+  }
+  if (glucoseSettings.targetLowMgDl !== null && glucoseSettings.targetHighMgDl !== null) {
+    var yTop = Y(G.fromMgDl(glucoseSettings.targetHighMgDl, unit));
+    var yBot = Y(G.fromMgDl(glucoseSettings.targetLowMgDl, unit));
+    el('rect', { x:padL, y:yTop, width:W - padL - padR, height:Math.max(0, yBot - yTop), fill:'#e2f5f6' });
+  }
+  el('line', { x1:padL, y1:H - padB, x2:W - padR, y2:H - padB, stroke:'#dadce0' });
+  el('line', { x1:padL, y1:padT, x2:padL, y2:H - padB, stroke:'#dadce0' });
+  [lo + span * 0.12, hi - span * 0.12].forEach(function(v) {
+    el('text', { x:padL - 6, y:Y(v) + 4, 'text-anchor':'end', 'font-size':'12', fill:'#5f6368' },
+      unit === 'mmol/l' ? v.toFixed(1) : String(Math.round(v)));
+  });
+  el('text', { x:padL, y:H - 10, 'font-size':'12', fill:'#5f6368' }, sorted[0].date);
+  el('text', { x:W - padR, y:H - 10, 'text-anchor':'end', 'font-size':'12', fill:'#5f6368' },
+    sorted[sorted.length - 1].date + ' (' + unit + ')');
+  if (sorted.length > 1) {
+    el('polyline', { fill:'none', stroke:'#0a7f83', 'stroke-width':'2',
+      points: sorted.map(function(r){ return X(r).toFixed(1) + ',' + Y(G.fromMgDl(r.valueMgDl, unit)).toFixed(1); }).join(' ') });
+  }
+  var colours = { fasting:'#0ea6aa', before_meal:'#1a73e8', after_meal:'#e8710a', evening:'#9334e6', other:'#80868b' };
+  sorted.forEach(function(r) {
+    var c = el('circle', { cx:X(r), cy:Y(G.fromMgDl(r.valueMgDl, unit)), r:'5',
+      fill:colours[r.context] || colours.other, stroke:'#fff', 'stroke-width':'1.5' });
+    var title = document.createElementNS(NS, 'title');
+    title.textContent = r.date + ' ' + (r.time || '') + ' — ' + fmtMgDl(r.valueMgDl) + ' ' + unit +
+      ' (' + (gt().contexts[r.context] || r.context) + ')';
+    c.appendChild(title);
+  });
+  wrap.appendChild(svg);
+}
+function renderGlucose() {
+  var s = gt();
+  $('g-back').textContent = s.back;
+  $('g-title').textContent = s.title;
+  $('g-intro').textContent = s.intro;
+  $('g-add-heading').textContent = s.addHeading;
+  $('g-date-label').textContent = s.date;
+  $('g-time-label').textContent = s.time;
+  $('g-value-label').textContent = s.value;
+  $('g-unit-label').textContent = s.unit;
+  $('g-context-label').textContent = s.context;
+  $('g-note-label').textContent = s.note;
+  contextOptions($('g-context'), $('g-context').value || 'fasting');
+  $('g-add').textContent = s.add;
+  $('g-photo-heading').textContent = s.photoHeading;
+  $('g-photo-intro').textContent = s.photoIntro;
+  $('g-consent-text').textContent = s.consentText;
+  $('g-privacy-link').textContent = t().privacyPolicyLink;
+  $('g-choose').textContent = s.choose;
+  $('g-take').textContent = s.take;
+  $('g-confirm-heading').textContent = s.confirmHeading;
+  $('g-confirm-intro').textContent = s.confirmIntro;
+  $('g-save-confirmed').textContent = s.saveConfirmed;
+  $('g-discard').textContent = s.discard;
+  $('g-settings-heading').textContent = s.settingsHeading;
+  $('g-display-unit-label').textContent = s.displayUnit;
+  $('g-display-unit').value = glucoseSettings.unit;
+  $('g-target-low-label').textContent = s.targetLow + ' (' + glucoseSettings.unit + ')';
+  $('g-target-high-label').textContent = s.targetHigh + ' (' + glucoseSettings.unit + ')';
+  $('g-target-low').value = glucoseSettings.targetLowMgDl === null ? '' : fmtMgDl(glucoseSettings.targetLowMgDl);
+  $('g-target-high').value = glucoseSettings.targetHighMgDl === null ? '' : fmtMgDl(glucoseSettings.targetHighMgDl);
+  $('g-target-note').textContent = s.targetNote;
+  $('g-chart-heading').textContent = s.chartHeading;
+  $('g-chart-legend').textContent = s.legend;
+  $('g-summary-heading').textContent = s.summaryHeading;
+  $('g-read-aloud').textContent = glucoseSpeaking ? t().stopReading : t().readAloud;
+  $('g-doctor-heading').textContent = s.doctorHeading;
+  $('g-copy').textContent = s.copy;
+  $('g-print').textContent = s.print;
+  $('g-list-heading').textContent = s.listHeading;
+  $('g-clear').textContent = s.clear;
+  $('g-privacy').textContent = s.privacy;
+  $('g-disclaimer').textContent = s.disclaimer;
+  setGlucoseConsentEnabled();
+  renderGlucoseChart();
+  var lines = glucoseSummaryLines();
+  var box = $('g-summary'); box.textContent = '';
+  lines.forEach(function(line) {
+    var p = document.createElement('p'); p.textContent = line; p.style.margin = '0 0 8px';
+    box.appendChild(p);
+  });
+  var sorted = G.sortedReadings(glucoseReadings);
+  var doctor = [s.doctorTitle, ''].concat(lines, ['']);
+  sorted.forEach(function(r) {
+    doctor.push(r.date + ' ' + (r.time || '') + '  ' + fmtMgDl(r.valueMgDl) + ' ' + glucoseSettings.unit +
+      '  ' + (s.contexts[r.context] || r.context) + (r.note ? '  — ' + r.note : ''));
+  });
+  $('g-doctor-text').value = doctor.join('\n');
+  var list = $('g-list'); list.textContent = '';
+  if (!sorted.length) { list.textContent = s.listEmpty; return; }
+  sorted.slice().reverse().forEach(function(r) {
+    var row = document.createElement('div'); row.className = 'g-reading-row';
+    var text = document.createElement('span');
+    text.textContent = r.date + ' ' + (r.time || '') + ' — ' + fmtMgDl(r.valueMgDl) + ' ' + glucoseSettings.unit +
+      ' · ' + (s.contexts[r.context] || r.context) + (r.note ? ' · ' + r.note : '');
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'g-delete'; del.textContent = s.delete;
+    del.addEventListener('click', function() {
+      glucoseReadings = glucoseReadings.filter(function(x){ return x.id !== r.id; });
+      saveGlucose(); renderGlucose();
+    });
+    row.appendChild(text); row.appendChild(del); list.appendChild(row);
+  });
+}
+function setGlucoseConsentEnabled() {
+  var ok = $('g-consent').checked;
+  $('g-choose').disabled = !ok;
+  $('g-take').disabled = !ok;
+}
+function addGlucoseReading(r) {
+  glucoseReadings.push(Object.assign({ id: 'g' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) }, r));
+}
+function renderConfirmTable() {
+  var s = gt();
+  var table = $('g-confirm-table'); table.textContent = '';
+  var head = document.createElement('tr');
+  [s.include, s.date, s.time, s.value, s.unit, s.context, s.confidence].forEach(function(h) {
+    var th = document.createElement('th'); th.textContent = h; head.appendChild(th);
+  });
+  table.appendChild(head);
+  pendingExtracted.forEach(function(r, i) {
+    var tr = document.createElement('tr');
+    function cell(node) { var td = document.createElement('td'); td.appendChild(node); tr.appendChild(td); return td; }
+    function input(type, value, cls) {
+      var n = document.createElement('input'); n.type = type; n.value = value || '';
+      n.className = cls; n.dataset.index = String(i); return n;
+    }
+    var include = input('checkbox', '', 'g-inc'); include.checked = true;
+    cell(include);
+    cell(input('date', r.date, 'g-c-date'));
+    cell(input('time', r.time, 'g-c-time'));
+    var val = input('number', r.value, 'g-c-value'); val.step = 'any'; val.inputMode = 'decimal';
+    cell(val);
+    var unitSel = document.createElement('select'); unitSel.className = 'g-c-unit'; unitSel.dataset.index = String(i);
+    ['mg/dl', 'mmol/l'].forEach(function(u) {
+      var o = document.createElement('option'); o.value = u; o.textContent = u;
+      if (u === r.unit) o.selected = true; unitSel.appendChild(o);
+    });
+    cell(unitSel);
+    var ctxSel = document.createElement('select'); ctxSel.className = 'g-c-context'; ctxSel.dataset.index = String(i);
+    contextOptions(ctxSel, r.context);
+    cell(ctxSel);
+    var conf = document.createElement('span');
+    conf.textContent = r.confidence + ((!r.plausible || r.confidence === 'low') ? ' · ' + s.check : '');
+    if (!r.plausible || r.confidence === 'low') conf.className = 'g-check';
+    cell(conf);
+    table.appendChild(tr);
+  });
+  $('g-confirm-wrap').hidden = pendingExtracted.length === 0;
+}
+function extractGlucose(file) {
+  if (!file) return;
+  var s = gt();
+  $('g-photo-status').textContent = s.reading;
+  $('g-choose').disabled = true; $('g-take').disabled = true;
+  readFileAsBase64(file).then(function(img) {
+    return postJson('/v1/extract-glucose', { imageDataUrl: img.dataUrl, language: language });
+  }).then(function(result) {
+    pendingExtracted = (result && result.readings) || [];
+    $('g-photo-status').textContent = pendingExtracted.length ? '' : s.noReadingsFound;
+    renderConfirmTable();
+  }).catch(function(err) {
+    pendingExtracted = []; renderConfirmTable();
+    $('g-photo-status').textContent = err.code === 'daily_limit_reached'
+      ? t().dailyLimit : s.extractFailed(err.message);
+  }).then(function() { setGlucoseConsentEnabled(); });
+}
+$('open-glucose').addEventListener('click', function() {
+  stopSpeaking();
+  var now = new Date();
+  if (!$('g-date').value) $('g-date').value = now.toISOString().slice(0, 10);
+  if (!$('g-time').value) $('g-time').value = now.toTimeString().slice(0, 5);
+  $('g-unit').value = glucoseSettings.unit;
+  $('g-consent').checked = $('consent').checked;
+  renderGlucose();
+  show('glucose');
+});
+$('g-back').addEventListener('click', function() { show('home'); });
+$('g-consent').addEventListener('change', function() {
+  $('consent').checked = $('g-consent').checked;
+  setConsentEnabled(); setGlucoseConsentEnabled();
+});
+$('g-add').addEventListener('click', function() {
+  var s = gt();
+  var date = $('g-date').value, time = $('g-time').value;
+  var value = parseFloat(String($('g-value').value).replace(',', '.'));
+  var unit = $('g-unit').value;
+  if (!date || !time || !isFinite(value) || value <= 0) {
+    $('g-form-status').textContent = s.formError; return;
+  }
+  var valueMgDl = G.toMgDl(value, unit);
+  if (!G.isPlausibleMgDl(valueMgDl) && !window.confirm(s.implausible)) return;
+  addGlucoseReading({ date:date, time:time, valueMgDl:Math.round(valueMgDl * 10) / 10,
+    context:$('g-context').value, note:$('g-note').value.trim() });
+  saveGlucose();
+  $('g-value').value = ''; $('g-note').value = '';
+  $('g-form-status').textContent = s.added;
+  renderGlucose();
+});
+$('g-choose').addEventListener('click', function(){ $('g-file-choose').click(); });
+$('g-take').addEventListener('click', function(){ $('g-file-take').click(); });
+$('g-file-choose').addEventListener('change', function(){ extractGlucose($('g-file-choose').files[0]); $('g-file-choose').value=''; });
+$('g-file-take').addEventListener('change', function(){ extractGlucose($('g-file-take').files[0]); $('g-file-take').value=''; });
+$('g-discard').addEventListener('click', function() {
+  pendingExtracted = []; renderConfirmTable(); $('g-photo-status').textContent = '';
+});
+$('g-save-confirmed').addEventListener('click', function() {
+  var s = gt(); var saved = 0;
+  pendingExtracted.forEach(function(r, i) {
+    function field(cls) { return document.querySelector('.' + cls + '[data-index="' + i + '"]'); }
+    if (!field('g-inc').checked) return;
+    var date = field('g-c-date').value, time = field('g-c-time').value;
+    var value = parseFloat(String(field('g-c-value').value).replace(',', '.'));
+    if (!date || !isFinite(value) || value <= 0) return;
+    addGlucoseReading({ date:date, time:time || '00:00',
+      valueMgDl:Math.round(G.toMgDl(value, field('g-c-unit').value) * 10) / 10,
+      context:field('g-c-context').value, note:'' });
+    saved += 1;
+  });
+  pendingExtracted = []; renderConfirmTable();
+  saveGlucose(); renderGlucose();
+  $('g-photo-status').textContent = s.savedExtracted(saved);
+});
+$('g-display-unit').addEventListener('change', function() {
+  glucoseSettings.unit = $('g-display-unit').value;
+  $('g-unit').value = glucoseSettings.unit;
+  saveGlucose(); renderGlucose();
+});
+function targetChanged() {
+  var low = parseFloat(String($('g-target-low').value).replace(',', '.'));
+  var high = parseFloat(String($('g-target-high').value).replace(',', '.'));
+  glucoseSettings.targetLowMgDl = isFinite(low) && low > 0 ? G.toMgDl(low, glucoseSettings.unit) : null;
+  glucoseSettings.targetHighMgDl = isFinite(high) && high > 0 ? G.toMgDl(high, glucoseSettings.unit) : null;
+  if (glucoseSettings.targetLowMgDl !== null && glucoseSettings.targetHighMgDl !== null &&
+      glucoseSettings.targetLowMgDl > glucoseSettings.targetHighMgDl) {
+    var tmp = glucoseSettings.targetLowMgDl;
+    glucoseSettings.targetLowMgDl = glucoseSettings.targetHighMgDl;
+    glucoseSettings.targetHighMgDl = tmp;
+  }
+  saveGlucose(); renderGlucose();
+}
+$('g-target-low').addEventListener('change', targetChanged);
+$('g-target-high').addEventListener('change', targetChanged);
+$('g-clear').addEventListener('click', function() {
+  if (!glucoseReadings.length || !window.confirm(gt().clearConfirm)) return;
+  glucoseReadings = []; saveGlucose(); renderGlucose();
+});
+$('g-copy').addEventListener('click', function() {
+  var text = $('g-doctor-text').value;
+  function done(ok) { $('g-copy-status').textContent = ok ? gt().copied : gt().copyFailed; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+  } else {
+    $('g-doctor-text').select();
+    try { done(document.execCommand('copy')); } catch (e) { done(false); }
+  }
+});
+$('g-print').addEventListener('click', function(){ window.print(); });
+$('g-read-aloud').addEventListener('click', function() {
+  if (glucoseSpeaking) {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    glucoseSpeaking = false; renderGlucose(); return;
+  }
+  if (!window.speechSynthesis) return;
+  var utterance = new SpeechSynthesisUtterance(glucoseSummaryLines().join(' '));
+  utterance.lang = t().locale;
+  utterance.onend = utterance.onerror = function() { glucoseSpeaking = false; renderGlucose(); };
+  glucoseSpeaking = true; renderGlucose();
+  window.speechSynthesis.speak(utterance);
+});
+
+/* ---- Test results: blood pressure diary (same module, second tab) ---- */
+var BPSTRINGS = {
+  en: {
+    tabGlucose:'Glucose', tabBp:'Blood pressure', title:'Test results', back:'‹ Back to scan',
+    intro:'Keep a simple diary of blood pressure readings, see them on a chart and prepare a summary to show your doctor. Educational only — not a diagnosis and no medication advice.',
+    addHeading:'Add a reading', date:'Date', time:'Time', systolic:'Systolic (upper)', diastolic:'Diastolic (lower)',
+    pulse:'Pulse (optional)', context:'When', arm:'Arm', note:'Note (optional)',
+    contexts:{morning:'Morning',evening:'Evening',before_medication:'Before medication',after_medication:'After medication',other:'Other'},
+    arms:{left:'Left',right:'Right',unknown:'Not noted'},
+    add:'Add reading', added:'Reading saved in this browser.',
+    formError:'Please fill in the date, time, systolic and diastolic values.',
+    implausible:'These values are outside the usual home-monitor range (systolic 60–260, diastolic 30–160, pulse 30–200, upper above lower). Save them anyway?',
+    photoHeading:'Photo of a handwritten note',
+    photoIntro:'Photograph a handwritten or printed list of readings, e.g. 128/82. The values are read back into a table for you to check and correct — nothing is saved until you confirm.',
+    consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to read the blood pressure values. I will not upload personal data such as my name.',
+    choose:'Choose a photo of the note', take:'Take a photo of the note',
+    reading:'Reading the note…', extractFailed:function(e){return 'Could not read the note: '+e;},
+    noReadingsFound:'No blood pressure readings were found in that photo. Try a clearer photo or add readings by hand.',
+    confirmHeading:'Check the readings', confirmIntro:'Correct any misread digits, untick rows you do not want, then save. Rows marked “check” were unclear or outside the usual monitor range.',
+    check:'check', include:'Save', saveConfirmed:'Save checked readings', discard:'Discard',
+    savedExtracted:function(n){return n+' reading(s) saved in this browser.';},
+    settingsHeading:'Your target values', targetSys:'Systolic up to (mmHg)', targetDia:'Diastolic up to (mmHg)',
+    targetNote:'Set these target values together with your doctor. They are only used to count how many readings are above them and to draw lines on the chart.',
+    chartHeading:'Chart', chartEmpty:'Add at least one reading to see the chart.',
+    legend:'Upper line: systolic · lower line: diastolic. Dashed lines are your target values.',
+    summaryHeading:'Pattern summary', summaryEmpty:'No readings yet. Add a reading above or photograph your note.',
+    countLine:function(n,from,to){return n+' reading(s)'+(from?' from '+from+' to '+to:'')+'.';},
+    averageLine:function(sys,dia){return 'Average '+sys+'/'+dia+' mmHg.';},
+    pulseLine:function(p){return 'Average pulse '+p+' per minute.';},
+    rangeLine:function(minSys,maxSys,minDia,maxDia){return 'Systolic from '+minSys+' to '+maxSys+', diastolic from '+minDia+' to '+maxDia+' mmHg.';},
+    morningLine:function(n,sys,dia){return 'Morning: '+n+' reading(s), average '+sys+'/'+dia+' mmHg.';},
+    eveningLine:function(n,sys,dia){return 'Evening: '+n+' reading(s), average '+sys+'/'+dia+' mmHg.';},
+    aboveLine:function(above,total){return above+' of '+total+' readings above your target values.';},
+    morningAboveLine:function(above,total){return above+' of '+total+' morning readings above your target values.';},
+    eveningAboveLine:function(above,total){return above+' of '+total+' evening readings above your target values.';},
+    variabilityLine:function(sysSpread,diaSpread){return 'Your readings vary: systolic values span '+sysSpread+' mmHg and diastolic values span '+diaSpread+' mmHg between the lowest and highest reading. Single readings vary a lot; a repeat measurement after resting is usually more informative than one number.';},
+    discuss:'These are patterns in your own numbers to discuss with your doctor. This is not a diagnosis, not an all-clear, and gives no medication advice.',
+    doctorHeading:'Summary to show your doctor', copy:'Copy summary', copied:'Summary copied.',
+    copyFailed:'Copying failed — select the text and copy it by hand.', print:'Print summary',
+    listHeading:'Your readings', listEmpty:'No readings saved yet.',
+    delete:'Delete', clear:'Delete all readings',
+    clearConfirm:'Delete all saved blood pressure readings from this browser?',
+    privacy:'Privacy: readings are stored only in this browser (localStorage) and are not sent anywhere. A photo of a note is sent via the RSR backend to OpenAI only to read the values, is not stored, and nothing from it is saved until you confirm.',
+    disclaimer:'Educational / research prototype only — not for clinical diagnosis. Discuss your readings and target values with your doctor.',
+    doctorTitle:'Blood pressure readings summary (RSR prototype, educational only)',
+    confidence:'reading confidence'
+  },
+  pl: {
+    tabGlucose:'Cukier', tabBp:'Ciśnienie krwi', title:'Wyniki badań', back:'‹ Wróć do zdjęcia',
+    intro:'Prosty dzienniczek pomiarów ciśnienia krwi: wykres i podsumowanie do pokazania lekarzowi. Tylko edukacyjnie — to nie diagnoza i nie porada o lekach.',
+    addHeading:'Dodaj pomiar', date:'Data', time:'Godzina', systolic:'Skurczowe (górne)', diastolic:'Rozkurczowe (dolne)',
+    pulse:'Tętno (opcjonalnie)', context:'Kiedy', arm:'Ręka', note:'Notatka (opcjonalnie)',
+    contexts:{morning:'Rano',evening:'Wieczorem',before_medication:'Przed lekiem',after_medication:'Po leku',other:'Inne'},
+    arms:{left:'Lewa',right:'Prawa',unknown:'Nie zapisano'},
+    add:'Dodaj pomiar', added:'Pomiar zapisany w tej przeglądarce.',
+    formError:'Uzupełnij datę, godzinę oraz wartości górną i dolną.',
+    implausible:'Te wartości są poza zwykłym zakresem ciśnieniomierza domowego (skurczowe 60–260, rozkurczowe 30–160, tętno 30–200, górna powyżej dolnej). Zapisać mimo to?',
+    photoHeading:'Zdjęcie odręcznej kartki',
+    photoIntro:'Zrób zdjęcie odręcznej lub drukowanej listy pomiarów, np. 128/82. Wartości wrócą w tabeli do sprawdzenia i poprawienia — nic nie zapisze się bez twojego potwierdzenia.',
+    consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu odczytania wartości ciśnienia. Nie wgram danych osobowych, np. imienia i nazwiska.',
+    choose:'Wybierz zdjęcie kartki', take:'Zrób zdjęcie kartki',
+    reading:'Odczytuję kartkę…', extractFailed:function(e){return 'Nie udało się odczytać kartki: '+e;},
+    noReadingsFound:'Na tym zdjęciu nie znaleziono pomiarów ciśnienia. Spróbuj wyraźniejszego zdjęcia albo dodaj pomiary ręcznie.',
+    confirmHeading:'Sprawdź pomiary', confirmIntro:'Popraw błędnie odczytane cyfry, odznacz wiersze, których nie chcesz, i zapisz. Wiersze oznaczone „sprawdź” były nieczytelne albo poza zwykłym zakresem ciśnieniomierza.',
+    check:'sprawdź', include:'Zapisz', saveConfirmed:'Zapisz sprawdzone pomiary', discard:'Odrzuć',
+    savedExtracted:function(n){return 'Zapisano pomiarów: '+n+' (w tej przeglądarce).';},
+    settingsHeading:'Twoje wartości docelowe', targetSys:'Skurczowe do (mmHg)', targetDia:'Rozkurczowe do (mmHg)',
+    targetNote:'Wartości docelowe ustal razem z lekarzem. Służą tylko do policzenia, ile pomiarów jest powyżej, i do narysowania linii na wykresie.',
+    chartHeading:'Wykres', chartEmpty:'Dodaj co najmniej jeden pomiar, aby zobaczyć wykres.',
+    legend:'Górna linia: skurczowe · dolna linia: rozkurczowe. Linie przerywane to twoje wartości docelowe.',
+    summaryHeading:'Podsumowanie wzorców', summaryEmpty:'Brak pomiarów. Dodaj pomiar powyżej albo sfotografuj kartkę.',
+    countLine:function(n,from,to){return 'Pomiarów: '+n+(from?', od '+from+' do '+to:'')+'.';},
+    averageLine:function(sys,dia){return 'Średnia '+sys+'/'+dia+' mmHg.';},
+    pulseLine:function(p){return 'Średnie tętno '+p+' na minutę.';},
+    rangeLine:function(minSys,maxSys,minDia,maxDia){return 'Skurczowe od '+minSys+' do '+maxSys+', rozkurczowe od '+minDia+' do '+maxDia+' mmHg.';},
+    morningLine:function(n,sys,dia){return 'Rano: '+n+' pomiarów, średnia '+sys+'/'+dia+' mmHg.';},
+    eveningLine:function(n,sys,dia){return 'Wieczorem: '+n+' pomiarów, średnia '+sys+'/'+dia+' mmHg.';},
+    aboveLine:function(above,total){return above+' z '+total+' pomiarów powyżej twoich wartości docelowych.';},
+    morningAboveLine:function(above,total){return above+' z '+total+' porannych pomiarów powyżej twoich wartości docelowych.';},
+    eveningAboveLine:function(above,total){return above+' z '+total+' wieczornych pomiarów powyżej twoich wartości docelowych.';},
+    variabilityLine:function(sysSpread,diaSpread){return 'Twoje pomiary się różnią: skurczowe rozciąga się na '+sysSpread+' mmHg, a rozkurczowe na '+diaSpread+' mmHg między najniższym a najwyższym pomiarem. Pojedyncze pomiary mocno się wahają; powtórzony pomiar po odpoczynku zwykle mówi więcej niż jedna liczba.';},
+    discuss:'To wzorce w twoich własnych liczbach do omówienia z lekarzem. To nie jest diagnoza, nie jest „wszystko w porządku” i nie daje porad o lekach.',
+    doctorHeading:'Podsumowanie do pokazania lekarzowi', copy:'Kopiuj podsumowanie', copied:'Podsumowanie skopiowane.',
+    copyFailed:'Kopiowanie nie udało się — zaznacz tekst i skopiuj ręcznie.', print:'Drukuj podsumowanie',
+    listHeading:'Twoje pomiary', listEmpty:'Brak zapisanych pomiarów.',
+    delete:'Usuń', clear:'Usuń wszystkie pomiary',
+    clearConfirm:'Usunąć wszystkie zapisane pomiary ciśnienia z tej przeglądarki?',
+    privacy:'Prywatność: pomiary są przechowywane tylko w tej przeglądarce (localStorage) i nigdzie nie są wysyłane. Zdjęcie kartki jest wysyłane przez backend RSR do OpenAI tylko w celu odczytania wartości, nie jest przechowywane i nic z niego nie zapisze się bez twojego potwierdzenia.',
+    disclaimer:'Wyłącznie prototyp edukacyjny / badawczy — nie do diagnozy klinicznej. Omów pomiary i wartości docelowe z lekarzem.',
+    doctorTitle:'Podsumowanie pomiarów ciśnienia krwi (prototyp RSR, tylko edukacyjnie)',
+    confidence:'pewność odczytu'
+  },
+  ga: {
+    tabGlucose:'Glúcós', tabBp:'Brú fola', title:'Torthaí tástála', back:'‹ Ar ais chuig an scan',
+    intro:'Dialann shimplí de léamha brú fola, cairt, agus achoimre le taispeáint do do dhochtúir. Oideachas amháin — ní diagnóis é agus níl comhairle cógais ann.',
+    addHeading:'Cuir léamh leis', date:'Dáta', time:'Am', systolic:'Siostólach (uas)', diastolic:'Diastólach (íos)',
+    pulse:'Cuisle (roghnach)', context:'Cathain', arm:'Lámh', note:'Nóta (roghnach)',
+    contexts:{morning:'Maidin',evening:'Tráthnóna',before_medication:'Roimh chógas',after_medication:'Tar éis cógais',other:'Eile'},
+    arms:{left:'Clé',right:'Deas',unknown:'Gan nóta'},
+    add:'Cuir léamh leis', added:'Léamh sábháilte sa bhrabhsálaí seo.',
+    formError:'Líon an dáta, an t-am agus na luachanna uas agus íos, le do thoil.',
+    implausible:'Tá na luachanna seo lasmuigh de ghnáthraon monatóra baile (siostólach 60–260, diastólach 30–160, cuisle 30–200, uas os cionn íos). An sábhálfar ar aon nós iad?',
+    photoHeading:'Grianghraf de nóta lámhscríofa',
+    photoIntro:'Glac grianghraf de liosta lámhscríofa nó clóite léamha, m.sh. 128/82. Cuirfear na luachanna i dtábla le seiceáil agus a cheartú — ní shábhálfar aon rud go ndeimhneoidh tú é.',
+    consentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun na luachanna brú fola a léamh. Ní uaslódálfaidh mé sonraí pearsanta amhail m’ainm.',
+    choose:'Roghnaigh grianghraf den nóta', take:'Glac grianghraf den nóta',
+    reading:'An nóta á léamh…', extractFailed:function(e){return 'Níorbh fhéidir an nóta a léamh: '+e;},
+    noReadingsFound:'Níor aimsíodh aon léamh brú fola sa ghrianghraf sin. Bain triail as grianghraf níos soiléire nó cuir léamha leis de láimh.',
+    confirmHeading:'Seiceáil na léamha', confirmIntro:'Ceartaigh aon digit a léadh go mícheart, díthiceáil sraitheanna nach dteastaíonn uait, ansin sábháil. Bhí sraitheanna marcáilte “seiceáil” doiléir nó lasmuigh de ghnáthraon monatóra.',
+    check:'seiceáil', include:'Sábháil', saveConfirmed:'Sábháil na léamha seiceáilte', discard:'Caith uait',
+    savedExtracted:function(n){return n+' léamh sábháilte sa bhrabhsálaí seo.';},
+    settingsHeading:'Do luachanna sprice', targetSys:'Siostólach go (mmHg)', targetDia:'Diastólach go (mmHg)',
+    targetNote:'Socraigh na luachanna sprice le do dhochtúir. Ní úsáidtear iad ach chun a chomhaireamh cé mhéad léamh atá os a gcionn agus chun línte a tharraingt ar an gcairt.',
+    chartHeading:'Cairt', chartEmpty:'Cuir léamh amháin ar a laghad leis chun an chairt a fheiceáil.',
+    legend:'Líne uachtarach: siostólach · líne íochtarach: diastólach. Is iad na línte briste do luachanna sprice.',
+    summaryHeading:'Achoimre patrún', summaryEmpty:'Níl aon léamh go fóill. Cuir léamh leis thuas nó glac grianghraf de do nóta.',
+    countLine:function(n,from,to){return n+' léamh'+(from?' ó '+from+' go '+to:'')+'.';},
+    averageLine:function(sys,dia){return 'Meán '+sys+'/'+dia+' mmHg.';},
+    pulseLine:function(p){return 'Meánchuilse '+p+' sa nóiméad.';},
+    rangeLine:function(minSys,maxSys,minDia,maxDia){return 'Siostólach ó '+minSys+' go '+maxSys+', diastólach ó '+minDia+' go '+maxDia+' mmHg.';},
+    morningLine:function(n,sys,dia){return 'Maidin: '+n+' léamh, meán '+sys+'/'+dia+' mmHg.';},
+    eveningLine:function(n,sys,dia){return 'Tráthnóna: '+n+' léamh, meán '+sys+'/'+dia+' mmHg.';},
+    aboveLine:function(above,total){return above+' as '+total+' léamh os cionn do luachanna sprice.';},
+    morningAboveLine:function(above,total){return above+' as '+total+' léamh maidine os cionn do luachanna sprice.';},
+    eveningAboveLine:function(above,total){return above+' as '+total+' léamh tráthnóna os cionn do luachanna sprice.';},
+    variabilityLine:function(sysSpread,diaSpread){return 'Athraíonn do léamha: síneann an siostólach '+sysSpread+' mmHg agus an diastólach '+diaSpread+' mmHg idir an léamh is ísle agus is airde. Athraíonn léamha aonair go mór; is gnách go bhfuil tomhas arís tar éis scíthe níos faisnéisí ná uimhir amháin.';},
+    discuss:'Patrúin i do chuid uimhreacha féin le plé le do dhochtúir iad seo. Ní diagnóis é, ní “gach rud go maith” é, agus níl comhairle cógais ann.',
+    doctorHeading:'Achoimre le taispeáint do do dhochtúir', copy:'Cóipeáil an achoimre', copied:'Achoimre cóipeáilte.',
+    copyFailed:'Theip ar an gcóipeáil — roghnaigh an téacs agus cóipeáil de láimh é.', print:'Priontáil an achoimre',
+    listHeading:'Do léamha', listEmpty:'Níl aon léamh sábháilte go fóill.',
+    delete:'Scrios', clear:'Scrios na léamha go léir',
+    clearConfirm:'An scriosfar na léamha brú fola sábháilte go léir ón mbrabhsálaí seo?',
+    privacy:'Príobháideachas: stóráiltear léamha sa bhrabhsálaí seo amháin (localStorage) agus ní sheoltar áit ar bith iad. Seoltar grianghraf de nóta tríd an gcúltaca RSR chuig OpenAI chun na luachanna a léamh amháin, ní stóráiltear é, agus ní shábhálfar aon rud uaidh go ndeimhneoidh tú é.',
+    disclaimer:'Fréamhshamhail oideachais / taighde amháin — ní le haghaidh diagnóis chliniciúil. Pléigh do léamha agus do luachanna sprice le do dhochtúir.',
+    doctorTitle:'Achoimre léamha brú fola (fréamhshamhail RSR, oideachas amháin)',
+    confidence:'muinín léitheoireachta'
+  }
+};
+var BP = window.RSRBloodPressure;
+var BP_READINGS_KEY = 'rsr-blood-pressure-readings-v1';
+var BP_SETTINGS_KEY = 'rsr-blood-pressure-settings-v1';
+var bpReadings = [];
+var bpSettings = { targetSystolic:null, targetDiastolic:null };
+var pendingBp = [];
+var bpSpeaking = false;
+try {
+  var br = JSON.parse(window.localStorage.getItem(BP_READINGS_KEY) || '[]');
+  if (Array.isArray(br)) bpReadings = br.filter(function(r){
+    return r && isFinite(r.systolic) && isFinite(r.diastolic) && r.date; });
+  var bs = JSON.parse(window.localStorage.getItem(BP_SETTINGS_KEY) || '{}');
+  if (bs && isFinite(bs.targetSystolic)) bpSettings.targetSystolic = bs.targetSystolic;
+  if (bs && isFinite(bs.targetDiastolic)) bpSettings.targetDiastolic = bs.targetDiastolic;
+} catch (e) { /* storage unavailable: diary works for this visit only */ }
+function bpt() { return BPSTRINGS[language]; }
+function saveBp() {
+  try {
+    window.localStorage.setItem(BP_READINGS_KEY, JSON.stringify(bpReadings));
+    window.localStorage.setItem(BP_SETTINGS_KEY, JSON.stringify(bpSettings));
+  } catch (e) { /* ignore */ }
+}
+function renderTabs() {
+  $('tab-g-glucose').textContent = bpt().tabGlucose;
+  $('tab-g-bp').textContent = bpt().tabBp;
+  $('tab-bp-glucose').textContent = bpt().tabGlucose;
+  $('tab-bp-bp').textContent = bpt().tabBp;
+}
+function bpOptions(select, values, labels, selected) {
+  select.textContent = '';
+  values.forEach(function(v) {
+    var o = document.createElement('option');
+    o.value = v; o.textContent = labels[v];
+    if (v === selected) o.selected = true;
+    select.appendChild(o);
+  });
+}
+function bpSummaryLines() {
+  var s = bpt();
+  var sum = BP.summariseBloodPressure(bpReadings, {
+    systolic: bpSettings.targetSystolic, diastolic: bpSettings.targetDiastolic });
+  if (!sum.count) return [s.summaryEmpty];
+  function r0(v) { return String(Math.round(v)); }
+  var lines = [s.countLine(sum.count, sum.firstDate, sum.lastDate),
+    s.averageLine(r0(sum.averageSystolic), r0(sum.averageDiastolic)),
+    s.rangeLine(sum.minSystolic, sum.maxSystolic, sum.minDiastolic, sum.maxDiastolic)];
+  if (sum.averagePulse !== null) lines.push(s.pulseLine(r0(sum.averagePulse)));
+  if (sum.morning.count) lines.push(s.morningLine(sum.morning.count,
+    r0(sum.morning.averageSystolic), r0(sum.morning.averageDiastolic)));
+  if (sum.evening.count) lines.push(s.eveningLine(sum.evening.count,
+    r0(sum.evening.averageSystolic), r0(sum.evening.averageDiastolic)));
+  if (sum.above) {
+    lines.push(s.aboveLine(sum.above.above, sum.above.total));
+    if (sum.morningAbove && sum.morningAbove.total) {
+      lines.push(s.morningAboveLine(sum.morningAbove.above, sum.morningAbove.total));
+    }
+    if (sum.eveningAbove && sum.eveningAbove.total) {
+      lines.push(s.eveningAboveLine(sum.eveningAbove.above, sum.eveningAbove.total));
+    }
+  }
+  if (sum.count > 1) lines.push(s.variabilityLine(sum.systolicSpread, sum.diastolicSpread));
+  lines.push(s.discuss);
+  return lines;
+}
+function renderBpChart() {
+  var wrap = $('bp-chart'); wrap.textContent = '';
+  var sorted = BP.sortedReadings(bpReadings);
+  if (!sorted.length) { wrap.textContent = bpt().chartEmpty; return; }
+  var W = 600, H = 260, padL = 44, padR = 14, padT = 14, padB = 34;
+  var values = [];
+  sorted.forEach(function(r){ values.push(r.systolic, r.diastolic); });
+  if (bpSettings.targetSystolic !== null) values.push(bpSettings.targetSystolic);
+  if (bpSettings.targetDiastolic !== null) values.push(bpSettings.targetDiastolic);
+  var lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
+  var span = Math.max(hi - lo, 40);
+  lo -= span * 0.12; hi += span * 0.12;
+  var t0 = Date.parse(sorted[0].date + 'T' + (sorted[0].time || '00:00'));
+  var t1 = Date.parse(sorted[sorted.length - 1].date + 'T' + (sorted[sorted.length - 1].time || '00:00'));
+  if (!(t1 > t0)) { t0 -= 3600000; t1 += 3600000; }
+  function X(r) { return padL + (Date.parse(r.date + 'T' + (r.time || '00:00')) - t0) / (t1 - t0) * (W - padL - padR); }
+  function Y(v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); }
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', bpt().chartHeading);
+  svg.style.width = '100%'; svg.style.height = 'auto';
+  function el(name, attrs, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs).forEach(function(k){ n.setAttribute(k, attrs[k]); });
+    if (text) n.textContent = text;
+    svg.appendChild(n); return n;
+  }
+  if (bpSettings.targetSystolic !== null && bpSettings.targetDiastolic !== null) {
+    el('rect', { x:padL, y:Y(bpSettings.targetSystolic), width:W - padL - padR,
+      height:Math.max(0, Y(bpSettings.targetDiastolic) - Y(bpSettings.targetSystolic)), fill:'#e2f5f6' });
+  }
+  [bpSettings.targetSystolic, bpSettings.targetDiastolic].forEach(function(v) {
+    if (v === null) return;
+    el('line', { x1:padL, y1:Y(v), x2:W - padR, y2:Y(v), stroke:'#0a7f83',
+      'stroke-width':'1.5', 'stroke-dasharray':'6 4' });
+  });
+  el('line', { x1:padL, y1:H - padB, x2:W - padR, y2:H - padB, stroke:'#dadce0' });
+  el('line', { x1:padL, y1:padT, x2:padL, y2:H - padB, stroke:'#dadce0' });
+  [lo + span * 0.12, hi - span * 0.12].forEach(function(v) {
+    el('text', { x:padL - 6, y:Y(v) + 4, 'text-anchor':'end', 'font-size':'12', fill:'#5f6368' },
+      String(Math.round(v)));
+  });
+  el('text', { x:padL, y:H - 10, 'font-size':'12', fill:'#5f6368' }, sorted[0].date);
+  el('text', { x:W - padR, y:H - 10, 'text-anchor':'end', 'font-size':'12', fill:'#5f6368' },
+    sorted[sorted.length - 1].date + ' (mmHg)');
+  function series(key, colour) {
+    if (sorted.length > 1) {
+      el('polyline', { fill:'none', stroke:colour, 'stroke-width':'2',
+        points: sorted.map(function(r){ return X(r).toFixed(1) + ',' + Y(r[key]).toFixed(1); }).join(' ') });
+    }
+    sorted.forEach(function(r) {
+      var c = el('circle', { cx:X(r), cy:Y(r[key]), r:'5', fill:colour,
+        stroke:'#fff', 'stroke-width':'1.5' });
+      var title = document.createElementNS(NS, 'title');
+      title.textContent = r.date + ' ' + (r.time || '') + ' — ' + r.systolic + '/' + r.diastolic +
+        ' mmHg' + (r.pulse ? ' · ' + r.pulse : '') +
+        ' (' + (bpt().contexts[r.context] || r.context) + ')';
+      c.appendChild(title);
+    });
+  }
+  series('systolic', '#b3261e');
+  series('diastolic', '#1a73e8');
+  wrap.appendChild(svg);
+}
+function bpReadingText(r) {
+  var s = bpt();
+  return r.date + ' ' + (r.time || '') + ' — ' + r.systolic + '/' + r.diastolic + ' mmHg' +
+    (r.pulse ? ' · ' + r.pulse : '') + ' · ' + (s.contexts[r.context] || r.context) +
+    (r.arm && r.arm !== 'unknown' ? ' · ' + (s.arms[r.arm] || r.arm) : '') +
+    (r.note ? ' · ' + r.note : '');
+}
+function renderBp() {
+  var s = bpt();
+  renderTabs();
+  $('bp-back').textContent = s.back;
+  $('bp-title').textContent = s.title;
+  $('bp-intro').textContent = s.intro;
+  $('bp-add-heading').textContent = s.addHeading;
+  $('bp-date-label').textContent = s.date;
+  $('bp-time-label').textContent = s.time;
+  $('bp-sys-label').textContent = s.systolic;
+  $('bp-dia-label').textContent = s.diastolic;
+  $('bp-pulse-label').textContent = s.pulse;
+  $('bp-context-label').textContent = s.context;
+  $('bp-arm-label').textContent = s.arm;
+  $('bp-note-label').textContent = s.note;
+  bpOptions($('bp-context'), BP.CONTEXTS, s.contexts, $('bp-context').value || 'morning');
+  bpOptions($('bp-arm'), BP.ARMS, s.arms, $('bp-arm').value || 'unknown');
+  $('bp-add').textContent = s.add;
+  $('bp-photo-heading').textContent = s.photoHeading;
+  $('bp-photo-intro').textContent = s.photoIntro;
+  $('bp-consent-text').textContent = s.consentText;
+  $('bp-privacy-link').textContent = t().privacyPolicyLink;
+  $('bp-choose').textContent = s.choose;
+  $('bp-take').textContent = s.take;
+  $('bp-confirm-heading').textContent = s.confirmHeading;
+  $('bp-confirm-intro').textContent = s.confirmIntro;
+  $('bp-save-confirmed').textContent = s.saveConfirmed;
+  $('bp-discard').textContent = s.discard;
+  $('bp-settings-heading').textContent = s.settingsHeading;
+  $('bp-target-sys-label').textContent = s.targetSys;
+  $('bp-target-dia-label').textContent = s.targetDia;
+  $('bp-target-sys').value = bpSettings.targetSystolic === null ? '' : bpSettings.targetSystolic;
+  $('bp-target-dia').value = bpSettings.targetDiastolic === null ? '' : bpSettings.targetDiastolic;
+  $('bp-target-note').textContent = s.targetNote;
+  $('bp-chart-heading').textContent = s.chartHeading;
+  $('bp-chart-legend').textContent = s.legend;
+  $('bp-summary-heading').textContent = s.summaryHeading;
+  $('bp-read-aloud').textContent = bpSpeaking ? t().stopReading : t().readAloud;
+  $('bp-doctor-heading').textContent = s.doctorHeading;
+  $('bp-copy').textContent = s.copy;
+  $('bp-print').textContent = s.print;
+  $('bp-list-heading').textContent = s.listHeading;
+  $('bp-clear').textContent = s.clear;
+  $('bp-privacy').textContent = s.privacy;
+  $('bp-disclaimer').textContent = s.disclaimer;
+  setBpConsentEnabled();
+  renderBpChart();
+  var lines = bpSummaryLines();
+  var box = $('bp-summary'); box.textContent = '';
+  lines.forEach(function(line) {
+    var p = document.createElement('p'); p.textContent = line; p.style.margin = '0 0 8px';
+    box.appendChild(p);
+  });
+  var sorted = BP.sortedReadings(bpReadings);
+  var doctor = [s.doctorTitle, ''].concat(lines, ['']);
+  sorted.forEach(function(r) { doctor.push(bpReadingText(r)); });
+  $('bp-doctor-text').value = doctor.join('\n');
+  var list = $('bp-list'); list.textContent = '';
+  if (!sorted.length) { list.textContent = s.listEmpty; return; }
+  sorted.slice().reverse().forEach(function(r) {
+    var row = document.createElement('div'); row.className = 'g-reading-row';
+    var text = document.createElement('span');
+    text.textContent = bpReadingText(r);
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'g-delete'; del.textContent = s.delete;
+    del.addEventListener('click', function() {
+      bpReadings = bpReadings.filter(function(x){ return x.id !== r.id; });
+      saveBp(); renderBp();
+    });
+    row.appendChild(text); row.appendChild(del); list.appendChild(row);
+  });
+}
+function setBpConsentEnabled() {
+  var ok = $('bp-consent').checked;
+  $('bp-choose').disabled = !ok;
+  $('bp-take').disabled = !ok;
+}
+function addBpReading(r) {
+  bpReadings.push(Object.assign(
+    { id: 'bp' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) }, r));
+}
+function renderBpConfirmTable() {
+  var s = bpt();
+  var table = $('bp-confirm-table'); table.textContent = '';
+  var head = document.createElement('tr');
+  [s.include, s.date, s.time, s.systolic, s.diastolic, s.pulse, s.context, s.arm, s.confidence]
+    .forEach(function(h) {
+      var th = document.createElement('th'); th.textContent = h; head.appendChild(th);
+    });
+  table.appendChild(head);
+  pendingBp.forEach(function(r, i) {
+    var tr = document.createElement('tr');
+    function cell(node) { var td = document.createElement('td'); td.appendChild(node); tr.appendChild(td); return td; }
+    function input(type, value, cls) {
+      var n = document.createElement('input'); n.type = type;
+      n.value = value === null || value === undefined ? '' : value;
+      n.className = cls; n.dataset.index = String(i); return n;
+    }
+    var include = input('checkbox', '', 'bp-inc'); include.checked = true;
+    cell(include);
+    cell(input('date', r.date, 'bp-c-date'));
+    cell(input('time', r.time, 'bp-c-time'));
+    cell(input('number', r.systolic, 'bp-c-sys'));
+    cell(input('number', r.diastolic, 'bp-c-dia'));
+    cell(input('number', r.pulse, 'bp-c-pulse'));
+    var ctxSel = document.createElement('select');
+    ctxSel.className = 'bp-c-context'; ctxSel.dataset.index = String(i);
+    bpOptions(ctxSel, BP.CONTEXTS, s.contexts, r.context);
+    cell(ctxSel);
+    var armSel = document.createElement('select');
+    armSel.className = 'bp-c-arm'; armSel.dataset.index = String(i);
+    bpOptions(armSel, BP.ARMS, s.arms, r.arm);
+    cell(armSel);
+    var conf = document.createElement('span');
+    conf.textContent = r.confidence + ((!r.plausible || r.confidence === 'low') ? ' · ' + s.check : '');
+    if (!r.plausible || r.confidence === 'low') conf.className = 'g-check';
+    cell(conf);
+    table.appendChild(tr);
+  });
+  $('bp-confirm-wrap').hidden = pendingBp.length === 0;
+}
+function extractBp(file) {
+  if (!file) return;
+  var s = bpt();
+  $('bp-photo-status').textContent = s.reading;
+  $('bp-choose').disabled = true; $('bp-take').disabled = true;
+  readFileAsBase64(file).then(function(img) {
+    return postJson('/v1/extract-blood-pressure', { imageDataUrl: img.dataUrl, language: language });
+  }).then(function(result) {
+    pendingBp = (result && result.readings) || [];
+    $('bp-photo-status').textContent = pendingBp.length ? '' : s.noReadingsFound;
+    renderBpConfirmTable();
+  }).catch(function(err) {
+    pendingBp = []; renderBpConfirmTable();
+    $('bp-photo-status').textContent = err.code === 'daily_limit_reached'
+      ? t().dailyLimit : s.extractFailed(err.message);
+  }).then(function() { setBpConsentEnabled(); });
+}
+function openBp() {
+  stopSpeaking();
+  var now = new Date();
+  if (!$('bp-date').value) $('bp-date').value = now.toISOString().slice(0, 10);
+  if (!$('bp-time').value) $('bp-time').value = now.toTimeString().slice(0, 5);
+  $('bp-consent').checked = $('consent').checked;
+  renderBp();
+  show('blood-pressure');
+}
+$('tab-g-bp').addEventListener('click', openBp);
+$('tab-bp-bp').addEventListener('click', openBp);
+$('tab-bp-glucose').addEventListener('click', function() { $('open-glucose').click(); });
+$('tab-g-glucose').addEventListener('click', function() { renderGlucose(); show('glucose'); });
+$('bp-back').addEventListener('click', function() { show('home'); });
+$('bp-consent').addEventListener('change', function() {
+  $('consent').checked = $('bp-consent').checked;
+  setConsentEnabled(); setBpConsentEnabled();
+});
+$('bp-add').addEventListener('click', function() {
+  var s = bpt();
+  var date = $('bp-date').value, time = $('bp-time').value;
+  var sys = parseInt($('bp-sys').value, 10);
+  var dia = parseInt($('bp-dia').value, 10);
+  var pulseRaw = $('bp-pulse').value;
+  var pulse = pulseRaw === '' ? null : parseInt(pulseRaw, 10);
+  if (!date || !time || !isFinite(sys) || !isFinite(dia) ||
+      (pulseRaw !== '' && !isFinite(pulse))) {
+    $('bp-form-status').textContent = s.formError; return;
+  }
+  if (!BP.isPlausible(sys, dia, pulse) && !window.confirm(s.implausible)) return;
+  addBpReading({ date:date, time:time, systolic:sys, diastolic:dia, pulse:pulse,
+    context:$('bp-context').value, arm:$('bp-arm').value, note:$('bp-note').value.trim() });
+  saveBp();
+  $('bp-sys').value = ''; $('bp-dia').value = ''; $('bp-pulse').value = ''; $('bp-note').value = '';
+  $('bp-form-status').textContent = s.added;
+  renderBp();
+});
+$('bp-choose').addEventListener('click', function(){ $('bp-file-choose').click(); });
+$('bp-take').addEventListener('click', function(){ $('bp-file-take').click(); });
+$('bp-file-choose').addEventListener('change', function(){ extractBp($('bp-file-choose').files[0]); $('bp-file-choose').value=''; });
+$('bp-file-take').addEventListener('change', function(){ extractBp($('bp-file-take').files[0]); $('bp-file-take').value=''; });
+$('bp-discard').addEventListener('click', function() {
+  pendingBp = []; renderBpConfirmTable(); $('bp-photo-status').textContent = '';
+});
+$('bp-save-confirmed').addEventListener('click', function() {
+  var s = bpt(); var saved = 0;
+  pendingBp.forEach(function(r, i) {
+    function field(cls) { return document.querySelector('.' + cls + '[data-index="' + i + '"]'); }
+    if (!field('bp-inc').checked) return;
+    var date = field('bp-c-date').value, time = field('bp-c-time').value;
+    var sys = parseInt(field('bp-c-sys').value, 10);
+    var dia = parseInt(field('bp-c-dia').value, 10);
+    var pulseRaw = field('bp-c-pulse').value;
+    if (!date || !isFinite(sys) || !isFinite(dia)) return;
+    addBpReading({ date:date, time:time || '00:00', systolic:sys, diastolic:dia,
+      pulse:pulseRaw === '' ? null : parseInt(pulseRaw, 10),
+      context:field('bp-c-context').value, arm:field('bp-c-arm').value, note:'' });
+    saved += 1;
+  });
+  pendingBp = []; renderBpConfirmTable();
+  saveBp(); renderBp();
+  $('bp-photo-status').textContent = s.savedExtracted(saved);
+});
+function bpTargetChanged() {
+  var sys = parseInt($('bp-target-sys').value, 10);
+  var dia = parseInt($('bp-target-dia').value, 10);
+  bpSettings.targetSystolic = isFinite(sys) && sys > 0 ? sys : null;
+  bpSettings.targetDiastolic = isFinite(dia) && dia > 0 ? dia : null;
+  saveBp(); renderBp();
+}
+$('bp-target-sys').addEventListener('change', bpTargetChanged);
+$('bp-target-dia').addEventListener('change', bpTargetChanged);
+$('bp-clear').addEventListener('click', function() {
+  if (!bpReadings.length || !window.confirm(bpt().clearConfirm)) return;
+  bpReadings = []; saveBp(); renderBp();
+});
+$('bp-copy').addEventListener('click', function() {
+  var text = $('bp-doctor-text').value;
+  function done(ok) { $('bp-copy-status').textContent = ok ? bpt().copied : bpt().copyFailed; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+  } else {
+    $('bp-doctor-text').select();
+    try { done(document.execCommand('copy')); } catch (e) { done(false); }
+  }
+});
+$('bp-print').addEventListener('click', function(){ window.print(); });
+$('bp-read-aloud').addEventListener('click', function() {
+  if (bpSpeaking) {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    bpSpeaking = false; renderBp(); return;
+  }
+  if (!window.speechSynthesis) return;
+  var utterance = new SpeechSynthesisUtterance(bpSummaryLines().join(' '));
+  utterance.lang = t().locale;
+  utterance.onend = utterance.onerror = function() { bpSpeaking = false; renderBp(); };
+  bpSpeaking = true; renderBp();
+  window.speechSynthesis.speak(utterance);
+});
+
 
 applyLanguage();
 setConsentEnabled();

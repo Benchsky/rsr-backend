@@ -25,8 +25,13 @@ Mobile app ──JSON + base64 image──▶ This backend ──vision API─�
   photo, auto-detect + describe via the same-origin API below, numbered
   highlight ellipses, verdict/summary/findings, read aloud, explicit
   nothing-detected wording, educational/privacy notices. Share this URL
-  as the public link. Assets: `GET /logo-cross.png`,
-  `GET /icon-row-pink.png`.
+  as the public link, plus a separate **Test results** module (blood
+  glucose and blood-pressure diaries in two tabs: manual entry, photo of
+  a handwritten note read into an editable confirmation table, chart,
+  local pattern summary, doctor summary; readings in browser
+  localStorage only). Assets: `GET /logo-cross.png`,
+  `GET /icon-row-pink.png`, `GET /glucose.js`, `GET /blood-pressure.js`
+  (shared pattern logic, also unit-tested).
 - `GET /health` — status + whether the provider is configured (no secrets).
 - `GET /privacy` — public privacy policy page (HTML) linked from the app;
   discloses that images are sent via this backend to OpenAI for the
@@ -56,6 +61,22 @@ Mobile app ──JSON + base64 image──▶ This backend ──vision API─�
   (generic category, no dataset classes; description says what the image
   appears to be, non-medical images get verdict `not_a_scan`) — or
   `uncertain` for any type.
+
+- `POST /v1/extract-glucose` — `{imageDataUrl, language}` (or the
+  base64 envelope `{imageBase64, fileName, mimeType, language}`) →
+  `{readings:[{date,time,value,unit,valueMgDl,context,confidence,
+  plausible}]}` transcribed from a handwritten/printed glucose note.
+  Transcription only: personal data is ignored by prompt and has no
+  field in the validated response, values are never invented/corrected,
+  implausible values are flagged for the user's confirmation table, and
+  nothing is saved server-side. Counts toward the daily cap like
+  describe-scan. Educational only — no diagnosis or dose advice.
+- `POST /v1/extract-blood-pressure` — same envelope → `{readings:[{date,
+  time,systolic,diastolic,pulse,context,arm,confidence,plausible}]}`
+  transcribed from a handwritten/printed blood-pressure note. Same
+  transcription-only, no-personal-data, confirmation-table and daily-cap
+  rules. Educational only — no diagnosis, no hypertension staging, no
+  medication advice.
 
 Default provider (simplest option): **OpenAI**, model **`gpt-4o-mini`** —
 only `VISION_API_KEY` must be supplied; everything else has a working
@@ -89,8 +110,9 @@ provider is an env change, not a code change.
   you also serve a web client).
 
 Daily cost/abuse cap: at most `DAILY_ANALYSIS_LIMIT` (default 50)
-`POST /v1/describe-scan` analyses per UTC day across all visitors —
-one analysis is one describe call; detect calls are not counted but stay
+`POST /v1/describe-scan`, `POST /v1/extract-glucose` or
+`POST /v1/extract-blood-pressure` analyses per
+UTC day across all visitors — one analysis is one such call; detect calls are not counted but stay
 under the per-IP per-minute rate limit. A call counts once its request
 has validated and is about to reach the provider (failed provider
 attempts still cost, so they count). Over the cap the endpoint returns
