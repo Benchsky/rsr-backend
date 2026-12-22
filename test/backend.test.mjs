@@ -521,6 +521,22 @@ test('liver CT / liver ultrasound / pancreas CT: detection, description, class r
   }
   assert.match(liverUsgPrompt, /never mark the kidney as a cyst or finding/);
   assert.match(buildDescribePrompt('ultrasound', 'plain'), /never mark it as a cyst, mass or finding/);
+  // Sensitivity (live 2026-12-22 on gpt-4o: pancreatic tail mass and
+  // bright fatty liver both missed as nothing_detected).
+  for (const prompt of [liverCtPrompt, liverUsgPrompt, pancreasPrompt]) {
+    assert.match(prompt, /possible finding with low confidence is better than missing a large focal/);
+    assert.match(prompt, /Do NOT default to "nothing_detected" out of caution/);
+    assert.match(prompt, /asymmetry in size, density or brightness, or contour/);
+    assert.match(prompt, /normal anatomy, vessel cross-sections and merely-visible structures are still not findings/);
+  }
+  for (const prompt of [liverCtPrompt, pancreasPrompt, buildDescribePrompt('kidney_ct', 'plain')]) {
+    assert.match(prompt, /contour bulge or local enlargement/);
+    assert.match(prompt, /especially in the pancreas head, body or tail/);
+    assert.match(prompt, /Do not dismiss such an area as stomach or bowel/);
+  }
+  assert.match(liverUsgPrompt, /clearly brighter than the kidney cortex, that brightness difference MUST be a finding/);
+  assert.match(liverUsgPrompt, /never return "nothing_detected" while the liver is clearly brighter than the kidney/);
+  assert.match(buildDescribePrompt('ultrasound', 'plain'), /mark the brighter liver itself as a finding/);
 
   // Class allow-lists per new category.
   const base = {
