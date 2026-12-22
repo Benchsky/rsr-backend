@@ -45,7 +45,9 @@
   button.big:disabled { opacity:.45; cursor:not-allowed; }
   .also-divider { display:flex; align-items:center; gap:12px; margin:22px 0 14px; color:var(--muted); font-size:13px; }
   .also-divider::before, .also-divider::after { content:''; flex:1; height:1px; background:var(--line); }
-  button.test-results { background:#fff; border:1.5px solid #f28bb4; color:var(--ink); width:100%; }
+  button.test-results { background:#fff; border:1.5px solid #f28bb4; color:var(--ink); width:100%;
+    display:flex; align-items:center; justify-content:center; gap:10px; }
+  button.test-results svg { width:28px; height:28px; flex:none; }
   .test-results-subtitle { color:var(--muted); font-size:13.5px; line-height:1.5; text-align:center; margin:10px 4px 0; }
   .hint { color:var(--muted); font-size:14px; line-height:1.5; text-align:center; margin:18px 4px 0; }
   .notices { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; color:var(--muted); font-size:13.5px; line-height:1.55; }
@@ -143,7 +145,7 @@
       <button type="button" class="big secondary" id="take" disabled>Take a photo</button>
     </div>
     <div class="also-divider" id="also-divider">and also</div>
-    <button type="button" class="big test-results" id="open-glucose">Test results: glucose and blood pressure</button>
+    <button type="button" class="big test-results" id="open-glucose"><svg viewBox="0 0 72 72" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z" stroke="#f28bb4"/><path d="M25 45 h8 l3-7 4 12 3-5 h6" stroke="#0ea6aa"/></svg><span id="open-glucose-label">Test results: glucose and blood pressure</span></button>
     <p class="test-results-subtitle" id="test-results-subtitle">Reading diary, charts, patterns and a summary for your doctor</p>
     <input type="file" id="file-choose" accept="image/jpeg,image/png,image/webp" hidden>
     <input type="file" id="file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
@@ -576,7 +578,7 @@ function applyLanguage() {
   $('read-aloud').textContent = speaking ? s.stopReading : s.readAloud;
   $('marked-places').textContent = s.markedPlaces;
   $('also-divider').textContent = s.also;
-  $('open-glucose').textContent = s.testResultsHome;
+  $('open-glucose-label').textContent = s.testResultsHome;
   $('test-results-subtitle').textContent = s.testResultsSubtitle;
   $('open-report').textContent = s.reportTitle;
   $('open-report-result').textContent = s.reportResult;

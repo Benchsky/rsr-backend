@@ -1701,6 +1701,13 @@ test('home screen shows test results entry with divider EN/PL/GA, single entry',
       assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
     }
     assert.equal((html.match(/id="open-glucose"/g) || []).length, 1);
+    // Approved blood-drop icon (pink drop, teal pulse) left of the label,
+    // decorative; language switching updates only the label span.
+    assert.ok(html.includes('M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z'));
+    assert.ok(html.includes('M25 45 h8 l3-7 4 12 3-5 h6'));
+    assert.match(html, /id="open-glucose"><svg[^>]*aria-hidden="true"/);
+    assert.ok(html.includes("id=\"open-glucose-label\""));
+    assert.ok(html.includes("$('open-glucose-label').textContent = s.testResultsHome;"));
     // Language selector uses native names consistently.
     assert.match(html, /<option value="en">English<\/option>/);
     assert.match(html, /<option value="pl">Polski<\/option>/);
