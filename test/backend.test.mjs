@@ -6,6 +6,7 @@ import {
   createVisionProvider,
 } from '../src/provider.mjs';
 import { configFromEnv, createServer } from '../src/server.mjs';
+import { buildReportEmail, validateReportRequest } from '../src/report.mjs';
 import {
   HttpError, truncateText, validateClientRequest, validateDescription,
   validateBloodPressureExtract, validateDetectResult, validateGlucoseExtract,
@@ -57,9 +58,9 @@ const NOTHING_OK = {
   findings: [],
 };
 
-async function withServer({ provider, configOverrides = {} }, run) {
+async function withServer({ provider, configOverrides = {}, reportSender }, run) {
   const config = { ...configFromEnv({}), ...configOverrides };
-  const server = createServer({ config, provider, logger: { info() {} } });
+  const server = createServer({ config, provider, reportSender, logger: { info() {} } });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
@@ -104,7 +105,7 @@ test('privacy page is public HTML disclosing OpenAI processing', async () => {
     assert.match(html, /do not store your image/i);
     assert.match(html, /not a medical device/i);
     assert.match(html, /does not provide a diagnosis/i);
-    assert.equal(html.includes('@'), false); // no invented contact email
+    assert.match(html, /rsr\.app\.support@gmail\.com/); // real support inbox (created 2026-12-22)
     const postRes = await post(base, '/privacy', {});
     assert.equal(postRes.status, 405);
   });
@@ -1697,9 +1698,100 @@ test('home screen shows test results entry with divider EN/PL/GA, single entry',
       assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
     }
     assert.equal((html.match(/id="open-glucose"/g) || []).length, 1);
+    // Language selector uses native names consistently.
+    assert.match(html, /<option value="en">English<\/option>/);
+    assert.match(html, /<option value="pl">Polski<\/option>/);
+    assert.match(html, /<option value="ga">Gaeilge<\/option>/);
+    assert.doesNotMatch(html, /<option value="pl">Polish<\/option>/);
     // Photo buttons stay consent-gated; test-results entry is not disabled.
     assert.match(html, /id="choose" disabled/);
     assert.match(html, /id="take" disabled/);
     assert.doesNotMatch(html, /id="open-glucose" disabled/);
+  });
+});
+
+test('report validation: description required, photo needs explicit consent', () => {
+  assert.throws(() => validateReportRequest({ description: '  ' }),
+    (e) => e instanceof HttpError && e.code === 'invalid_report');
+  assert.throws(() => validateReportRequest({ description: 'Broken', contactEmail: 'nope' }),
+    (e) => e.code === 'invalid_report');
+  const photo = { imageBase64: PNG_1X1.toString('base64'), mimeType: 'image/png' };
+  assert.throws(() => validateReportRequest({ description: 'Broken', photo }),
+    (e) => e.code === 'consent_required' && e.status === 400);
+  assert.throws(() => validateReportRequest({ description: 'Broken', photo, consent: false }),
+    (e) => e.code === 'consent_required');
+  const ok = validateReportRequest({ description: 'Broken', photo, consent: true, language: 'pl' });
+  assert.equal(ok.photo.mimeType, 'image/png');
+  const noPhoto = validateReportRequest({ description: 'Broken' });
+  assert.equal(noPhoto.photo, null);
+  assert.equal(noPhoto.language, 'en');
+});
+
+test('report email carries description and attachment, no user file name', () => {
+  const config = { email: 'rsr.app.support@gmail.com', smtpUser: 'rsr.app.support@gmail.com' };
+  const report = validateReportRequest({
+    description: 'Ellipse is off', device: 'iPhone Safari', contactEmail: 'a@b.pl',
+    language: 'pl', consent: true,
+    photo: { imageBase64: PNG_1X1.toString('base64'), mimeType: 'image/png' },
+  });
+  const email = buildReportEmail(config, report, PNG_1X1);
+  assert.match(email, /To: rsr\.app\.support@gmail\.com/);
+  assert.match(email, /Reply-To: a@b\.pl/);
+  assert.match(email, /filename="report-photo\.png"/);
+  const textPart = email.split('Content-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0];
+  const decoded = Buffer.from(textPart.replace(/\r\n/g, ''), 'base64').toString('utf8');
+  assert.match(decoded, /Ellipse is off/);
+});
+
+test('report endpoint: no-photo ok, consent enforced, metadata stripped', async () => {
+  const sent = [];
+  const reportSender = async (report, photoBuffer) => { sent.push({ report, photoBuffer }); };
+  await withServer({ provider: stubProvider(async () => DETECT_OK), reportSender }, async (base) => {
+    let res = await post(base, '/v1/report-issue', { description: 'Button does nothing', language: 'en' });
+    assert.equal(res.status, 200);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].photoBuffer, null);
+
+    const jpeg = jpegWithExif();
+    res = await post(base, '/v1/report-issue', {
+      description: 'Wrong side', photo: { imageBase64: jpeg.toString('base64'), mimeType: 'image/jpeg' },
+    });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error.code, 'consent_required');
+    assert.equal(sent.length, 1);
+
+    res = await post(base, '/v1/report-issue', {
+      description: 'Wrong side', consent: true,
+      photo: { imageBase64: jpeg.toString('base64'), mimeType: 'image/jpeg' },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(sent.length, 2);
+    assert.ok(!sent[1].photoBuffer.includes(Buffer.from('SECRET-GPS-DATA')));
+  });
+});
+
+test('report endpoint: 503 report_not_configured without SMTP env', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const res = await post(base, '/v1/report-issue', { description: 'Broken' });
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).error.code, 'report_not_configured');
+    const health = await (await fetch(`${base}/health`)).json();
+    assert.equal(health.reportConfigured, false);
+  });
+});
+
+test('report wording EN/PL/GA and privacy section present', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'Report a problem', 'Zgłoś usterkę', 'Tuairiscigh fadhb',
+      'I agree that the attached photo will be processed only to investigate this report.',
+      'Wyrażam zgodę na przetwarzanie załączonego zdjęcia wyłącznie w celu sprawdzenia zgłoszonej usterki.',
+      'rsr.app.support@gmail.com', 'id="open-report"', 'id="report-consent"',
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    const privacy = await (await fetch(`${base}/privacy`)).text();
+    assert.match(privacy, /Problem reports/);
+    assert.match(privacy, /rsr\.app\.support@gmail\.com/);
+    assert.match(privacy, /deleted after the report is resolved/);
   });
 });

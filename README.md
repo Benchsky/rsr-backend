@@ -109,6 +109,13 @@ provider is an env change, not a code change.
 - CORS via `ALLOWED_ORIGINS` (native apps don't need CORS; restrict it if
   you also serve a web client).
 
+Problem reports: `POST /v1/report-issue` emails the description (plus
+optional device/contact and an optional photo the user explicitly
+consented to attach, max 5 MB, metadata stripped, never stored or logged)
+to `REPORT_EMAIL`. Set `REPORT_SMTP_USER`/`REPORT_SMTP_PASS` (Gmail App
+Password) in the host env to switch it on; delete attached photos from
+the inbox after resolving each report.
+
 Daily cost/abuse cap: at most `DAILY_ANALYSIS_LIMIT` (default 50)
 `POST /v1/describe-scan`, `POST /v1/extract-glucose` or
 `POST /v1/extract-blood-pressure` analyses per
@@ -142,6 +149,9 @@ host's dashboard. **Never** put the key in the mobile app or commit it.
 | `MAX_IMAGE_BYTES` | – | Default `8388608` (8 MiB) |
 | `RATE_LIMIT_PER_MINUTE` | – | Default `30` per IP |
 | `DAILY_ANALYSIS_LIMIT` | – | Default `50` describe-scan analyses per UTC day (see below); `0` blocks all analyses |
+| `REPORT_EMAIL` | – | Problem-report inbox, default `rsr.app.support@gmail.com` |
+| `REPORT_SMTP_USER` / `REPORT_SMTP_PASS` | for reports | Gmail address + Google App Password for SMTP (`smtp.gmail.com:465`, implicit TLS); without them `POST /v1/report-issue` returns `503 report_not_configured` |
+| `DAILY_REPORT_LIMIT` | – | Default `20` problem reports per UTC day; `0` blocks all reports |
 | `ALLOWED_ORIGINS` | – | CORS origins, comma-separated, default `*` |
 
 Without `VISION_API_KEY` the server still starts and

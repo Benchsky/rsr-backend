@@ -1,0 +1,188 @@
+import { connect as tlsConnect } from 'node:tls';
+import { randomBytes } from 'node:crypto';
+import { HttpError } from './validation.mjs';
+
+/**
+ * Problem reports ("Report a problem") emailed to the support inbox.
+ *
+ * Privacy contract: a report (description, optional contact email and an
+ * optional photo the user explicitly consented to attach) exists only in
+ * memory for one request. Photo metadata is stripped by image.mjs before
+ * this module sees the bytes, the user's file name is never used, and
+ * nothing is stored or logged here. The email goes to REPORT_EMAIL
+ * (default rsr.app.support@gmail.com) via Gmail SMTP; the attached photo
+ * is to be deleted from that inbox once the report is resolved (stated
+ * in the consent wording and the privacy policy).
+ *
+ * Sending uses only Node built-ins: a minimal SMTP client over implicit
+ * TLS (smtp.gmail.com:465) with AUTH LOGIN. Gmail requires an App
+ * Password for SMTP when 2-Step Verification is on — set
+ * REPORT_SMTP_USER (the Gmail address) and REPORT_SMTP_PASS (the App
+ * Password) in the host environment (Render), never in the app/repo.
+ * Without them the endpoint returns 503 report_not_configured.
+ */
+
+export const REPORT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const LANGUAGES = ['en', 'pl', 'ga'];
+
+export function reportConfigFromEnv(env = process.env) {
+  const port = Number.parseInt(env.REPORT_SMTP_PORT ?? '', 10);
+  return {
+    email: env.REPORT_EMAIL?.trim() || 'rsr.app.support@gmail.com',
+    smtpHost: env.REPORT_SMTP_HOST?.trim() || 'smtp.gmail.com',
+    smtpPort: Number.isFinite(port) && port > 0 ? port : 465,
+    smtpUser: env.REPORT_SMTP_USER?.trim() || '',
+    smtpPass: env.REPORT_SMTP_PASS || '',
+  };
+}
+
+export function reportConfigured(config) {
+  return Boolean(config?.smtpUser && config?.smtpPass && config?.email);
+}
+
+const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function optionalText(value, label, max) {
+  if (value === undefined || value === null || value === '') return '';
+  if (typeof value !== 'string' || value.trim().length > max) {
+    throw new HttpError(400, 'invalid_report', `${label} must be a string of at most ${max} characters.`);
+  }
+  return value.trim();
+}
+
+/**
+ * Validate a POST /v1/report-issue body. Description is required; device
+ * and contact email are optional; a photo is optional but then explicit
+ * consent (consent === true) is mandatory. Returns a clean report object
+ * built field by field — nothing unvalidated reaches the email.
+ */
+export function validateReportRequest(body) {
+  if (!isRecord(body)) {
+    throw new HttpError(400, 'invalid_report', 'Request body must be a JSON object.');
+  }
+  const description = optionalText(body.description, 'description', 4000);
+  if (!description) {
+    throw new HttpError(400, 'invalid_report', 'Please describe the problem.');
+  }
+  const device = optionalText(body.device, 'device', 200);
+  const contactEmail = optionalText(body.contactEmail, 'contactEmail', 254);
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+    throw new HttpError(400, 'invalid_report', 'Contact email does not look like an email address.');
+  }
+  const language = body.language === undefined ? 'en' : body.language;
+  if (!LANGUAGES.includes(language)) {
+    throw new HttpError(400, 'invalid_report', `language must be one of: ${LANGUAGES.join(', ')}.`);
+  }
+  let photo = null;
+  const rawPhoto = body.photo ?? (body.photoBase64
+    ? { imageBase64: body.photoBase64, mimeType: body.photoMimeType }
+    : null);
+  if (rawPhoto !== null && rawPhoto !== undefined) {
+    if (!isRecord(rawPhoto) || typeof rawPhoto.imageBase64 !== 'string' || !rawPhoto.imageBase64) {
+      throw new HttpError(400, 'invalid_report', 'Attached photo data is missing.');
+    }
+    if (!PHOTO_MIME_TYPES.includes(rawPhoto.mimeType)) {
+      throw new HttpError(400, 'unsupported_image_type', 'Only image/jpeg, image/png and image/webp photos can be attached.');
+    }
+    if (body.consent !== true) {
+      throw new HttpError(400, 'consent_required',
+        'Consent is required to attach a photo to a problem report.');
+    }
+    photo = { imageBase64: rawPhoto.imageBase64, mimeType: rawPhoto.mimeType };
+  }
+  return { description, device, contactEmail, language, consent: body.consent === true, photo };
+}
+
+function base64Lines(buffer) {
+  return buffer.toString('base64').replace(/(.{76})/g, '$1\r\n');
+}
+
+const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/** Build the RFC 5322 message. Photo bytes must already be metadata-stripped. */
+export function buildReportEmail(config, report, photoBuffer) {
+  const boundary = `rsr-${randomBytes(12).toString('hex')}`;
+  const lines = [
+    `From: RSR Radiology Screen Reader <${config.smtpUser}>`,
+    `To: ${config.email}`,
+  ];
+  if (report.contactEmail) lines.push(`Reply-To: ${report.contactEmail}`);
+  lines.push(
+    'Subject: [RSR] Problem report',
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset=utf-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Lines(Buffer.from([
+      'Problem report from RSR Radiology Screen Reader',
+      '',
+      `Language: ${report.language}`,
+      `Device/browser: ${report.device || '(not given)'}`,
+      `Contact email: ${report.contactEmail || '(not given)'}`,
+      `Photo attached: ${photoBuffer ? 'yes (consent given; delete after resolving)' : 'no'}`,
+      '',
+      'Description:',
+      report.description,
+      '',
+    ].join('\n'), 'utf8')),
+  );
+  if (photoBuffer) {
+    lines.push(
+      `--${boundary}`,
+      `Content-Type: ${report.photo.mimeType}; name="report-photo.${EXTENSIONS[report.photo.mimeType]}"`,
+      'Content-Transfer-Encoding: base64',
+      `Content-Disposition: attachment; filename="report-photo.${EXTENSIONS[report.photo.mimeType]}"`,
+      '',
+      base64Lines(photoBuffer),
+    );
+  }
+  lines.push(`--${boundary}--`, '');
+  return lines.join('\r\n');
+}
+
+/**
+ * Minimal SMTP submission over implicit TLS (port 465) with AUTH LOGIN.
+ * Resolves on the server's 250 after DATA; rejects with a generic error
+ * (no credentials, report text or photo data in the message).
+ */
+export function sendReportEmail(config, report, photoBuffer, { timeoutMs = 20000 } = {}) {
+  const message = buildReportEmail(config, report, photoBuffer);
+  // [command to send, reply codes that mean success for the previous step]
+  const steps = [
+    ['EHLO rsr-backend', [220]],
+    ['AUTH LOGIN', [250]],
+    [Buffer.from(config.smtpUser).toString('base64'), [334]],
+    [Buffer.from(config.smtpPass).toString('base64'), [334]],
+    [`MAIL FROM:<${config.smtpUser}>`, [235, 250]],
+    [`RCPT TO:<${config.email}>`, [250]],
+    ['DATA', [250]],
+    // Dot-stuff lines starting with '.' and terminate with <CRLF>.<CRLF>.
+    [`${message.replace(/\r\n\./g, '\r\n..')}\r\n.`, [354]],
+    ['QUIT', [250]],
+  ];
+  return new Promise((resolve, reject) => {
+    const socket = tlsConnect({ host: config.smtpHost, port: config.smtpPort, servername: config.smtpHost });
+    let buffer = '';
+    let step = 0;
+    const fail = () => { socket.destroy(); reject(new Error('Report email could not be sent.')); };
+    socket.setTimeout(timeoutMs, fail);
+    socket.on('error', fail);
+    socket.on('data', (chunk) => {
+      buffer += chunk.toString('utf8');
+      // Wait for a complete reply: final line "NNN " (space, not '-').
+      const match = /(?:^|\r\n)(\d{3}) ([^\r\n]*)\r\n$/.exec(buffer);
+      if (!match) return;
+      const code = Number(match[1]);
+      buffer = '';
+      if (step >= steps.length) { socket.end(); resolve(); return; }
+      if (!steps[step][1].includes(code)) { fail(); return; }
+      socket.write(`${steps[step][0]}\r\n`);
+      step += 1;
+    });
+    socket.on('close', () => { if (step >= steps.length) resolve(); });
+  });
+}

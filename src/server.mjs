@@ -3,6 +3,10 @@ import { createServer as createHttpServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { decodeAndStripImage } from './image.mjs';
 import {
+  REPORT_PHOTO_MAX_BYTES, reportConfigFromEnv, reportConfigured,
+  sendReportEmail, validateReportRequest,
+} from './report.mjs';
+import {
   buildDescribePrompt,
   buildDetectPrompt,
   buildBloodPressureExtractPrompt,
@@ -30,6 +34,8 @@ import {
  *   POST /v1/describe-scan
  *   POST /v1/extract-glucose  (handwritten glucose note -> readings to confirm)
  *   POST /v1/extract-blood-pressure  (handwritten BP note -> readings to confirm)
+ *   POST /v1/report-issue     (problem report emailed to support; optional
+ *                              consented photo, metadata stripped, not stored)
  *
  * Privacy: images live only in memory for one request, metadata segments
  * are stripped before the provider call, file names are never forwarded,
@@ -55,6 +61,8 @@ export function configFromEnv(env = process.env) {
     maxImageBytes: positiveInt(env.MAX_IMAGE_BYTES, 8 * 1024 * 1024),
     rateLimitPerMinute: positiveInt(env.RATE_LIMIT_PER_MINUTE, 30),
     dailyAnalysisLimit: nonNegativeInt(env.DAILY_ANALYSIS_LIMIT, 50),
+    dailyReportLimit: nonNegativeInt(env.DAILY_REPORT_LIMIT, 20),
+    report: reportConfigFromEnv(env),
     allowedOrigins: (env.ALLOWED_ORIGINS?.trim() || '*')
       .split(',').map((o) => o.trim()).filter(Boolean),
     provider: providerConfigFromEnv(env),
@@ -104,7 +112,7 @@ const PRIVACY_HTML = `<!doctype html>
 </head>
 <body>
 <h1>Privacy Policy — RSR Radiology Screen Reader</h1>
-<p class="updated">Last updated: 12 December 2026</p>
+<p class="updated">Last updated: 22 December 2026</p>
 <p>RSR Radiology Screen Reader is an educational app that describes medical
 images in plain language. It is an educational and research prototype only.
 It is not a medical device and it does not provide a diagnosis, rule out any
@@ -131,14 +139,26 @@ OpenAI, metadata stripped, not stored) so the readings can be read back to
 you for checking; nothing is saved until you confirm the values. Please do
 not include your name or other personal data in the photo.</p>
 
+<h2>Problem reports</h2>
+<p>If you use “Report a problem”, your description, the device/browser
+details you choose to add, and a contact email if you give one are emailed
+to our support inbox, <strong>rsr.app.support@gmail.com</strong>, so we can
+investigate. You may optionally attach a photo (for example a screenshot).
+A photo is only sent if you tick the consent box for it; its metadata is
+stripped before sending, it is used only to investigate your report, and
+it is deleted after the report is resolved. Please do not attach medical
+images containing your name or other personal data. Reports are not stored
+on our server.</p>
+
 <h2>What stays on your device</h2>
 <p>Descriptions you save are stored only on your device. You can delete them
 in the app at any time. Deleting the app removes them. Your language choice
 and your consent choice are also remembered only on your device.</p>
 
 <h2>What we do not do</h2>
-<p>We do not ask for an account and we do not collect your name, email
-address, or location. We do not use advertising or tracking, and we do not
+<p>We do not ask for an account and we do not collect your name or
+location. An email address is only received if you choose to include one
+in a problem report. We do not use advertising or tracking, and we do not
 sell data.</p>
 
 <h2>Children</h2>
@@ -298,10 +318,13 @@ async function callVisionValidated(vision, { prompt, imageBuffer, mimeType, repa
   }
 }
 
-export function createServer({ config = configFromEnv(), provider, logger = console } = {}) {
+export function createServer({ config = configFromEnv(), provider, reportSender, logger = console } = {}) {
   const vision = provider ?? createVisionProvider(config.provider);
   const allowRequest = createRateLimiter(config.rateLimitPerMinute);
   const allowAnalysis = createDailyAnalysisLimiter(config.dailyAnalysisLimit ?? 50);
+  const allowReport = createDailyAnalysisLimiter(config.dailyReportLimit ?? 20);
+  const reportConfig = config.report ?? reportConfigFromEnv({});
+  const sendReport = reportSender ?? ((report, photoBuffer) => sendReportEmail(reportConfig, report, photoBuffer));
   // Base64 inflates bytes by ~4/3; allow JSON envelope overhead on top.
   const maxBodyBytes = Math.ceil(config.maxImageBytes * 1.4) + 64 * 1024;
 
@@ -334,6 +357,7 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
           status: 'ok',
           service: 'radiology-screen-reader-backend',
           providerConfigured: Boolean(vision.configured),
+          reportConfigured: reportConfigured(reportConfig),
           educationalUseOnly: true,
         }, cors);
         return;
@@ -343,6 +367,43 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
         if (req.method !== 'GET') throw new HttpError(405, 'method_not_allowed', 'Use GET for /privacy.');
         status = 200;
         sendHtml(res, 200, PRIVACY_HTML, cors);
+        return;
+      }
+
+      if (path === '/v1/report-issue') {
+        if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'Use POST for /v1/report-issue.');
+        if (!(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
+          throw new HttpError(400, 'invalid_content_type', 'Content-Type must be application/json.');
+        }
+        const clientKey = req.socket.remoteAddress ?? 'unknown';
+        if (!allowRequest(clientKey)) {
+          throw new HttpError(429, 'rate_limited', 'Too many requests. Please wait a minute and try again.');
+        }
+        const reportBodyBytes = Math.ceil(REPORT_PHOTO_MAX_BYTES * 1.4) + 64 * 1024;
+        const report = validateReportRequest(await readJsonBody(req, reportBodyBytes));
+        // Strip photo metadata before it leaves this server; never stored/logged.
+        const photoBuffer = report.photo
+          ? decodeAndStripImage(report.photo.imageBase64, report.photo.mimeType, REPORT_PHOTO_MAX_BYTES)
+          : null;
+        if (!reportSender && !reportConfigured(reportConfig)) {
+          throw new HttpError(503, 'report_not_configured',
+            'Problem reports are not configured yet. Please try again later.');
+        }
+        const daily = allowReport();
+        if (!daily.allowed) {
+          status = 429;
+          sendJson(res, 429, {
+            error: { code: 'report_daily_limit_reached', message: 'The daily limit of problem reports has been reached. Please try again tomorrow.' },
+          }, { ...cors, 'Retry-After': String(daily.retryAfterSeconds) });
+          return;
+        }
+        try {
+          await sendReport(report, photoBuffer);
+        } catch {
+          throw new HttpError(502, 'report_send_failed', 'Your report could not be sent. Please try again later.');
+        }
+        status = 200;
+        sendJson(res, 200, { ok: true }, cors);
         return;
       }
 

@@ -101,6 +101,11 @@
   .tabs button.active { background:#e2f5f6; color:var(--teal-dark); border-color:var(--teal-dark); }
   #g-doctor-text, #bp-doctor-text { border:0; background:#fff; }
   }
+  .report-link { display:block; margin:18px auto 0; background:none; border:0; color:var(--teal-dark);
+    font-size:15.5px; font-weight:600; text-decoration:underline; cursor:pointer; padding:10px; }
+  .report-form label.field { display:flex; flex-direction:column; gap:6px; font-size:14.5px; color:var(--muted); margin-bottom:14px; }
+  .report-form textarea, .report-form input[type=text], .report-form input[type=email] {
+    font-size:16px; padding:11px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:#fff; font-family:inherit; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -110,8 +115,8 @@
     <label for="language" id="language-label">Select language</label>
     <select id="language" aria-label="Select language">
       <option value="en">English</option>
-      <option value="pl">Polish</option>
-      <option value="ga">Irish (Gaeilge)</option>
+      <option value="pl">Polski</option>
+      <option value="ga">Gaeilge</option>
     </select>
   </div>
 
@@ -147,6 +152,7 @@
     <div class="notices">
       <p id="subtitle"></p>
       <p id="privacy-notice"></p>
+      <button type="button" class="report-link" id="open-report">Report a problem</button>
     </div>
   </section>
 
@@ -179,6 +185,30 @@
     <div class="notices">
       <p id="subtitle-2"></p>
       <p id="privacy-notice-2"></p>
+    </div>
+  </section>
+  <section id="report" hidden>
+    <button type="button" class="big secondary" id="report-back"></button>
+    <h2 class="scan-type" id="report-title"></h2>
+    <p class="hint" id="report-intro"></p>
+    <div class="report-form">
+      <label class="field"><span id="report-desc-label"></span>
+        <textarea id="report-description" rows="5" maxlength="4000"></textarea></label>
+      <label class="field"><span id="report-device-label"></span>
+        <input type="text" id="report-device" maxlength="200"></label>
+      <label class="field"><span id="report-contact-label"></span>
+        <input type="email" id="report-contact" maxlength="254" autocomplete="email"></label>
+      <label class="field"><span id="report-photo-label"></span>
+        <input type="file" id="report-photo" accept="image/jpeg,image/png,image/webp"></label>
+      <p class="hint" id="report-warning" style="text-align:left;margin:0 0 14px"></p>
+      <label class="consent" for="report-consent" id="report-consent-row" hidden>
+        <input type="checkbox" id="report-consent">
+        <span id="report-consent-text"></span>
+      </label>
+      <div class="actions">
+        <button type="button" class="big primary" id="report-send"></button>
+      </div>
+      <p class="hint" id="report-status" role="status"></p>
     </div>
   </section>
   <section id="glucose" hidden>
@@ -434,7 +464,17 @@ var STRINGS = {
     closestClass:'Closest Kaggle dataset class (visual similarity only)', uncertainty:'Uncertainty and limits',
     confidence:'confidence',
     scanLabels:{chest_xray:'Chest X-ray',brain_mri:'Brain MRI',kidney_ct:'Kidney CT',breast_mammography:'Breast mammogram',ultrasound:'Ultrasound',liver_ct:'Liver CT',liver_ultrasound:'Liver ultrasound',pancreas_ct:'Pancreas CT',other_medical:'Other medical image'},
-    locale:'en-US'
+    reportTitle:'Report a problem', reportIntro:'Tell us what went wrong or does not match. Your report is emailed to rsr.app.support@gmail.com.',
+    reportDescription:'What happened? (required)', reportDevice:'Device / browser (optional)', reportContact:'Contact email (optional)',
+    reportPhoto:'Attach a photo, e.g. a screenshot (optional, max 5 MB)',
+    reportWarning:'Do not attach medical images with your name or other personal data.',
+    reportConsent:'I agree that the attached photo will be processed only to investigate this report. I have removed personal data from it. I understand it will be deleted after the report is resolved.',
+    reportSend:'Send report', reportSending:'Sending…', reportSent:'Thank you — your report has been sent.',
+    reportNeedDescription:'Please describe the problem first.', reportNeedConsent:'Please tick the consent box for the attached photo, or remove the photo.',
+    reportTooLarge:'The photo is larger than 5 MB. Please choose a smaller photo.',
+    reportNotConfigured:'Problem reports are not switched on yet. Please try again later.',
+    reportFailed:'Your report could not be sent. Please try again later.', reportBack:'‹ Back',
+        locale:'en-US'
   },
   pl: {
     selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Wyniki badań: cukier i ciśnienie', testResultsSubtitle:'Dziennik pomiarów, wykresy, wzorce i podsumowanie dla lekarza',
@@ -456,7 +496,17 @@ var STRINGS = {
     closestClass:'Najbliższa klasa z zestawu Kaggle (tylko podobieństwo wizualne)', uncertainty:'Niepewność i ograniczenia',
     confidence:'pewność',
     scanLabels:{chest_xray:'RTG klatki piersiowej',brain_mri:'MRI mózgu',kidney_ct:'TK nerek',breast_mammography:'Mammografia piersi',ultrasound:'USG',liver_ct:'TK wątroby',liver_ultrasound:'USG wątroby',pancreas_ct:'TK trzustki',other_medical:'Inne zdjęcie medyczne'},
-    locale:'pl-PL'
+    reportTitle:'Zgłoś usterkę', reportIntro:'Napisz, co nie działa albo się nie zgadza. Zgłoszenie trafi e-mailem na rsr.app.support@gmail.com.',
+    reportDescription:'Co się stało? (wymagane)', reportDevice:'Urządzenie / przeglądarka (opcjonalnie)', reportContact:'E-mail kontaktowy (opcjonalnie)',
+    reportPhoto:'Dołącz zdjęcie, np. zrzut ekranu (opcjonalnie, maks. 5 MB)',
+    reportWarning:'Nie dołączaj zdjęć medycznych z imieniem, nazwiskiem ani innymi danymi osobowymi.',
+    reportConsent:'Wyrażam zgodę na przetwarzanie załączonego zdjęcia wyłącznie w celu sprawdzenia zgłoszonej usterki. Usunąłem z niego dane osobowe. Rozumiem, że zdjęcie zostanie usunięte po wyjaśnieniu zgłoszenia.',
+    reportSend:'Wyślij zgłoszenie', reportSending:'Wysyłanie…', reportSent:'Dziękujemy — zgłoszenie zostało wysłane.',
+    reportNeedDescription:'Najpierw opisz usterkę.', reportNeedConsent:'Zaznacz zgodę na załączone zdjęcie albo usuń zdjęcie.',
+    reportTooLarge:'Zdjęcie jest większe niż 5 MB. Wybierz mniejsze zdjęcie.',
+    reportNotConfigured:'Zgłoszenia usterek nie są jeszcze włączone. Spróbuj ponownie później.',
+    reportFailed:'Nie udało się wysłać zgłoszenia. Spróbuj ponownie później.', reportBack:'‹ Wróć',
+        locale:'pl-PL'
   },
   ga: {
     selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf', also:'agus freisin', testResultsHome:'Torthaí tástála: glúcós agus brú fola', testResultsSubtitle:'Dialann léamha, cairteacha, patrúin agus achoimre do do dhochtúir',
@@ -478,7 +528,17 @@ var STRINGS = {
     closestClass:'An rang tacar sonraí Kaggle is gaire (cosúlacht amhairc amháin)', uncertainty:'Éiginnteacht agus teorainneacha',
     confidence:'muinín',
     scanLabels:{chest_xray:'X-gha cliabhraigh',brain_mri:'MRI inchinne',kidney_ct:'CT duáin',breast_mammography:'Mamagram cíche',ultrasound:'Ultrafhuaim',liver_ct:'CT ae',liver_ultrasound:'Ultrafhuaim ae',pancreas_ct:'CT briseáin',other_medical:'Íomhá leighis eile'},
-    locale:'ga-IE'
+    reportTitle:'Tuairiscigh fadhb', reportIntro:'Inis dúinn cad a chuaigh mícheart nó nach bhfuil ag teacht. Seolfar do thuairisc chuig rsr.app.support@gmail.com.',
+    reportDescription:'Cad a tharla? (riachtanach)', reportDevice:'Gléas / brabhsálaí (roghnach)', reportContact:'Ríomhphost teagmhála (roghnach)',
+    reportPhoto:'Ceangail grianghraf, m.sh. gabháil scáileáin (roghnach, 5 MB ar a mhéad)',
+    reportWarning:'Ná ceangail íomhánna leighis le d’ainm nó sonraí pearsanta eile.',
+    reportConsent:'Aontaím go bpróiseálfar an grianghraf ceangailte chun an tuairisc seo a fhiosrú amháin. Bhain mé sonraí pearsanta de. Tuigim go scriosfar é tar éis an tuairisc a réiteach.',
+    reportSend:'Seol an tuairisc', reportSending:'Á sheoladh…', reportSent:'Go raibh maith agat — seoladh do thuairisc.',
+    reportNeedDescription:'Déan cur síos ar an bhfadhb ar dtús, le do thoil.', reportNeedConsent:'Cuir tic sa bhosca toilithe don ghrianghraf ceangailte, nó bain an grianghraf.',
+    reportTooLarge:'Tá an grianghraf níos mó ná 5 MB. Roghnaigh grianghraf níos lú, le do thoil.',
+    reportNotConfigured:'Níl tuairiscí fadhbanna curtha ar siúl go fóill. Bain triail eile as níos déanaí, le do thoil.',
+    reportFailed:'Níorbh fhéidir do thuairisc a sheoladh. Bain triail eile as níos déanaí, le do thoil.', reportBack:'‹ Ar ais',
+        locale:'ga-IE'
   }
 };
 var SCAN_TYPES = ['chest_xray','brain_mri','kidney_ct','breast_mammography','ultrasound','liver_ct','liver_ultrasound','pancreas_ct','other_medical'];
@@ -514,6 +574,17 @@ function applyLanguage() {
   $('also-divider').textContent = s.also;
   $('open-glucose').textContent = s.testResultsHome;
   $('test-results-subtitle').textContent = s.testResultsSubtitle;
+  $('open-report').textContent = s.reportTitle;
+  $('report-back').textContent = s.reportBack;
+  $('report-title').textContent = s.reportTitle;
+  $('report-intro').textContent = s.reportIntro;
+  $('report-desc-label').textContent = s.reportDescription;
+  $('report-device-label').textContent = s.reportDevice;
+  $('report-contact-label').textContent = s.reportContact;
+  $('report-photo-label').textContent = s.reportPhoto;
+  $('report-warning').textContent = s.reportWarning;
+  $('report-consent-text').textContent = s.reportConsent;
+  $('report-send').textContent = s.reportSend;
   if (!$('glucose').hidden) renderGlucose();
   if (!$('blood-pressure').hidden) renderBp();
   renderTabs();
@@ -523,7 +594,7 @@ function applyLanguage() {
 }
 
 function show(section) {
-  ['home','loading','result','glucose','blood-pressure'].forEach(function(id){ $(id).hidden = id !== section; });
+  ['home','loading','result','glucose','blood-pressure','report'].forEach(function(id){ $(id).hidden = id !== section; });
   window.scrollTo(0, 0);
 }
 
@@ -2308,6 +2379,64 @@ renderBackup();
 
 applyLanguage();
 setConsentEnabled();
+
+$('open-report').addEventListener('click', function() {
+  if (!$('report-device').value) $('report-device').value = navigator.userAgent.slice(0, 200);
+  $('report-status').textContent = '';
+  show('report');
+});
+$('report-back').addEventListener('click', function() { show('home'); });
+$('report-photo').addEventListener('change', function() {
+  var has = !!($('report-photo').files && $('report-photo').files[0]);
+  $('report-consent-row').hidden = !has;
+  if (!has) $('report-consent').checked = false;
+});
+$('report-send').addEventListener('click', function() {
+  var s = t();
+  var description = $('report-description').value.trim();
+  if (!description) { $('report-status').textContent = s.reportNeedDescription; return; }
+  var file = $('report-photo').files && $('report-photo').files[0];
+  if (file && file.size > 5 * 1024 * 1024) { $('report-status').textContent = s.reportTooLarge; return; }
+  if (file && !$('report-consent').checked) { $('report-status').textContent = s.reportNeedConsent; return; }
+  var payload = {
+    description: description,
+    device: $('report-device').value.trim(),
+    contactEmail: $('report-contact').value.trim(),
+    language: language,
+    consent: !!$('report-consent').checked
+  };
+  function send() {
+    $('report-send').disabled = true;
+    $('report-status').textContent = s.reportSending;
+    fetch('/v1/report-issue', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function(res) {
+      return res.json().catch(function(){ return {}; }).then(function(data) {
+        if (res.ok) {
+          $('report-status').textContent = s.reportSent;
+          $('report-description').value = ''; $('report-photo').value = '';
+          $('report-consent').checked = false; $('report-consent-row').hidden = true;
+        } else if (data && data.error && data.error.code === 'report_not_configured') {
+          $('report-status').textContent = s.reportNotConfigured;
+        } else if (data && data.error && data.error.code === 'consent_required') {
+          $('report-status').textContent = s.reportNeedConsent;
+        } else {
+          $('report-status').textContent = s.reportFailed;
+        }
+      });
+    }).catch(function() { $('report-status').textContent = s.reportFailed; })
+      .then(function() { $('report-send').disabled = false; });
+  }
+  if (!file) { send(); return; }
+  var reader = new FileReader();
+  reader.onload = function() {
+    payload.photo = { imageBase64: String(reader.result).split(',')[1] || '', mimeType: file.type };
+    send();
+  };
+  reader.onerror = function() { $('report-status').textContent = s.reportFailed; };
+  reader.readAsDataURL(file);
+});
 </script>
 </body>
 </html>
