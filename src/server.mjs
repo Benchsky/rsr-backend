@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { decodeAndStripImage } from './image.mjs';
@@ -18,6 +19,7 @@ import {
  * Radiology Screen Reader backend.
  *
  * Implements docs/API_CONTRACT.md exactly:
+ *   GET  /                    (full RSR web app, same-origin API)
  *   GET  /health              (also /healthz)
  *   GET  /privacy             (public privacy policy page)
  *   POST /v1/detect-scan-type
@@ -33,12 +35,20 @@ function positiveInt(value, fallback) {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+/** Like positiveInt, but 0 is honoured (DAILY_ANALYSIS_LIMIT=0 blocks analyses). */
+function nonNegativeInt(value, fallback) {
+  if (value === undefined || value === null || String(value).trim() === '') return fallback;
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 export function configFromEnv(env = process.env) {
   return {
     port: positiveInt(env.PORT, 8787),
     host: env.HOST?.trim() || '0.0.0.0',
     maxImageBytes: positiveInt(env.MAX_IMAGE_BYTES, 8 * 1024 * 1024),
     rateLimitPerMinute: positiveInt(env.RATE_LIMIT_PER_MINUTE, 30),
+    dailyAnalysisLimit: nonNegativeInt(env.DAILY_ANALYSIS_LIMIT, 50),
     allowedOrigins: (env.ALLOWED_ORIGINS?.trim() || '*')
       .split(',').map((o) => o.trim()).filter(Boolean),
     provider: providerConfigFromEnv(env),
@@ -134,6 +144,68 @@ function sendHtml(res, status, html, extraHeaders = {}) {
   res.end(html);
 }
 
+/**
+ * Static web app served at GET / so the full RSR version can be shared as
+ * one link from this backend (Render). Self-contained page in public/ —
+ * no external CDN; it calls the same-origin /v1 API. Files are read once
+ * at startup and served from a fixed whitelist (no path traversal).
+ */
+const PUBLIC_FILES = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/logo-cross.png': ['logo-cross.png', 'image/png'],
+  '/icon-row-pink.png': ['icon-row-pink.png', 'image/png'],
+};
+const publicAssets = new Map();
+for (const [route, [file, contentType]] of Object.entries(PUBLIC_FILES)) {
+  try {
+    publicAssets.set(route, {
+      contentType,
+      body: readFileSync(new URL(`../public/${file}`, import.meta.url)),
+    });
+  } catch {
+    // Asset missing (e.g. partial checkout): route 404s, API still works.
+  }
+}
+
+function sendAsset(res, asset, extraHeaders = {}) {
+  res.writeHead(200, {
+    'Content-Type': asset.contentType,
+    'Content-Length': asset.body.length,
+    'Cache-Control': 'public, max-age=3600',
+    'X-Content-Type-Options': 'nosniff',
+    ...extraHeaders,
+  });
+  res.end(asset.body);
+}
+
+/**
+ * Daily cost/abuse cap on analyses. Counts POST /v1/describe-scan calls
+ * only (one analysis = one describe; the cheaper detect call is not
+ * counted but stays under the per-IP per-minute rate limit). The counter
+ * is in memory, keyed by UTC date, so it resets at UTC midnight and on
+ * every deploy/restart. A call is counted once its request has validated
+ * and is about to reach the provider, so failed provider attempts still
+ * count (they still cost). DAILY_ANALYSIS_LIMIT=0 blocks all analyses.
+ */
+function createDailyAnalysisLimiter(limit) {
+  let day = '';
+  let count = 0;
+  return (now = new Date()) => {
+    const today = now.toISOString().slice(0, 10); // UTC date
+    if (today !== day) {
+      day = today;
+      count = 0;
+    }
+    if (count >= limit) {
+      const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+      return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((midnight - now.getTime()) / 1000)) };
+    }
+    count += 1;
+    return { allowed: true, remaining: limit - count };
+  };
+}
+
 async function readJsonBody(req, maxBodyBytes) {
   const chunks = [];
   let total = 0;
@@ -202,6 +274,7 @@ async function callVisionValidated(vision, { prompt, imageBuffer, mimeType }, va
 export function createServer({ config = configFromEnv(), provider, logger = console } = {}) {
   const vision = provider ?? createVisionProvider(config.provider);
   const allowRequest = createRateLimiter(config.rateLimitPerMinute);
+  const allowAnalysis = createDailyAnalysisLimiter(config.dailyAnalysisLimit ?? 50);
   // Base64 inflates bytes by ~4/3; allow JSON envelope overhead on top.
   const maxBodyBytes = Math.ceil(config.maxImageBytes * 1.4) + 64 * 1024;
 
@@ -217,6 +290,13 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
         status = 204;
         res.writeHead(204, cors);
         res.end();
+        return;
+      }
+
+      if (publicAssets.has(path)) {
+        if (req.method !== 'GET') throw new HttpError(405, 'method_not_allowed', `Use GET for ${path}.`);
+        status = 200;
+        sendAsset(res, publicAssets.get(path), cors);
         return;
       }
 
@@ -264,6 +344,17 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
         status = 200;
         sendJson(res, 200, result, cors);
       } else {
+        const daily = allowAnalysis();
+        if (!daily.allowed) {
+          status = 429;
+          sendJson(res, 429, {
+            error: {
+              code: 'daily_limit_reached',
+              message: 'The daily limit of analyses has been reached. Please try again tomorrow.',
+            },
+          }, { ...cors, 'Retry-After': String(daily.retryAfterSeconds) });
+          return;
+        }
         const result = await callVisionValidated(vision, {
           prompt: buildDescribePrompt(body.scanType, body.style, body.language),
           imageBuffer,

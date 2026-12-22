@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSR Radiology Screen Reader</title>
+<meta name="description" content="Educational prototype that describes medical images in plain language. Not for clinical diagnosis.">
+<link rel="icon" href="/logo-cross.png">
+<style>
+  :root { --teal:#0ea6aa; --teal-dark:#0a7f83; --ink:#202124; --muted:#5f6368; --line:#dadce0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:#fff; }
+  main { max-width:640px; margin:0 auto; padding:16px 20px 56px; }
+  .topbar { display:flex; justify-content:flex-end; align-items:center; gap:8px; min-height:40px; }
+  .topbar label { font-size:14px; color:var(--muted); }
+  select { font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); }
+  .logo-row { height:224px; display:flex; align-items:center; justify-content:center; overflow:visible; }
+  .logo-wrap { display:flex; align-items:center; justify-content:center; }
+  .logo { width:144px; height:144px; border-radius:32px; animation:rsr-spin 16s ease-in-out infinite; }
+  .ray { font-size:44px; font-weight:700; letter-spacing:-1px; color:#000; margin-left:2px;
+         opacity:0; max-width:0; overflow:hidden; white-space:nowrap; animation:rsr-ray 16s ease-in-out infinite; }
+  @keyframes rsr-spin {
+    0%,8% { transform:rotate(0deg); }
+    39%,69% { transform:rotate(-45deg); }
+    100% { transform:rotate(0deg); }
+  }
+  @keyframes rsr-ray {
+    0%,30% { opacity:0; max-width:0; }
+    42%,64% { opacity:1; max-width:130px; }
+    78%,100% { opacity:0; max-width:0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .logo, .ray { animation:none; }
+    .ray { display:none; }
+  }
+  .icon-row { display:block; width:min(300px,80vw); height:auto; margin:2px auto 14px; }
+  h1 { text-align:center; font-size:clamp(20px,5.4vw,27px); font-weight:600; color:#000; margin:0 0 22px; white-space:nowrap; }
+  .consent { display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:0 0 18px; font-size:15px; line-height:1.45; cursor:pointer; }
+  .consent input { width:22px; height:22px; margin-top:1px; accent-color:var(--teal-dark); flex:none; }
+  .privacy-link { display:inline-block; margin-top:8px; color:var(--teal-dark); font-weight:600; }
+  .actions { display:flex; flex-direction:column; gap:14px; }
+  button.big { min-height:56px; border:0; border-radius:999px; font-size:18px; font-weight:600; cursor:pointer; padding:14px 24px; }
+  button.primary { background:var(--teal-dark); color:#fff; }
+  button.secondary { background:#e2f5f6; color:var(--teal-dark); }
+  button.big:disabled { opacity:.45; cursor:not-allowed; }
+  .hint { color:var(--muted); font-size:14px; line-height:1.5; text-align:center; margin:18px 4px 0; }
+  .notices { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; color:var(--muted); font-size:13.5px; line-height:1.55; }
+  .notices p { margin:0 0 10px; }
+  .status { text-align:center; font-size:17px; padding:44px 10px; color:var(--ink); }
+  .spinner { width:44px; height:44px; margin:0 auto 18px; border:5px solid #e2f5f6; border-top-color:var(--teal); border-radius:50%; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  h2.scan-type { font-size:24px; margin:8px 0 16px; }
+  .image-box { position:relative; background:#000; border-radius:20px; overflow:hidden; line-height:0; }
+  .image-box img { width:100%; height:auto; display:block; }
+  .ellipse { position:absolute; border:3px solid #ff3b30; border-radius:50%; pointer-events:none; }
+  .ellipse .num { position:absolute; top:-14px; left:-4px; background:#ff3b30; color:#fff; font-size:14px; font-weight:700;
+                  line-height:1; min-width:24px; height:24px; border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 6px; }
+  .verdict { background:#f8f9fa; border:1px solid var(--line); border-radius:16px; padding:16px; margin:18px 0; font-size:16.5px; line-height:1.5; }
+  .summary { font-size:17px; line-height:1.55; }
+  h3 { font-size:18px; margin:24px 0 10px; }
+  ol.findings { padding-left:22px; line-height:1.55; font-size:16px; }
+  ol.findings li { margin-bottom:14px; }
+  .finding-title { font-weight:700; }
+  details { margin-top:22px; border-top:1px solid var(--line); padding-top:14px; }
+  summary { cursor:pointer; font-weight:600; color:var(--teal-dark); font-size:16px; }
+  details h4 { margin:18px 0 6px; font-size:15px; }
+  details p, details li { line-height:1.55; font-size:15.5px; }
+  .result-actions { display:flex; flex-direction:column; gap:14px; margin-top:26px; }
+  .error { background:#fce8e6; border:1px solid #f2b8b5; border-radius:16px; padding:16px; line-height:1.5; font-size:16px; margin:18px 0; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <label for="language" id="language-label">Select language</label>
+    <select id="language" aria-label="Select language">
+      <option value="en">English</option>
+      <option value="pl">Polish</option>
+      <option value="ga">Irish (Gaeilge)</option>
+    </select>
+  </div>
+
+  <section id="home">
+    <div class="logo-row" aria-hidden="true">
+      <div class="logo-wrap">
+        <img class="logo" src="/logo-cross.png" alt="">
+        <span class="ray">-ray</span>
+      </div>
+    </div>
+    <img class="icon-row" src="/icon-row-pink.png" alt="" aria-hidden="true">
+    <h1>RSR Radiology Screen Reader</h1>
+
+    <label class="consent" for="consent">
+      <input type="checkbox" id="consent">
+      <span>
+        <span id="consent-text"></span><br>
+        <a class="privacy-link" href="/privacy" id="privacy-link">Privacy Policy</a>
+      </span>
+    </label>
+
+    <div class="actions">
+      <button type="button" class="big primary" id="choose" disabled>Choose a photo</button>
+      <button type="button" class="big secondary" id="take" disabled>Take a photo</button>
+    </div>
+    <input type="file" id="file-choose" accept="image/jpeg,image/png" hidden>
+    <input type="file" id="file-take" accept="image/jpeg,image/png" capture="environment" hidden>
+
+    <p class="hint" id="hint"></p>
+    <div class="notices">
+      <p id="subtitle"></p>
+      <p id="privacy-notice"></p>
+    </div>
+  </section>
+
+  <section id="loading" hidden>
+    <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
+  </section>
+
+  <section id="result" hidden>
+    <h2 class="scan-type" id="result-type"></h2>
+    <div class="image-box" id="image-box">
+      <img id="result-image" alt="">
+    </div>
+    <div class="error" id="result-error" hidden></div>
+    <div id="result-body">
+      <div class="verdict" id="verdict"></div>
+      <p class="summary" id="summary"></p>
+      <div id="findings-wrap" hidden>
+        <h3 id="marked-places"></h3>
+        <ol class="findings" id="findings"></ol>
+      </div>
+      <details id="details">
+        <summary id="details-summary"></summary>
+        <div id="details-body"></div>
+      </details>
+    </div>
+    <div class="result-actions">
+      <button type="button" class="big secondary" id="read-aloud">Read aloud</button>
+      <button type="button" class="big primary" id="new-scan">New scan</button>
+    </div>
+    <div class="notices">
+      <p id="subtitle-2"></p>
+      <p id="privacy-notice-2"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+var STRINGS = {
+  en: {
+    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo',
+    consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
+    privacyPolicyLink:'Privacy Policy',
+    hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
+    subtitle:'Educational / research prototype only — not for clinical diagnosis. A risk should always be assessed by a doctor.',
+    privacyNotice:'Your photos are not stored or collected by the app, and no personal data is taken. Please do not upload photos containing personal data, such as your name.',
+    detecting:'Detecting scan type…', analysing:'Analysing — reading the scan now…',
+    newScan:'New scan', readAloud:'Read aloud', stopReading:'Stop reading',
+    markedPlaces:'Marked places', details:'Description details',
+    nothingDetected:'Nothing detected — no worrying areas highlighted in this prototype description. This does not rule anything out and is not a diagnosis.',
+    findingsDetected:function(n){return n+' possible worrying '+(n===1?'finding':'findings')+' detected — see the numbered circles on the scan. Prototype only, not a diagnosis.';},
+    unclear:'It is unclear from this prototype description whether anything is worrying. This is not a diagnosis.',
+    notAScan:'This does not look like a medical image. Please choose a medical scan image.',
+    analysisFailed:function(e){return 'Analysis failed: '+e;},
+    dailyLimit:'The daily limit of free analyses has been reached. Please try again tomorrow.',
+    modalityView:'Modality / view', visibleStructures:'Visible structures', notableFeatures:'Notable features',
+    closestClass:'Closest Kaggle dataset class (visual similarity only)', uncertainty:'Uncertainty and limits',
+    confidence:'confidence',
+    scanLabels:{chest_xray:'Chest X-ray',brain_mri:'Brain MRI',kidney_ct:'Kidney CT',breast_mammography:'Breast mammogram',ultrasound:'Ultrasound',other_medical:'Other medical image'},
+    locale:'en-US'
+  },
+  pl: {
+    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie',
+    consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu utworzenia edukacyjnego opisu. Nie wgram danych osobowych. To nie jest diagnoza.',
+    privacyPolicyLink:'Polityka prywatności',
+    hint:'RTG klatki piersiowej, MRI mózgu, TK nerek, mammografia piersi, USG lub inne zdjęcie medyczne (np. RTG kości lub zęba, badanie oka, endoskopia, zdjęcie skóry) — typ jest wykrywany automatycznie.',
+    subtitle:'Wyłącznie prototyp edukacyjny / badawczy — nie do diagnozy klinicznej. Ryzyko powinien zawsze ocenić lekarz.',
+    privacyNotice:'Zdjęcia nie są przechowywane ani zbierane przez aplikację i nie pobieramy żadnych danych osobowych. Prosimy nie wgrywać zdjęć zawierających dane osobowe, np. imię i nazwisko.',
+    detecting:'Wykrywanie rodzaju badania…', analysing:'Analiza — odczytuję zdjęcie…',
+    newScan:'Nowe zdjęcie', readAloud:'Przeczytaj na głos', stopReading:'Zatrzymaj czytanie',
+    markedPlaces:'Zaznaczone miejsca', details:'Szczegóły opisu',
+    nothingDetected:'Nic nie wykryto — w tym prototypowym opisie nie zaznaczono niepokojących obszarów. To niczego nie wyklucza i nie jest diagnozą.',
+    findingsDetected:function(n){return 'Wykryto '+n+' '+(n===1?'możliwe niepokojące miejsce':n<5?'możliwe niepokojące miejsca':'możliwych niepokojących miejsc')+' — zobacz ponumerowane kółka na zdjęciu. Tylko prototyp, nie diagnoza.';},
+    unclear:'Z tego prototypowego opisu trudno stwierdzić, czy coś jest niepokojącego. To nie jest diagnoza.',
+    notAScan:'To nie wygląda na zdjęcie medyczne. Wybierz zdjęcie z badania medycznego.',
+    analysisFailed:function(e){return 'Nie udało się przeanalizować: '+e;},
+    dailyLimit:'Osiągnięto dzienny limit darmowych analiz. Spróbuj ponownie jutro.',
+    modalityView:'Rodzaj badania / projekcja', visibleStructures:'Widoczne struktury', notableFeatures:'Godne uwagi cechy',
+    closestClass:'Najbliższa klasa z zestawu Kaggle (tylko podobieństwo wizualne)', uncertainty:'Niepewność i ograniczenia',
+    confidence:'pewność',
+    scanLabels:{chest_xray:'RTG klatki piersiowej',brain_mri:'MRI mózgu',kidney_ct:'TK nerek',breast_mammography:'Mammografia piersi',ultrasound:'USG',other_medical:'Inne zdjęcie medyczne'},
+    locale:'pl-PL'
+  },
+  ga: {
+    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf',
+    consentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun tuairisc oideachais a ghiniúint. Ní uaslódálfaidh mé sonraí pearsanta. Ní diagnóis é seo.',
+    privacyPolicyLink:'Polasaí Príobháideachais',
+    hint:'X-gha cliabhraigh, MRI inchinne, CT duáin, mamagram cíche, ultrafhuaim nó íomhá leighis eile (m.sh. X-gha cnámh nó fiacla, scan súl, ionscópacht, grianghraf den chraiceann) — braitear an cineál go huathoibríoch.',
+    subtitle:'Fréamhshamhail oideachais / taighde amháin — ní le haghaidh diagnóis chliniciúil. Ba chóir do dhochtúir measúnú a dhéanamh ar riosca i gcónaí.',
+    privacyNotice:'Ní stóráiltear ná ní bhailítear do ghrianghraif ag an aip agus ní thógtar aon sonraí pearsanta. Le do thoil ná huaslódáil grianghraif ina bhfuil sonraí pearsanta, amhail d’ainm.',
+    detecting:'Cineál scanta á bhrath…', analysing:'Á anailísiú — an scan á léamh anois…',
+    newScan:'Scan nua', readAloud:'Léigh os ard', stopReading:'Stop an léamh',
+    markedPlaces:'Áiteanna marcáilte', details:'Sonraí na tuairisce',
+    nothingDetected:'Níor braitheadh aon rud — níor aibhsíodh aon limistéar imníoch sa tuairisc fhréamhshamhlach seo. Ní chuireann sé seo aon rud as an áireamh agus ní diagnóis é.',
+    findingsDetected:function(n){return n===1?'1 toradh imníoch féideartha braite — féach na ciorcail uimhrithe ar an scan. Fréamhshamhail amháin, ní diagnóis é.':n+' thoradh imníocha féideartha braite — féach na ciorcail uimhrithe ar an scan. Fréamhshamhail amháin, ní diagnóis é.';},
+    unclear:'Níl sé soiléir ón tuairisc fhréamhshamhlach seo an bhfuil aon rud imníoch ann. Ní diagnóis é seo.',
+    notAScan:'Ní cosúil gur íomhá leighis é seo. Roghnaigh íomhá scan leighis, le do thoil.',
+    analysisFailed:function(e){return 'Theip ar an anailís: '+e;},
+    dailyLimit:'Sroicheadh teorainn laethúil na n-anailísí saor in aisce. Bain triail eile as amárach, le do thoil.',
+    modalityView:'Cineál íomhá / radharc', visibleStructures:'Struchtúir infheicthe', notableFeatures:'Gnéithe suntasacha',
+    closestClass:'An rang tacar sonraí Kaggle is gaire (cosúlacht amhairc amháin)', uncertainty:'Éiginnteacht agus teorainneacha',
+    confidence:'muinín',
+    scanLabels:{chest_xray:'X-gha cliabhraigh',brain_mri:'MRI inchinne',kidney_ct:'CT duáin',breast_mammography:'Mamagram cíche',ultrasound:'Ultrafhuaim',other_medical:'Íomhá leighis eile'},
+    locale:'ga-IE'
+  }
+};
+var SCAN_TYPES = ['chest_xray','brain_mri','kidney_ct','breast_mammography','ultrasound','other_medical'];
+var language = 'en';
+try {
+  var saved = window.localStorage.getItem('rsr-language');
+  if (saved === 'en' || saved === 'pl' || saved === 'ga') language = saved;
+} catch (e) { /* storage unavailable */ }
+var lastResult = null;
+var speaking = false;
+
+function $(id) { return document.getElementById(id); }
+function t() { return STRINGS[language]; }
+
+function applyLanguage() {
+  var s = t();
+  document.documentElement.lang = language;
+  $('language').value = language;
+  $('language').setAttribute('aria-label', s.selectLanguage);
+  $('language-label').textContent = s.selectLanguage;
+  $('consent-text').textContent = s.consentText;
+  $('privacy-link').textContent = s.privacyPolicyLink;
+  $('choose').textContent = s.choosePhoto;
+  $('take').textContent = s.takePhoto;
+  $('hint').textContent = s.hint;
+  $('subtitle').textContent = s.subtitle;
+  $('subtitle-2').textContent = s.subtitle;
+  $('privacy-notice').textContent = s.privacyNotice;
+  $('privacy-notice-2').textContent = s.privacyNotice;
+  $('new-scan').textContent = s.newScan;
+  $('read-aloud').textContent = speaking ? s.stopReading : s.readAloud;
+  $('marked-places').textContent = s.markedPlaces;
+  $('details-summary').textContent = s.details;
+  if (lastResult) renderResult(lastResult);
+}
+
+function show(section) {
+  ['home','loading','result'].forEach(function(id){ $(id).hidden = id !== section; });
+  window.scrollTo(0, 0);
+}
+
+function setConsentEnabled() {
+  var ok = $('consent').checked;
+  $('choose').disabled = !ok;
+  $('take').disabled = !ok;
+}
+
+function stopSpeaking() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  speaking = false;
+  $('read-aloud').textContent = t().readAloud;
+}
+
+function readFileAsBase64(file) {
+  return new Promise(function(resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function() {
+      var url = String(reader.result);
+      resolve({ dataUrl: url, base64: url.split(',')[1] || '' });
+    };
+    reader.onerror = function() { reject(new Error('Could not read the photo.')); };
+    reader.readAsDataURL(file);
+  });
+}
+
+function postJson(path, body) {
+  return fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function(res) {
+    return res.json().catch(function(){ return {}; }).then(function(json) {
+      if (!res.ok) {
+        var err = new Error((json.error && json.error.message) || ('HTTP ' + res.status));
+        err.code = json.error && json.error.code;
+        err.status = res.status;
+        throw err;
+      }
+      return json;
+    });
+  });
+}
+
+function analyse(file) {
+  if (!file) return;
+  stopSpeaking();
+  lastResult = null;
+  show('loading');
+  $('loading-text').textContent = t().detecting;
+  var mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  readFileAsBase64(file).then(function(img) {
+    var payload = { imageBase64: img.base64, fileName: file.name || 'photo', mimeType: mimeType, language: language };
+    return postJson('/v1/detect-scan-type', Object.assign({ selectedType: 'other_medical' }, payload))
+      .catch(function(err) {
+        if (err.code === 'daily_limit_reached') throw err;
+        return { detectedType: 'uncertain' };
+      })
+      .then(function(detect) {
+        var scanType = SCAN_TYPES.indexOf(detect.detectedType) >= 0 ? detect.detectedType : 'other_medical';
+        $('loading-text').textContent = t().analysing;
+        return postJson('/v1/describe-scan', Object.assign({ scanType: scanType, style: 'plain' }, payload))
+          .then(function(description) {
+            return { scanType: scanType, detectedType: detect.detectedType, description: description, dataUrl: img.dataUrl };
+          });
+      });
+  }).then(function(result) {
+    lastResult = result;
+    renderResult(result);
+    show('result');
+  }).catch(function(err) {
+    lastResult = { error: err };
+    $('result-type').textContent = '';
+    $('result-image').removeAttribute('src');
+    clearEllipses();
+    $('result-body').hidden = true;
+    $('read-aloud').hidden = true;
+    var box = $('result-error');
+    box.hidden = false;
+    box.textContent = err.code === 'daily_limit_reached' ? t().dailyLimit : t().analysisFailed(err.message);
+    show('result');
+  });
+}
+
+function clearEllipses() {
+  var box = $('image-box');
+  Array.prototype.slice.call(box.querySelectorAll('.ellipse')).forEach(function(el){ el.remove(); });
+}
+
+function verdictText(d) {
+  if (d.verdict === 'nothing_detected') return t().nothingDetected;
+  if (d.verdict === 'possible_finding') return t().findingsDetected(d.findings.length);
+  if (d.verdict === 'not_a_scan') return t().notAScan;
+  return t().unclear;
+}
+
+function renderResult(result) {
+  if (!result || result.error) return;
+  var d = result.description;
+  $('result-error').hidden = true;
+  $('result-body').hidden = false;
+  $('read-aloud').hidden = false;
+  $('result-type').textContent = t().scanLabels[result.scanType] || '';
+  $('result-image').src = result.dataUrl;
+  $('result-image').alt = t().scanLabels[result.scanType] || '';
+  clearEllipses();
+  d.findings.forEach(function(f, i) {
+    var el = document.createElement('div');
+    el.className = 'ellipse';
+    el.style.left = f.x + '%';
+    el.style.top = f.y + '%';
+    el.style.width = f.width + '%';
+    el.style.height = f.height + '%';
+    var num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String(i + 1);
+    el.appendChild(num);
+    $('image-box').appendChild(el);
+  });
+  $('verdict').textContent = verdictText(d);
+  $('summary').textContent = d.summary;
+  var wrap = $('findings-wrap');
+  var list = $('findings');
+  list.textContent = '';
+  wrap.hidden = d.findings.length === 0;
+  d.findings.forEach(function(f) {
+    var li = document.createElement('li');
+    var title = document.createElement('span');
+    title.className = 'finding-title';
+    title.textContent = f.title;
+    li.appendChild(title);
+    li.appendChild(document.createTextNode(' — ' + f.location + '. ' + f.appearance +
+      ' (' + t().confidence + ': ' + f.confidence + ')'));
+    list.appendChild(li);
+  });
+  var body = $('details-body');
+  body.textContent = '';
+  function addSection(heading, value) {
+    if (!value || (Array.isArray(value) && value.length === 0)) return;
+    var h = document.createElement('h4');
+    h.textContent = heading;
+    body.appendChild(h);
+    if (Array.isArray(value)) {
+      var ul = document.createElement('ul');
+      value.forEach(function(item) {
+        var li = document.createElement('li');
+        li.textContent = item;
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    } else {
+      var p = document.createElement('p');
+      p.textContent = value;
+      body.appendChild(p);
+    }
+  }
+  addSection(t().modalityView, d.modalityView);
+  addSection(t().visibleStructures, d.visibleStructures);
+  addSection(t().notableFeatures, d.notableFeatures);
+  addSection(t().closestClass, d.closestClass);
+  addSection(t().uncertainty, d.uncertainty);
+}
+
+$('language').addEventListener('change', function() {
+  language = $('language').value;
+  try { window.localStorage.setItem('rsr-language', language); } catch (e) { /* ignore */ }
+  stopSpeaking();
+  applyLanguage();
+});
+$('consent').addEventListener('change', setConsentEnabled);
+$('choose').addEventListener('click', function(){ $('file-choose').click(); });
+$('take').addEventListener('click', function(){ $('file-take').click(); });
+$('file-choose').addEventListener('change', function(){ analyse($('file-choose').files[0]); $('file-choose').value=''; });
+$('file-take').addEventListener('change', function(){ analyse($('file-take').files[0]); $('file-take').value=''; });
+$('new-scan').addEventListener('click', function(){ stopSpeaking(); lastResult = null; show('home'); });
+$('read-aloud').addEventListener('click', function() {
+  if (speaking) { stopSpeaking(); return; }
+  if (!lastResult || lastResult.error || !window.speechSynthesis) return;
+  var d = lastResult.description;
+  var parts = [t().scanLabels[lastResult.scanType], verdictText(d), d.summary];
+  d.findings.forEach(function(f, i){ parts.push((i + 1) + '. ' + f.title + '. ' + f.location + '. ' + f.appearance); });
+  parts.push(d.uncertainty);
+  var utterance = new SpeechSynthesisUtterance(parts.filter(Boolean).join(' '));
+  utterance.lang = t().locale;
+  utterance.onend = stopSpeaking;
+  utterance.onerror = stopSpeaking;
+  speaking = true;
+  $('read-aloud').textContent = t().stopReading;
+  window.speechSynthesis.speak(utterance);
+});
+
+applyLanguage();
+setConsentEnabled();
+</script>
+</body>
+</html>

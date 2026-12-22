@@ -624,3 +624,72 @@ test('provider transport errors are not repair-retried', async () => {
     assert.equal(calls, 1);
   });
 });
+
+test('root serves the full RSR web app and its assets, no external CDN', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const res = await fetch(`${base}/`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/html/);
+    const html = await res.text();
+    assert.match(html, /RSR Radiology Screen Reader/);
+    assert.match(html, /Select language/);
+    assert.match(html, /Choose a photo/);
+    assert.match(html, /Take a photo/);
+    assert.match(html, /external AI provider \(OpenAI\)/);
+    assert.match(html, /href="\/privacy"/);
+    assert.match(html, /\/v1\/detect-scan-type/);
+    assert.match(html, /\/v1\/describe-scan/);
+    assert.match(html, /Nothing detected/);
+    assert.match(html, /Nic nie wykryto/);
+    assert.match(html, /Níor braitheadh aon rud/);
+    assert.equal(/https?:\/\/(?!rsr-backend)/.test(html.replace(/https:\/\/rsr-backend[^"'\s]*/g, '')), false);
+    for (const asset of ['/logo-cross.png', '/icon-row-pink.png']) {
+      const assetRes = await fetch(`${base}${asset}`);
+      assert.equal(assetRes.status, 200);
+      assert.match(assetRes.headers.get('content-type'), /image\/png/);
+      assert.ok((await assetRes.arrayBuffer()).byteLength > 1000);
+    }
+    const postRes = await post(base, '/', {});
+    assert.equal(postRes.status, 405);
+  });
+});
+
+test('daily analysis limit caps describe calls with clear 429, detect not counted', async () => {
+  let providerCalls = 0;
+  const provider = stubProvider(async ({ prompt }) => {
+    providerCalls += 1;
+    return prompt.includes('Classify this image') ? DETECT_OK : structuredClone(DESCRIBE_OK);
+  });
+  await withServer({ provider, configOverrides: { dailyAnalysisLimit: 2 } }, async (base) => {
+    // Detect calls do not consume the daily analysis budget.
+    for (let i = 0; i < 3; i += 1) {
+      const res = await post(base, '/v1/detect-scan-type', pngBody({ selectedType: 'brain_mri' }));
+      assert.equal(res.status, 200);
+    }
+    for (let i = 0; i < 2; i += 1) {
+      const res = await post(base, '/v1/describe-scan', pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+      assert.equal(res.status, 200);
+    }
+    const callsBefore = providerCalls;
+    const res = await post(base, '/v1/describe-scan', pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 429);
+    const json = await res.json();
+    assert.equal(json.error.code, 'daily_limit_reached');
+    assert.match(json.error.message, /daily limit/i);
+    assert.ok(Number(res.headers.get('retry-after')) > 0);
+    assert.equal(providerCalls, callsBefore); // blocked before provider: no cost
+  });
+});
+
+test('DAILY_ANALYSIS_LIMIT env: default 50, configurable, 0 blocks all', async () => {
+  assert.equal(configFromEnv({}).dailyAnalysisLimit, 50);
+  assert.equal(configFromEnv({ DAILY_ANALYSIS_LIMIT: '7' }).dailyAnalysisLimit, 7);
+  assert.equal(configFromEnv({ DAILY_ANALYSIS_LIMIT: '0' }).dailyAnalysisLimit, 0);
+  assert.equal(configFromEnv({ DAILY_ANALYSIS_LIMIT: 'junk' }).dailyAnalysisLimit, 50);
+  const provider = stubProvider(async () => structuredClone(DESCRIBE_OK));
+  await withServer({ provider, configOverrides: { dailyAnalysisLimit: 0 } }, async (base) => {
+    const res = await post(base, '/v1/describe-scan', pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 429);
+    assert.equal((await res.json()).error.code, 'daily_limit_reached');
+  });
+});

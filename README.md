@@ -18,6 +18,14 @@ Mobile app ──JSON + base64 image──▶ This backend ──vision API─�
              (no secret in app)      (key in env only)   (OpenAI-compatible)
 ```
 
+- `GET /` — full RSR web app (self-contained `public/index.html`, no
+  external CDN): animated teal-cross logo, pink icon row, RSR title,
+  EN/PL/GA selector, AI-consent checkbox + privacy link, Choose/Take
+  photo, auto-detect + describe via the same-origin API below, numbered
+  highlight ellipses, verdict/summary/findings, read aloud, explicit
+  nothing-detected wording, educational/privacy notices. Share this URL
+  as the public link. Assets: `GET /logo-cross.png`,
+  `GET /icon-row-pink.png`.
 - `GET /health` — status + whether the provider is configured (no secrets).
 - `GET /privacy` — public privacy policy page (HTML) linked from the app;
   discloses that images are sent via this backend to OpenAI for the
@@ -69,6 +77,17 @@ provider is an env change, not a code change.
 - CORS via `ALLOWED_ORIGINS` (native apps don't need CORS; restrict it if
   you also serve a web client).
 
+Daily cost/abuse cap: at most `DAILY_ANALYSIS_LIMIT` (default 50)
+`POST /v1/describe-scan` analyses per UTC day across all visitors —
+one analysis is one describe call; detect calls are not counted but stay
+under the per-IP per-minute rate limit. A call counts once its request
+has validated and is about to reach the provider (failed provider
+attempts still cost, so they count). Over the cap the endpoint returns
+`429 {error:{code:"daily_limit_reached",…}}` with `Retry-After` seconds
+to UTC midnight, without calling the provider. The counter is in
+memory only: it resets at UTC midnight and on every deploy/restart, so
+a restart grants a fresh day's budget — set the limit with that in mind.
+
 Before exposing this publicly, also consider: authentication/quotas (anyone
 with the URL can spend your provider credit), a privacy policy and lawful
 basis for health data, provider data-processing terms, and medical-device
@@ -89,6 +108,7 @@ host's dashboard. **Never** put the key in the mobile app or commit it.
 | `PORT` / `HOST` | – | Default `8787` / `0.0.0.0` |
 | `MAX_IMAGE_BYTES` | – | Default `8388608` (8 MiB) |
 | `RATE_LIMIT_PER_MINUTE` | – | Default `30` per IP |
+| `DAILY_ANALYSIS_LIMIT` | – | Default `50` describe-scan analyses per UTC day (see below); `0` blocks all analyses |
 | `ALLOWED_ORIGINS` | – | CORS origins, comma-separated, default `*` |
 
 Without `VISION_API_KEY` the server still starts and
