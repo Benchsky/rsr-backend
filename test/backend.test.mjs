@@ -14,6 +14,8 @@ import '../public/glucose.js';
 const glucoseLogic = globalThis.RSRGlucose;
 import '../public/blood-pressure.js';
 const bpLogic = globalThis.RSRBloodPressure;
+import '../public/backup.js';
+const backupLogic = globalThis.RSRBackup;
 
 // Minimal valid 1x1 PNG and a structurally valid minimal JPEG (SOI, APP0, SOS...EOI).
 const PNG_1X1 = Buffer.from(
@@ -1521,5 +1523,162 @@ test('web app contains morning-high education and tag wording EN/PL/GA', async (
     const js = await (await fetch(`${base}/glucose.js`)).text();
     assert.match(js, /morningHigh/);
     assert.match(js, /footOnFloor/);
+  });
+});
+
+test('weekly comparison: ISO weeks, deltas, sparse weeks, glucose and BP', () => {
+  // 2026-12-21 is a Monday; 2026-12-20 (Sunday) belongs to the week before.
+  assert.equal(glucoseLogic.weekStartOf('2026-12-21'), '2026-12-21');
+  assert.equal(glucoseLogic.weekStartOf('2026-12-22'), '2026-12-21');
+  assert.equal(glucoseLogic.weekStartOf('2026-12-20'), '2026-12-14');
+  const g = (date, time, valueMgDl, context) => ({ date, time, valueMgDl, context });
+  const series = [
+    g('2026-12-21', '07:00', 160, 'fasting'),
+    g('2026-12-22', '07:00', 150, 'fasting'),
+    g('2026-12-22', '20:00', 170, 'evening'),
+    // week of 2026-12-28 skipped entirely (no readings)
+    g('2027-01-05', '07:00', 140, 'fasting'),
+    g('2027-01-06', '20:00', 136, 'evening'),
+  ];
+  const weeks = glucoseLogic.weeklyGlucose(series, { lowMgDl: 70, highMgDl: 160 });
+  assert.equal(weeks.length, 2);
+  assert.equal(weeks[0].weekStart, '2026-12-21');
+  assert.equal(weeks[0].weekEnd, '2026-12-27');
+  assert.equal(weeks[0].count, 3);
+  assert.equal(weeks[0].averageMgDl, 160);
+  assert.equal(weeks[0].minMgDl, 150);
+  assert.equal(weeks[0].maxMgDl, 170);
+  assert.equal(weeks[0].timeInRangePercent, 67);
+  assert.equal(weeks[0].morningAverageMgDl, 155);
+  assert.equal(weeks[0].eveningAverageMgDl, 170);
+  assert.equal(weeks[0].sparse, false);
+  assert.equal(weeks[0].deltaAverageMgDl, null);
+  assert.equal(weeks[1].weekStart, '2027-01-04');
+  assert.equal(weeks[1].averageMgDl, 138);
+  assert.equal(weeks[1].deltaAverageMgDl, -22);
+  assert.equal(weeks[1].previousWeekStart, '2026-12-21');
+  assert.equal(weeks[1].sparse, true);
+  // Summary embeds weekly; no target -> time-in-range null.
+  const sum = glucoseLogic.summariseGlucose(series, {});
+  assert.equal(sum.weekly.length, 2);
+  assert.equal(sum.weekly[0].timeInRangePercent, null);
+  assert.deepEqual(glucoseLogic.weeklyGlucose([], {}), []);
+
+  const b = (date, time, systolic, diastolic, pulse, context) =>
+    ({ date, time, systolic, diastolic, pulse, context });
+  const bpSeries = [
+    b('2026-12-21', '07:00', 150, 95, 80, 'morning'),
+    b('2026-12-22', '20:00', 140, 90, 76, 'evening'),
+    b('2026-12-23', '07:00', 146, 92, null, 'morning'),
+    b('2026-12-29', '07:00', 138, 86, 72, 'morning'),
+    b('2026-12-30', '20:00', 134, 84, 70, 'evening'),
+    b('2026-12-31', '07:00', 136, 85, 71, 'morning'),
+  ];
+  const bpWeeks = bpLogic.weeklyBloodPressure(bpSeries,
+    { systolic: 135, diastolic: 85 });
+  assert.equal(bpWeeks.length, 2);
+  assert.equal(bpWeeks[0].count, 3);
+  assert.ok(Math.abs(bpWeeks[0].averageSystolic - 145.333) < 0.01);
+  assert.equal(bpWeeks[0].averagePulse, 78);
+  assert.equal(bpWeeks[0].morningCount, 2);
+  assert.equal(bpWeeks[0].eveningAverageSystolic, 140);
+  assert.equal(bpWeeks[0].abovePercent, 100);
+  assert.equal(bpWeeks[1].abovePercent, 67);
+  assert.ok(Math.abs(bpWeeks[1].deltaSystolic - (136 - 145.333)) < 0.01);
+  assert.ok(Math.abs(bpWeeks[1].deltaDiastolic - (85 - 92.333)) < 0.01);
+  assert.equal(bpWeeks[1].sparse, false);
+  assert.equal(bpLogic.summariseBloodPressure(bpSeries, {}).weekly.length, 2);
+  assert.equal(bpLogic.weeklyBloodPressure(bpSeries, {})[0].abovePercent, null);
+});
+
+test('web app contains week-by-week comparison EN/PL/GA', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of ['Week by week', 'Tydzień po tygodniu',
+      'Seachtain ar sheachtain', 'g-weekly-table', 'bp-weekly-table',
+      'weeklyGlucose', 'weeklyBloodPressure', 'mało pomiarów']) {
+      assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    }
+  });
+});
+
+test('backup export/import roundtrip, dedupe, invalid file, CSV', () => {
+  const data = {
+    glucoseReadings: [
+      { id: 'g1', date: '2026-12-18', time: '07:10', valueMgDl: 142,
+        context: 'fasting', tags: ['exercise'], note: 'walk, "fast"' },
+      { id: 'g2', date: '2026-12-18', time: '12:30', valueMgDl: 186,
+        context: 'after_meal' },
+    ],
+    bpReadings: [
+      { id: 'b1', date: '2026-12-18', time: '07:20', systolic: 138,
+        diastolic: 86, pulse: 72, context: 'morning', arm: 'left' },
+    ],
+    glucoseSettings: { unit: 'mmol/l', targetLowMgDl: 70, targetHighMgDl: 180 },
+    bpSettings: { targetSystolic: 135, targetDiastolic: 85 },
+  };
+  const backup = backupLogic.buildBackup(data, '2026-12-22T19:00:00.000Z');
+  assert.equal(backup.app, 'rsr-test-results');
+  const parsed = backupLogic.parseBackup(JSON.stringify(backup));
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.skipped, 0);
+  assert.deepEqual(parsed.backup.glucose.readings, data.glucoseReadings);
+  assert.deepEqual(parsed.backup.bloodPressure.readings, data.bpReadings);
+  assert.deepEqual(parsed.backup.glucose.settings, data.glucoseSettings);
+  assert.deepEqual(parsed.backup.bloodPressure.settings, data.bpSettings);
+
+  // Merge into identical current data: everything is a duplicate.
+  const mergedSame = backupLogic.mergeBackup(data, parsed.backup);
+  assert.equal(mergedSame.added, 0);
+  assert.equal(mergedSame.duplicates, 3);
+  // Merge with one new glucose reading (different id, same content = duplicate).
+  const extra = backupLogic.buildBackup({
+    ...data,
+    glucoseReadings: [...data.glucoseReadings,
+      { id: 'other-id', date: '2026-12-18', time: '07:10', valueMgDl: 142,
+        context: 'fasting', tags: ['exercise'], note: 'walk, "fast"' },
+      { id: 'g3', date: '2026-12-19', time: '07:05', valueMgDl: 138,
+        context: 'fasting' }],
+  });
+  const merged = backupLogic.mergeBackup(data, extra);
+  assert.equal(merged.added, 1);
+  assert.equal(merged.duplicates, 4);
+  assert.equal(merged.glucoseReadings.length, 3);
+
+  // Invalid inputs are rejected with stable error codes, never thrown.
+  assert.deepEqual(backupLogic.parseBackup('not json'),
+    { ok: false, error: 'invalid_json' });
+  assert.deepEqual(backupLogic.parseBackup('{"hello":1}'),
+    { ok: false, error: 'not_backup' });
+  assert.deepEqual(backupLogic.parseBackup(JSON.stringify(
+    { ...backup, version: 99 })), { ok: false, error: 'unsupported_version' });
+  // Invalid readings inside a valid backup are skipped and counted.
+  const dirty = JSON.parse(JSON.stringify(backup));
+  dirty.glucose.readings.push({ date: '2026-02-30', time: '07:00', valueMgDl: 100 });
+  dirty.bloodPressure.readings.push({ date: '2026-12-18', time: '25:00',
+    systolic: 120, diastolic: 80 });
+  const parsedDirty = backupLogic.parseBackup(dirty);
+  assert.equal(parsedDirty.ok, true);
+  assert.equal(parsedDirty.skipped, 2);
+  assert.equal(parsedDirty.backup.glucose.readings.length, 2);
+
+  const gCsv = backupLogic.glucoseCsv(data.glucoseReadings, 'mmol/l');
+  assert.match(gCsv, /^date,time,value,unit,value_mg_dl,context,tags,note\r\n/);
+  assert.match(gCsv, /2026-12-18,07:10,7\.9,mmol\/l,142,fasting,exercise,"walk, ""fast"""/);
+  const bpCsv = backupLogic.bloodPressureCsv(data.bpReadings);
+  assert.match(bpCsv, /2026-12-18,07:20,138,86,72,morning,left,/);
+});
+
+test('web app contains backup export/import EN/PL/GA and serves backup.js', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of ['Backup copy of your readings', 'Kopia zapasowa pomiarów',
+      'Cóip chúltaca de do léamha', 'g-export-json', 'bp-import-file',
+      'rsr-test-results-backup-', '/backup.js']) {
+      assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    }
+    const js = await fetch(`${base}/backup.js`);
+    assert.equal(js.status, 200);
+    assert.match(await js.text(), /RSRBackup/);
   });
 });

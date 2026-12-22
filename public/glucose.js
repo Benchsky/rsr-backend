@@ -43,6 +43,64 @@
     if (!values.length) return null;
     return values.reduce(function (s, v) { return s + v; }, 0) / values.length;
   }
+  // Monday (ISO week start) of the week containing a YYYY-MM-DD date.
+  function weekStartOf(dateStr) {
+    var t = Date.parse((dateStr || '') + 'T12:00:00Z');
+    if (!Number.isFinite(t)) return null;
+    var d = new Date(t);
+    var dow = (d.getUTCDay() + 6) % 7; // Monday = 0
+    return new Date(t - dow * 86400000).toISOString().slice(0, 10);
+  }
+  function addDays(dateStr, days) {
+    var t = Date.parse(dateStr + 'T12:00:00Z');
+    return Number.isFinite(t)
+      ? new Date(t + days * 86400000).toISOString().slice(0, 10) : null;
+  }
+  /*
+   * Week-by-week comparison (ISO weeks, Monday-Sunday). Only weeks with
+   * readings appear; deltaAverageMgDl compares with the previous week
+   * that has readings. Descriptive only.
+   */
+  function weeklyGlucose(readings, target) {
+    var sorted = sortedReadings(readings).filter(function (r) {
+      return Number.isFinite(r.valueMgDl) && weekStartOf(r.date);
+    });
+    var low = target && Number.isFinite(target.lowMgDl) ? target.lowMgDl : null;
+    var high = target && Number.isFinite(target.highMgDl) ? target.highMgDl : null;
+    var byWeek = {};
+    sorted.forEach(function (r) {
+      var ws = weekStartOf(r.date);
+      (byWeek[ws] = byWeek[ws] || []).push(r);
+    });
+    var weeks = Object.keys(byWeek).sort().map(function (ws) {
+      var list = byWeek[ws];
+      var values = list.map(function (r) { return r.valueMgDl; });
+      var morning = list.filter(isMorningReading);
+      var evening = list.filter(isEveningReading);
+      var inRange = (low === null || high === null) ? null
+        : list.filter(function (r) { return r.valueMgDl >= low && r.valueMgDl <= high; }).length;
+      return {
+        weekStart: ws, weekEnd: addDays(ws, 6), count: list.length,
+        averageMgDl: average(values),
+        minMgDl: Math.min.apply(null, values), maxMgDl: Math.max.apply(null, values),
+        timeInRangePercent: inRange === null ? null
+          : Math.round((inRange / list.length) * 100),
+        morningCount: morning.length,
+        morningAverageMgDl: average(morning.map(function (r) { return r.valueMgDl; })),
+        eveningCount: evening.length,
+        eveningAverageMgDl: average(evening.map(function (r) { return r.valueMgDl; })),
+        sparse: list.length < 3,
+        deltaAverageMgDl: null, previousWeekStart: null,
+      };
+    });
+    weeks.forEach(function (w, i) {
+      if (i > 0) {
+        w.deltaAverageMgDl = w.averageMgDl - weeks[i - 1].averageMgDl;
+        w.previousWeekStart = weeks[i - 1].weekStart;
+      }
+    });
+    return weeks;
+  }
 
 
   function nextDate(dateStr) {
@@ -552,6 +610,7 @@
       },
       range: rangeStats(sorted),
       patterns: detectPatterns(sorted, low, high),
+      weekly: weeklyGlucose(sorted, { lowMgDl: low, highMgDl: high }),
       targetLowMgDl: low,
       targetHighMgDl: high,
     };
@@ -569,6 +628,8 @@
     isPlausibleMgDl: isPlausibleMgDl,
     sortedReadings: sortedReadings,
     summariseGlucose: summariseGlucose,
+    weeklyGlucose: weeklyGlucose,
+    weekStartOf: weekStartOf,
     detectPatterns: detectPatterns,
   };
   global.RSRGlucose = api;

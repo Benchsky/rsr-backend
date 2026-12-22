@@ -171,6 +171,7 @@ const PUBLIC_FILES = {
   '/icon-row-pink.png': ['icon-row-pink.png', 'image/png'],
   '/glucose.js': ['glucose.js', 'text/javascript; charset=utf-8'],
   '/blood-pressure.js': ['blood-pressure.js', 'text/javascript; charset=utf-8'],
+  '/backup.js': ['backup.js', 'text/javascript; charset=utf-8'],
 };
 const publicAssets = new Map();
 for (const [route, [file, contentType]] of Object.entries(PUBLIC_FILES)) {

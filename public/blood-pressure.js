@@ -30,6 +30,77 @@
     if (!values.length) return null;
     return values.reduce(function (s, v) { return s + v; }, 0) / values.length;
   }
+  function weekStartOf(dateStr) {
+    var t = Date.parse((dateStr || '') + 'T12:00:00Z');
+    if (!Number.isFinite(t)) return null;
+    var dow = (new Date(t).getUTCDay() + 6) % 7; // Monday = 0
+    return new Date(t - dow * 86400000).toISOString().slice(0, 10);
+  }
+  function addDays(dateStr, days) {
+    var t = Date.parse(dateStr + 'T12:00:00Z');
+    return Number.isFinite(t)
+      ? new Date(t + days * 86400000).toISOString().slice(0, 10) : null;
+  }
+  function isMorningBp(r) {
+    return r.context === 'morning' || (r.time && r.time < '12:00' &&
+      r.context !== 'evening' && r.context !== 'after_medication');
+  }
+  function isEveningBp(r) {
+    return r.context === 'evening' || (r.time && r.time >= '17:00' &&
+      r.context !== 'morning' && r.context !== 'before_medication');
+  }
+  /*
+   * Week-by-week comparison (ISO weeks, Monday-Sunday). Only weeks with
+   * readings appear; deltas compare with the previous week with readings.
+   */
+  function weeklyBloodPressure(readings, target) {
+    var sorted = sortedReadings(readings).filter(function (r) {
+      return Number.isFinite(r.systolic) && Number.isFinite(r.diastolic)
+        && weekStartOf(r.date);
+    });
+    var tSys = target && Number.isFinite(target.systolic) ? target.systolic : null;
+    var tDia = target && Number.isFinite(target.diastolic) ? target.diastolic : null;
+    var byWeek = {};
+    sorted.forEach(function (r) {
+      var ws = weekStartOf(r.date);
+      (byWeek[ws] = byWeek[ws] || []).push(r);
+    });
+    var weeks = Object.keys(byWeek).sort().map(function (ws) {
+      var list = byWeek[ws];
+      var overall = groupStats(list);
+      var morning = groupStats(list.filter(isMorningBp));
+      var evening = groupStats(list.filter(isEveningBp));
+      var above = (tSys === null && tDia === null) ? null
+        : list.filter(function (r) {
+          return (tSys !== null && r.systolic > tSys)
+            || (tDia !== null && r.diastolic > tDia);
+        }).length;
+      return {
+        weekStart: ws, weekEnd: addDays(ws, 6), count: list.length,
+        averageSystolic: overall.averageSystolic,
+        averageDiastolic: overall.averageDiastolic,
+        averagePulse: overall.averagePulse,
+        morningCount: morning.count,
+        morningAverageSystolic: morning.averageSystolic,
+        morningAverageDiastolic: morning.averageDiastolic,
+        eveningCount: evening.count,
+        eveningAverageSystolic: evening.averageSystolic,
+        eveningAverageDiastolic: evening.averageDiastolic,
+        abovePercent: above === null ? null
+          : Math.round((above / list.length) * 100),
+        sparse: list.length < 3,
+        deltaSystolic: null, deltaDiastolic: null, previousWeekStart: null,
+      };
+    });
+    weeks.forEach(function (w, i) {
+      if (i > 0) {
+        w.deltaSystolic = w.averageSystolic - weeks[i - 1].averageSystolic;
+        w.deltaDiastolic = w.averageDiastolic - weeks[i - 1].averageDiastolic;
+        w.previousWeekStart = weeks[i - 1].weekStart;
+      }
+    });
+    return weeks;
+  }
   function groupStats(list) {
     return {
       count: list.length,
@@ -223,14 +294,8 @@
     var sorted = sortedReadings(readings).filter(function (r) {
       return Number.isFinite(r.systolic) && Number.isFinite(r.diastolic);
     });
-    var morning = sorted.filter(function (r) {
-      return r.context === 'morning' || (r.time && r.time < '12:00' &&
-        r.context !== 'evening' && r.context !== 'after_medication');
-    });
-    var evening = sorted.filter(function (r) {
-      return r.context === 'evening' || (r.time && r.time >= '17:00' &&
-        r.context !== 'morning' && r.context !== 'before_medication');
-    });
+    var morning = sorted.filter(isMorningBp);
+    var evening = sorted.filter(isEveningBp);
     var tSys = target && Number.isFinite(target.systolic) ? target.systolic : null;
     var tDia = target && Number.isFinite(target.diastolic) ? target.diastolic : null;
     function aboveStats(list) {
@@ -268,6 +333,7 @@
       morningAbove: aboveStats(morning),
       eveningAbove: aboveStats(evening),
       patterns: detectPatterns(sorted, morning, evening, tSys, tDia),
+      weekly: weeklyBloodPressure(sorted, { systolic: tSys, diastolic: tDia }),
       targetSystolic: tSys,
       targetDiastolic: tDia,
     };
@@ -279,6 +345,8 @@
     isPlausible: isPlausible,
     sortedReadings: sortedReadings,
     summariseBloodPressure: summariseBloodPressure,
+    weeklyBloodPressure: weeklyBloodPressure,
+    weekStartOf: weekStartOf,
     detectPatterns: detectPatterns,
   };
   global.RSRBloodPressure = api;
