@@ -185,6 +185,7 @@
     <div class="notices">
       <p id="subtitle-2"></p>
       <p id="privacy-notice-2"></p>
+      <button type="button" class="report-link" id="open-report-result">Report a problem with this result</button>
     </div>
   </section>
   <section id="report" hidden>
@@ -464,7 +465,8 @@ var STRINGS = {
     closestClass:'Closest Kaggle dataset class (visual similarity only)', uncertainty:'Uncertainty and limits',
     confidence:'confidence',
     scanLabels:{chest_xray:'Chest X-ray',brain_mri:'Brain MRI',kidney_ct:'Kidney CT',breast_mammography:'Breast mammogram',ultrasound:'Ultrasound',liver_ct:'Liver CT',liver_ultrasound:'Liver ultrasound',pancreas_ct:'Pancreas CT',other_medical:'Other medical image'},
-    reportTitle:'Report a problem', reportIntro:'Tell us what went wrong or does not match. Your report is emailed to rsr.app.support@gmail.com.',
+    reportTitle:'Report a problem', reportResult:'Report a problem with this result',
+    reportContext:function(heading,scanType,verdict,count){return 'Problem with this result\nResult: '+heading+'\nScan type: '+scanType+'\nLanguage: en\nVerdict: '+verdict+'\nMarked places: '+count+'\n\nWhat does not match: ';}, reportIntro:'Tell us what went wrong or does not match. Your report is emailed to rsr.app.support@gmail.com.',
     reportDescription:'What happened? (required)', reportDevice:'Device / browser (optional)', reportContact:'Contact email (optional)',
     reportPhoto:'Attach a photo, e.g. a screenshot (optional, max 5 MB)',
     reportWarning:'Do not attach medical images with your name or other personal data.',
@@ -496,7 +498,8 @@ var STRINGS = {
     closestClass:'Najbliższa klasa z zestawu Kaggle (tylko podobieństwo wizualne)', uncertainty:'Niepewność i ograniczenia',
     confidence:'pewność',
     scanLabels:{chest_xray:'RTG klatki piersiowej',brain_mri:'MRI mózgu',kidney_ct:'TK nerek',breast_mammography:'Mammografia piersi',ultrasound:'USG',liver_ct:'TK wątroby',liver_ultrasound:'USG wątroby',pancreas_ct:'TK trzustki',other_medical:'Inne zdjęcie medyczne'},
-    reportTitle:'Zgłoś usterkę', reportIntro:'Napisz, co nie działa albo się nie zgadza. Zgłoszenie trafi e-mailem na rsr.app.support@gmail.com.',
+    reportTitle:'Zgłoś usterkę', reportResult:'Zgłoś niezgodność w tym wyniku',
+    reportContext:function(heading,scanType,verdict,count){return 'Niezgodność w tym wyniku\nWynik: '+heading+'\nRodzaj badania: '+scanType+'\nJęzyk: pl\nWerdykt: '+verdict+'\nZaznaczone miejsca: '+count+'\n\nCo się nie zgadza: ';}, reportIntro:'Napisz, co nie działa albo się nie zgadza. Zgłoszenie trafi e-mailem na rsr.app.support@gmail.com.',
     reportDescription:'Co się stało? (wymagane)', reportDevice:'Urządzenie / przeglądarka (opcjonalnie)', reportContact:'E-mail kontaktowy (opcjonalnie)',
     reportPhoto:'Dołącz zdjęcie, np. zrzut ekranu (opcjonalnie, maks. 5 MB)',
     reportWarning:'Nie dołączaj zdjęć medycznych z imieniem, nazwiskiem ani innymi danymi osobowymi.',
@@ -528,7 +531,8 @@ var STRINGS = {
     closestClass:'An rang tacar sonraí Kaggle is gaire (cosúlacht amhairc amháin)', uncertainty:'Éiginnteacht agus teorainneacha',
     confidence:'muinín',
     scanLabels:{chest_xray:'X-gha cliabhraigh',brain_mri:'MRI inchinne',kidney_ct:'CT duáin',breast_mammography:'Mamagram cíche',ultrasound:'Ultrafhuaim',liver_ct:'CT ae',liver_ultrasound:'Ultrafhuaim ae',pancreas_ct:'CT briseáin',other_medical:'Íomhá leighis eile'},
-    reportTitle:'Tuairiscigh fadhb', reportIntro:'Inis dúinn cad a chuaigh mícheart nó nach bhfuil ag teacht. Seolfar do thuairisc chuig rsr.app.support@gmail.com.',
+    reportTitle:'Tuairiscigh fadhb', reportResult:'Tuairiscigh fadhb leis an toradh seo',
+    reportContext:function(heading,scanType,verdict,count){return 'Fadhb leis an toradh seo\nToradh: '+heading+'\nCineál scanta: '+scanType+'\nTeanga: ga\nBreithiúnas: '+verdict+'\nÁiteanna marcáilte: '+count+'\n\nCad nach bhfuil ag teacht: ';}, reportIntro:'Inis dúinn cad a chuaigh mícheart nó nach bhfuil ag teacht. Seolfar do thuairisc chuig rsr.app.support@gmail.com.',
     reportDescription:'Cad a tharla? (riachtanach)', reportDevice:'Gléas / brabhsálaí (roghnach)', reportContact:'Ríomhphost teagmhála (roghnach)',
     reportPhoto:'Ceangail grianghraf, m.sh. gabháil scáileáin (roghnach, 5 MB ar a mhéad)',
     reportWarning:'Ná ceangail íomhánna leighis le d’ainm nó sonraí pearsanta eile.',
@@ -575,6 +579,7 @@ function applyLanguage() {
   $('open-glucose').textContent = s.testResultsHome;
   $('test-results-subtitle').textContent = s.testResultsSubtitle;
   $('open-report').textContent = s.reportTitle;
+  $('open-report-result').textContent = s.reportResult;
   $('report-back').textContent = s.reportBack;
   $('report-title').textContent = s.reportTitle;
   $('report-intro').textContent = s.reportIntro;
@@ -2380,12 +2385,40 @@ renderBackup();
 applyLanguage();
 setConsentEnabled();
 
-$('open-report').addEventListener('click', function() {
+var reportReturnTo = 'home';
+var lastReportPrefill = '';
+function openReport(from) {
+  reportReturnTo = from;
   if (!$('report-device').value) $('report-device').value = navigator.userAgent.slice(0, 200);
   $('report-status').textContent = '';
   show('report');
+}
+function resultReportContext() {
+  var heading = $('result-type').textContent || '';
+  var scanType = lastResult && lastResult.scanType ? lastResult.scanType : '';
+  var d = lastResult && lastResult.description ? lastResult.description : null;
+  var verdict = d ? d.verdict : '';
+  var count = d && d.findings ? d.findings.length : 0;
+  return t().reportContext(heading, scanType, verdict, count);
+}
+$('open-report').addEventListener('click', function() { openReport('home'); });
+$('open-report-result').addEventListener('click', function() {
+  var context = resultReportContext();
+  var current = $('report-description').value;
+  if (!current.trim() || current === lastReportPrefill) {
+    $('report-description').value = context;
+    lastReportPrefill = context;
+  }
+  // The scan photo is never attached automatically; the user may attach
+  // a photo manually in the form, with the separate consent checkbox.
+  $('report-photo').value = '';
+  $('report-consent').checked = false;
+  $('report-consent-row').hidden = true;
+  openReport('result');
 });
-$('report-back').addEventListener('click', function() { show('home'); });
+$('report-back').addEventListener('click', function() {
+  show(reportReturnTo === 'result' && lastResult ? 'result' : 'home');
+});
 $('report-photo').addEventListener('change', function() {
   var has = !!($('report-photo').files && $('report-photo').files[0]);
   $('report-consent-row').hidden = !has;

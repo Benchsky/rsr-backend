@@ -33,7 +33,9 @@ export function reportConfigFromEnv(env = process.env) {
     smtpHost: env.REPORT_SMTP_HOST?.trim() || 'smtp.gmail.com',
     smtpPort: Number.isFinite(port) && port > 0 ? port : 465,
     smtpUser: env.REPORT_SMTP_USER?.trim() || '',
-    smtpPass: env.REPORT_SMTP_PASS || '',
+    // Google shows App Passwords in space-separated groups; the spaces
+    // are not part of the password, so strip all whitespace.
+    smtpPass: (env.REPORT_SMTP_PASS || '').replace(/\s+/g, ''),
   };
 }
 
@@ -149,26 +151,41 @@ export function buildReportEmail(config, report, photoBuffer) {
  * Resolves on the server's 250 after DATA; rejects with a generic error
  * (no credentials, report text or photo data in the message).
  */
-export function sendReportEmail(config, report, photoBuffer, { timeoutMs = 20000 } = {}) {
+export function sendReportEmail(config, report, photoBuffer, { timeoutMs = 20000, connect = tlsConnect } = {}) {
   const message = buildReportEmail(config, report, photoBuffer);
-  // [command to send, reply codes that mean success for the previous step]
+  // [command to send, reply code the server must answer with].
+  // Gmail AUTH LOGIN transcript: AUTH LOGIN -> 334 (Username:),
+  // base64 username -> 334 (Password:), base64 password -> 235.
   const steps = [
-    ['EHLO rsr-backend', [220]],
-    ['AUTH LOGIN', [250]],
-    [Buffer.from(config.smtpUser).toString('base64'), [334]],
-    [Buffer.from(config.smtpPass).toString('base64'), [334]],
-    [`MAIL FROM:<${config.smtpUser}>`, [235, 250]],
-    [`RCPT TO:<${config.email}>`, [250]],
-    ['DATA', [250]],
+    ['EHLO rsr-backend', 250],
+    ['AUTH LOGIN', 334],
+    [Buffer.from(config.smtpUser).toString('base64'), 334],
+    [Buffer.from(config.smtpPass).toString('base64'), 235],
+    [`MAIL FROM:<${config.smtpUser}>`, 250],
+    [`RCPT TO:<${config.email}>`, 250],
+    ['DATA', 354],
     // Dot-stuff lines starting with '.' and terminate with <CRLF>.<CRLF>.
-    [`${message.replace(/\r\n\./g, '\r\n..')}\r\n.`, [354]],
-    ['QUIT', [250]],
+    [`${message.replace(/\r\n\./g, '\r\n..')}\r\n.`, 250],
+    ['QUIT', 221],
   ];
   return new Promise((resolve, reject) => {
-    const socket = tlsConnect({ host: config.smtpHost, port: config.smtpPort, servername: config.smtpHost });
+    const socket = connect({ host: config.smtpHost, port: config.smtpPort, servername: config.smtpHost });
     let buffer = '';
-    let step = 0;
-    const fail = () => { socket.destroy(); reject(new Error('Report email could not be sent.')); };
+    // step -1 waits for the 220 greeting before sending the first command.
+    let step = -1;
+    let settled = false;
+    const fail = () => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      reject(new Error('Report email could not be sent.'));
+    };
+    const succeed = () => {
+      if (settled) return;
+      settled = true;
+      socket.end();
+      resolve();
+    };
     socket.setTimeout(timeoutMs, fail);
     socket.on('error', fail);
     socket.on('data', (chunk) => {
@@ -178,11 +195,14 @@ export function sendReportEmail(config, report, photoBuffer, { timeoutMs = 20000
       if (!match) return;
       const code = Number(match[1]);
       buffer = '';
-      if (step >= steps.length) { socket.end(); resolve(); return; }
-      if (!steps[step][1].includes(code)) { fail(); return; }
-      socket.write(`${steps[step][0]}\r\n`);
+      const expected = step < 0 ? 220 : steps[step][1];
+      if (code !== expected) { fail(); return; }
       step += 1;
+      if (step >= steps.length) { succeed(); return; }
+      socket.write(`${steps[step][0]}\r\n`);
     });
-    socket.on('close', () => { if (step >= steps.length) resolve(); });
+    // Some servers close right after the final 250/221; if the message
+    // was accepted (DATA step done) that still counts as sent.
+    socket.on('close', () => { if (step >= steps.length - 1) succeed(); else fail(); });
   });
 }

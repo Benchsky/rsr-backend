@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import { decodeAndStripImage } from '../src/image.mjs';
 import {
@@ -6,7 +7,9 @@ import {
   createVisionProvider,
 } from '../src/provider.mjs';
 import { configFromEnv, createServer } from '../src/server.mjs';
-import { buildReportEmail, validateReportRequest } from '../src/report.mjs';
+import {
+  buildReportEmail, reportConfigFromEnv, sendReportEmail, validateReportRequest,
+} from '../src/report.mjs';
 import {
   HttpError, truncateText, validateClientRequest, validateDescription,
   validateBloodPressureExtract, validateDetectResult, validateGlucoseExtract,
@@ -1743,6 +1746,53 @@ test('report email carries description and attachment, no user file name', () =>
   assert.match(decoded, /Ellipse is off/);
 });
 
+test('report SMTP: Gmail AUTH LOGIN transcript 334/334/235 succeeds', async () => {
+  // Fake Gmail: greeting 220, EHLO 250 (multiline), AUTH LOGIN 334,
+  // username 334, password 235, MAIL/RCPT 250, DATA 354, message 250,
+  // QUIT 221. Regression: AUTH LOGIN must expect the 334 challenge.
+  const replies = [
+    '250-smtp.gmail.com at your service\r\n250 AUTH LOGIN\r\n',
+    '334 VXNlcm5hbWU6\r\n',
+    '334 UGFzc3dvcmQ6\r\n',
+    '235 2.7.0 Accepted\r\n',
+    '250 2.1.0 OK\r\n',
+    '250 2.1.5 OK\r\n',
+    '354 Go ahead\r\n',
+    '250 2.0.0 OK queued\r\n',
+    '221 2.0.0 closing connection\r\n',
+  ];
+  const sent = [];
+  const connect = () => {
+    const socket = new EventEmitter();
+    socket.setTimeout = () => {};
+    socket.destroy = () => {};
+    socket.end = () => {};
+    socket.write = (data) => {
+      sent.push(data);
+      const reply = replies.shift();
+      queueMicrotask(() => socket.emit('data', Buffer.from(reply)));
+    };
+    queueMicrotask(() => socket.emit('data', Buffer.from('220 smtp.gmail.com ESMTP ready\r\n')));
+    return socket;
+  };
+  const config = reportConfigFromEnv({
+    REPORT_SMTP_USER: 'rsr.app.support@gmail.com',
+    REPORT_SMTP_PASS: 'abcd efgh ijkl mnop',
+  });
+  assert.equal(config.smtpPass, 'abcdefghijklmnop');
+  const report = validateReportRequest({ description: 'Test report', language: 'pl' });
+  await sendReportEmail(config, report, null, { connect });
+  assert.equal(sent[0], 'EHLO rsr-backend\r\n');
+  assert.equal(sent[1], 'AUTH LOGIN\r\n');
+  assert.equal(Buffer.from(sent[2].trim(), 'base64').toString(), 'rsr.app.support@gmail.com');
+  assert.equal(Buffer.from(sent[3].trim(), 'base64').toString(), 'abcdefghijklmnop');
+  assert.match(sent[4], /^MAIL FROM:<rsr\.app\.support@gmail\.com>/);
+  assert.match(sent[5], /^RCPT TO:<rsr\.app\.support@gmail\.com>/);
+  assert.equal(sent[6], 'DATA\r\n');
+  assert.match(sent[7], /Subject: \[RSR\] Problem report/);
+  assert.equal(sent[8], 'QUIT\r\n');
+});
+
 test('report endpoint: no-photo ok, consent enforced, metadata stripped', async () => {
   const sent = [];
   const reportSender = async (report, photoBuffer) => { sent.push({ report, photoBuffer }); };
@@ -1793,5 +1843,35 @@ test('report wording EN/PL/GA and privacy section present', async () => {
     assert.match(privacy, /Problem reports/);
     assert.match(privacy, /rsr\.app\.support@gmail\.com/);
     assert.match(privacy, /deleted after the report is resolved/);
+  });
+});
+
+test('report entry on result screen: wording, prefill context, no auto photo', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'id="open-report-result"',
+      'Report a problem with this result',
+      'Zgłoś niezgodność w tym wyniku',
+      'Tuairiscigh fadhb leis an toradh seo',
+      'Problem with this result', 'Scan type: ', 'Language: en', 'Verdict: ', 'Marked places: ',
+      'Niezgodność w tym wyniku', 'Rodzaj badania: ', 'Język: pl', 'Werdykt: ', 'Zaznaczone miejsca: ',
+      'Fadhb leis an toradh seo', 'Cineál scanta: ', 'Teanga: ga', 'Breithiúnas: ', 'Áiteanna marcáilte: ',
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    // Prefill context carries heading/scan type/verdict/findings count only:
+    // no summary text and no image data.
+    const start = html.indexOf('function resultReportContext()');
+    assert.ok(start >= 0, 'resultReportContext missing');
+    const builder = html.slice(start, html.indexOf('}', html.indexOf('return t().reportContext', start)));
+    assert.ok(!builder.includes('summary'), 'prefill must not include summary text');
+    assert.ok(!builder.includes('dataUrl'), 'prefill must not include image data');
+    // Opening from the result clears any photo/consent: never auto-attached.
+    const openStart = html.indexOf("$('open-report-result').addEventListener");
+    const openBlock = html.slice(openStart, html.indexOf("$('report-back')", openStart));
+    assert.ok(openBlock.includes("$('report-photo').value = '';"), 'photo must be cleared on open');
+    assert.ok(openBlock.includes("$('report-consent').checked = false;"), 'consent must be cleared on open');
+    assert.ok(openBlock.includes("openReport('result')"), 'report must remember result origin');
+    // Back returns to the result without losing it.
+    assert.ok(html.includes("show(reportReturnTo === 'result' && lastResult ? 'result' : 'home')"));
   });
 });
