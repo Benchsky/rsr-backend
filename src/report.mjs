@@ -10,16 +10,19 @@ import { HttpError } from './validation.mjs';
  * memory for one request. Photo metadata is stripped by image.mjs before
  * this module sees the bytes, the user's file name is never used, and
  * nothing is stored or logged here. The email goes to REPORT_EMAIL
- * (default rsr.app.support@gmail.com) via Gmail SMTP; the attached photo
- * is to be deleted from that inbox once the report is resolved (stated
- * in the consent wording and the privacy policy).
+ * (default rsr.app.support@gmail.com); the attached photo is to be
+ * deleted from that inbox once the report is resolved (stated in the
+ * consent wording and the privacy policy).
  *
- * Sending uses only Node built-ins: a minimal SMTP client over implicit
- * TLS (smtp.gmail.com:465) with AUTH LOGIN. Gmail requires an App
- * Password for SMTP when 2-Step Verification is on — set
- * REPORT_SMTP_USER (the Gmail address) and REPORT_SMTP_PASS (the App
- * Password) in the host environment (Render), never in the app/repo.
- * Without them the endpoint returns 503 report_not_configured.
+ * Delivery: if RESEND_API_KEY is set, the report is sent through the
+ * Resend HTTPS API (https://api.resend.com/emails) — this is the route
+ * that works on hosts that block outbound SMTP ports (Render Free
+ * blocks 465/587). Otherwise it falls back to a minimal SMTP client
+ * over implicit TLS (smtp.gmail.com:465) with AUTH LOGIN, using
+ * REPORT_SMTP_USER / REPORT_SMTP_PASS (a Gmail App Password). Set the
+ * key/password only in the host environment (Render), never in the
+ * app/repo. With neither configured the endpoint returns
+ * 503 report_not_configured.
  */
 
 export const REPORT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
@@ -36,11 +39,17 @@ export function reportConfigFromEnv(env = process.env) {
     // Google shows App Passwords in space-separated groups; the spaces
     // are not part of the password, so strip all whitespace.
     smtpPass: (env.REPORT_SMTP_PASS || '').replace(/\s+/g, ''),
+    resendApiKey: env.RESEND_API_KEY?.trim() || '',
+    // Until a sending domain is verified in Resend, the shared
+    // onboarding@resend.dev sender can only deliver to the Resend
+    // account owner's own inbox — which is the support inbox here.
+    from: env.REPORT_FROM?.trim() || 'RSR Radiology Screen Reader <onboarding@resend.dev>',
   };
 }
 
 export function reportConfigured(config) {
-  return Boolean(config?.smtpUser && config?.smtpPass && config?.email);
+  return Boolean(config?.email
+    && (config.resendApiKey || (config.smtpUser && config.smtpPass)));
 }
 
 const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -102,6 +111,21 @@ function base64Lines(buffer) {
 
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
+function reportText(report, photoBuffer) {
+  return [
+    'Problem report from RSR Radiology Screen Reader',
+    '',
+    `Language: ${report.language}`,
+    `Device/browser: ${report.device || '(not given)'}`,
+    `Contact email: ${report.contactEmail || '(not given)'}`,
+    `Photo attached: ${photoBuffer ? 'yes (consent given; delete after resolving)' : 'no'}`,
+    '',
+    'Description:',
+    report.description,
+    '',
+  ].join('\n');
+}
+
 /** Build the RFC 5322 message. Photo bytes must already be metadata-stripped. */
 export function buildReportEmail(config, report, photoBuffer) {
   const boundary = `rsr-${randomBytes(12).toString('hex')}`;
@@ -119,18 +143,7 @@ export function buildReportEmail(config, report, photoBuffer) {
     'Content-Type: text/plain; charset=utf-8',
     'Content-Transfer-Encoding: base64',
     '',
-    base64Lines(Buffer.from([
-      'Problem report from RSR Radiology Screen Reader',
-      '',
-      `Language: ${report.language}`,
-      `Device/browser: ${report.device || '(not given)'}`,
-      `Contact email: ${report.contactEmail || '(not given)'}`,
-      `Photo attached: ${photoBuffer ? 'yes (consent given; delete after resolving)' : 'no'}`,
-      '',
-      'Description:',
-      report.description,
-      '',
-    ].join('\n'), 'utf8')),
+    base64Lines(Buffer.from(reportText(report, photoBuffer), 'utf8')),
   );
   if (photoBuffer) {
     lines.push(
@@ -146,12 +159,60 @@ export function buildReportEmail(config, report, photoBuffer) {
   return lines.join('\r\n');
 }
 
+/** Resend API payload. Photo bytes must already be metadata-stripped. */
+export function buildResendPayload(config, report, photoBuffer) {
+  const payload = {
+    from: config.from,
+    to: [config.email],
+    subject: '[RSR] Problem report',
+    text: reportText(report, photoBuffer),
+  };
+  if (report.contactEmail) payload.reply_to = report.contactEmail;
+  if (photoBuffer) {
+    payload.attachments = [{
+      filename: `report-photo.${EXTENSIONS[report.photo.mimeType]}`,
+      content: photoBuffer.toString('base64'),
+    }];
+  }
+  return payload;
+}
+
+/**
+ * Send via the Resend HTTPS API. Rejects with a generic error on any
+ * failure — the API key, report text and photo data are never logged
+ * or included in the error.
+ */
+async function sendViaResend(config, report, photoBuffer, { timeoutMs, fetchImpl }) {
+  let response;
+  try {
+    response = await fetchImpl('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(buildResendPayload(config, report, photoBuffer)),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch {
+    throw new Error('Report email could not be sent.');
+  }
+  if (!response.ok) {
+    // Drain/cancel without reading details into logs or errors.
+    try { await response.body?.cancel(); } catch { /* ignore */ }
+    throw new Error('Report email could not be sent.');
+  }
+}
+
 /**
  * Minimal SMTP submission over implicit TLS (port 465) with AUTH LOGIN.
  * Resolves on the server's 250 after DATA; rejects with a generic error
  * (no credentials, report text or photo data in the message).
  */
-export function sendReportEmail(config, report, photoBuffer, { timeoutMs = 20000, connect = tlsConnect } = {}) {
+export function sendReportEmail(config, report, photoBuffer, { timeoutMs = 20000, connect = tlsConnect, fetchImpl = fetch } = {}) {
+  if (config.resendApiKey) {
+    return sendViaResend(config, report, photoBuffer, { timeoutMs, fetchImpl });
+  }
   const message = buildReportEmail(config, report, photoBuffer);
   // [command to send, reply code the server must answer with].
   // Gmail AUTH LOGIN transcript: AUTH LOGIN -> 334 (Username:),

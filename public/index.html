@@ -108,6 +108,15 @@
   .report-form label.field { display:flex; flex-direction:column; gap:6px; font-size:14.5px; color:var(--muted); margin-bottom:14px; }
   .report-form textarea, .report-form input[type=text], .report-form input[type=email] {
     font-size:16px; padding:11px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:#fff; font-family:inherit; }
+  .history-row { display:flex; gap:14px; align-items:center; border:1px solid var(--line); border-radius:16px;
+    padding:12px; margin-bottom:12px; cursor:pointer; background:#fff; text-align:left; width:100%; font:inherit; }
+  .history-row img { width:72px; height:72px; object-fit:cover; border-radius:12px; background:#000; flex:none; }
+  .history-meta { flex:1; min-width:0; }
+  .history-heading { font-weight:700; font-size:16.5px; margin-bottom:3px; }
+  .history-date { color:var(--muted); font-size:13.5px; margin-bottom:4px; }
+  .history-summary { color:var(--muted); font-size:14px; line-height:1.45; overflow:hidden;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .history-delete { border:0; background:none; color:#b3261e; font-size:15px; font-weight:600; cursor:pointer; padding:10px; flex:none; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -150,6 +159,7 @@
     <input type="file" id="file-choose" accept="image/jpeg,image/png,image/webp" hidden>
     <input type="file" id="file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
 
+    <button type="button" class="report-link" id="open-history">Previous results</button>
     <p class="hint" id="hint"></p>
     <div class="notices">
       <p id="subtitle"></p>
@@ -188,6 +198,16 @@
       <p id="subtitle-2"></p>
       <p id="privacy-notice-2"></p>
       <button type="button" class="report-link" id="open-report-result">Report a problem with this result</button>
+    </div>
+  </section>
+  <section id="history" hidden>
+    <button type="button" class="big secondary" id="history-back"></button>
+    <h2 class="scan-type" id="history-title"></h2>
+    <p class="hint" id="history-intro"></p>
+    <div id="history-list" style="margin-top:18px"></div>
+    <p class="hint" id="history-empty" hidden></p>
+    <div class="actions" id="history-clear-wrap" hidden>
+      <button type="button" class="big secondary" id="history-clear"></button>
     </div>
   </section>
   <section id="report" hidden>
@@ -453,7 +473,8 @@ var STRINGS = {
     privacyPolicyLink:'Privacy Policy',
     hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound, liver CT, liver ultrasound, pancreas CT or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
     subtitle:'Educational / research prototype only — not for clinical diagnosis. A risk should always be assessed by a doctor.',
-    privacyNotice:'Your photos are not stored or collected by the app, and no personal data is taken. Please do not upload photos containing personal data, such as your name.',
+    privacyNotice:'Previous results, including a smaller copy of the photo, are stored only in this browser so you can reopen them; they are not stored on our server, and you can delete them in Previous results. No personal data is taken. Please do not upload photos containing personal data, such as your name.',
+    history:'Previous results', historyIntro:'Saved only in this browser, including a smaller copy of each photo. They are not stored on our server. Tap a result to reopen it.', historyEmpty:'No previous results yet. Analyse a photo and it will appear here.', historyDelete:'Delete', historyClear:'Delete all previous results', historyClearConfirm:'Delete all previous results stored in this browser?',
     detecting:'Detecting scan type…', analysing:'Analysing — reading the scan now…',
     newScan:'New scan', readAloud:'Read aloud', stopReading:'Stop reading',
     markedPlaces:'Marked places', details:'Description details',
@@ -486,7 +507,8 @@ var STRINGS = {
     privacyPolicyLink:'Polityka prywatności',
     hint:'RTG klatki piersiowej, MRI mózgu, TK nerek, mammografia piersi, USG, TK wątroby, USG wątroby, TK trzustki lub inne zdjęcie medyczne (np. RTG kości lub zęba, badanie oka, endoskopia, zdjęcie skóry) — typ jest wykrywany automatycznie.',
     subtitle:'Wyłącznie prototyp edukacyjny / badawczy — nie do diagnozy klinicznej. Ryzyko powinien zawsze ocenić lekarz.',
-    privacyNotice:'Zdjęcia nie są przechowywane ani zbierane przez aplikację i nie pobieramy żadnych danych osobowych. Prosimy nie wgrywać zdjęć zawierających dane osobowe, np. imię i nazwisko.',
+    privacyNotice:'Poprzednie wyniki, wraz z mniejszą kopią zdjęcia, są przechowywane tylko w tej przeglądarce, aby można je było ponownie otworzyć; nie są przechowywane na naszym serwerze i można je usunąć w Poprzednich wynikach. Nie pobieramy danych osobowych. Prosimy nie wgrywać zdjęć zawierających dane osobowe, np. imię i nazwisko.',
+    history:'Poprzednie wyniki', historyIntro:'Zapisane tylko w tej przeglądarce, wraz z mniejszą kopią każdego zdjęcia. Nie są przechowywane na naszym serwerze. Dotknij wyniku, aby go ponownie otworzyć.', historyEmpty:'Brak poprzednich wyników. Przeanalizuj zdjęcie, a pojawi się tutaj.', historyDelete:'Usuń', historyClear:'Usuń wszystkie poprzednie wyniki', historyClearConfirm:'Usunąć wszystkie poprzednie wyniki zapisane w tej przeglądarce?',
     detecting:'Wykrywanie rodzaju badania…', analysing:'Analiza — odczytuję zdjęcie…',
     newScan:'Nowe zdjęcie', readAloud:'Przeczytaj na głos', stopReading:'Zatrzymaj czytanie',
     markedPlaces:'Zaznaczone miejsca', details:'Szczegóły opisu',
@@ -519,7 +541,8 @@ var STRINGS = {
     privacyPolicyLink:'Polasaí Príobháideachais',
     hint:'X-gha cliabhraigh, MRI inchinne, CT duáin, mamagram cíche, ultrafhuaim, CT ae, ultrafhuaim ae, CT briseáin nó íomhá leighis eile (m.sh. X-gha cnámh nó fiacla, scan súl, ionscópacht, grianghraf den chraiceann) — braitear an cineál go huathoibríoch.',
     subtitle:'Fréamhshamhail oideachais / taighde amháin — ní le haghaidh diagnóis chliniciúil. Ba chóir do dhochtúir measúnú a dhéanamh ar riosca i gcónaí.',
-    privacyNotice:'Ní stóráiltear ná ní bhailítear do ghrianghraif ag an aip agus ní thógtar aon sonraí pearsanta. Le do thoil ná huaslódáil grianghraif ina bhfuil sonraí pearsanta, amhail d’ainm.',
+    privacyNotice:'Stóráiltear torthaí roimhe seo, lena n-áirítear cóip níos lú den ghrianghraf, sa bhrabhsálaí seo amháin ionas gur féidir leat iad a oscailt arís; ní stóráiltear ar ár bhfreastalaí iad agus is féidir leat iad a scriosadh i dTorthaí roimhe seo. Ní thógtar aon sonraí pearsanta. Le do thoil ná huaslódáil grianghraif ina bhfuil sonraí pearsanta, amhail d’ainm.',
+    history:'Torthaí roimhe seo', historyIntro:'Sábháilte sa bhrabhsálaí seo amháin, lena n-áirítear cóip níos lú de gach grianghraf. Ní stóráiltear ar ár bhfreastalaí iad. Tapáil toradh chun é a oscailt arís.', historyEmpty:'Níl aon torthaí roimhe seo go fóill. Déan anailís ar ghrianghraf agus beidh sé le feiceáil anseo.', historyDelete:'Scrios', historyClear:'Scrios gach toradh roimhe seo', historyClearConfirm:'Scrios gach toradh roimhe seo atá stóráilte sa bhrabhsálaí seo?',
     detecting:'Cineál scanta á bhrath…', analysing:'Á anailísiú — an scan á léamh anois…',
     newScan:'Scan nua', readAloud:'Léigh os ard', stopReading:'Stop an léamh',
     markedPlaces:'Áiteanna marcáilte', details:'Sonraí na tuairisce',
@@ -580,6 +603,13 @@ function applyLanguage() {
   $('also-divider').textContent = s.also;
   $('open-glucose-label').textContent = s.testResultsHome;
   $('test-results-subtitle').textContent = s.testResultsSubtitle;
+  $('history-back').textContent = s.reportBack;
+  $('history-title').textContent = s.history;
+  $('history-intro').textContent = s.historyIntro;
+  $('history-empty').textContent = s.historyEmpty;
+  $('history-clear').textContent = s.historyClear;
+  updateHistoryLink();
+  if (!$('history').hidden) renderHistory();
   $('open-report').textContent = s.reportTitle;
   $('open-report-result').textContent = s.reportResult;
   $('report-back').textContent = s.reportBack;
@@ -601,7 +631,7 @@ function applyLanguage() {
 }
 
 function show(section) {
-  ['home','loading','result','glucose','blood-pressure','report'].forEach(function(id){ $(id).hidden = id !== section; });
+  ['home','loading','result','glucose','blood-pressure','report','history'].forEach(function(id){ $(id).hidden = id !== section; });
   window.scrollTo(0, 0);
 }
 
@@ -671,6 +701,7 @@ function analyse(file) {
       });
   }).then(function(result) {
     lastResult = result;
+    saveToHistory(result);
     renderResult(result);
     show('result');
   }).catch(function(err) {
@@ -797,6 +828,167 @@ $('read-aloud').addEventListener('click', function() {
   speaking = true;
   $('read-aloud').textContent = t().stopReading;
   window.speechSynthesis.speak(utterance);
+});
+
+
+/* ---- Previous results history (this browser only) ---- */
+var HISTORY_KEY = 'rsr-history-v1';
+var HISTORY_MAX = 20;
+function loadHistory() {
+  try {
+    var entries = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]');
+    return Array.isArray(entries) ? entries.filter(function(e){ return e && e.id && e.description; }) : [];
+  } catch (e) { return []; }
+}
+function storeHistory(entries) {
+  var list = entries.slice(0, HISTORY_MAX);
+  while (list.length > 0) {
+    try {
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      return true;
+    } catch (e) {
+      // Quota exceeded: drop the oldest entry and try again.
+      list = list.slice(0, list.length - 1);
+    }
+  }
+  try { window.localStorage.removeItem(HISTORY_KEY); } catch (e) { /* ignore */ }
+  return false;
+}
+function updateHistoryLink() {
+  var count = loadHistory().length;
+  $('open-history').textContent = t().history + (count ? ' (' + count + ')' : '');
+}
+function downscaleImage(dataUrl) {
+  return new Promise(function(resolve) {
+    var img = new Image();
+    img.onload = function() {
+      try {
+        var scale = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      } catch (e) { resolve(dataUrl); }
+    };
+    img.onerror = function() { resolve(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+function saveToHistory(result) {
+  if (!result || result.error || !result.description) return;
+  var d = result.description;
+  downscaleImage(result.dataUrl).then(function(image) {
+    var entry = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      date: new Date().toISOString(),
+      language: language,
+      scanType: result.scanType,
+      imageKind: result.imageKind || null,
+      verdict: d.verdict,
+      summary: d.summary,
+      findings: d.findings || [],
+      details: {
+        modalityView: d.modalityView, visibleStructures: d.visibleStructures,
+        notableFeatures: d.notableFeatures, closestClass: d.closestClass,
+        uncertainty: d.uncertainty
+      },
+      description: d,
+      image: image
+    };
+    var entries = loadHistory();
+    entries.unshift(entry);
+    storeHistory(entries.slice(0, HISTORY_MAX));
+    updateHistoryLink();
+  }).catch(function() { /* history is best-effort */ });
+}
+function historyHeading(entry) {
+  if (entry.scanType === 'other_medical' && entry.imageKind) return entry.imageKind;
+  return t().scanLabels[entry.scanType] || entry.imageKind || t().history;
+}
+function renderHistory() {
+  var entries = loadHistory();
+  var list = $('history-list');
+  list.textContent = '';
+  $('history-empty').hidden = entries.length > 0;
+  $('history-clear-wrap').hidden = entries.length === 0;
+  entries.forEach(function(entry) {
+    var row = document.createElement('div');
+    row.className = 'history-row';
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+    var img = document.createElement('img');
+    img.src = entry.image || '';
+    img.alt = '';
+    var meta = document.createElement('div');
+    meta.className = 'history-meta';
+    var heading = document.createElement('div');
+    heading.className = 'history-heading';
+    heading.textContent = historyHeading(entry);
+    var date = document.createElement('div');
+    date.className = 'history-date';
+    var when = new Date(entry.date);
+    date.textContent = isNaN(when.getTime()) ? '' : when.toLocaleString(t().locale);
+    var summary = document.createElement('div');
+    summary.className = 'history-summary';
+    summary.textContent = entry.summary || '';
+    meta.appendChild(heading); meta.appendChild(date); meta.appendChild(summary);
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'history-delete';
+    del.textContent = t().historyDelete;
+    del.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      storeHistory(loadHistory().filter(function(e){ return e.id !== entry.id; }));
+      updateHistoryLink();
+      renderHistory();
+    });
+    row.appendChild(img); row.appendChild(meta); row.appendChild(del);
+    function open() { openHistoryEntry(entry); }
+    row.addEventListener('click', open);
+    row.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+    });
+    list.appendChild(row);
+  });
+}
+function openHistoryEntry(entry) {
+  stopSpeaking();
+  var d = entry.description || {};
+  lastResult = {
+    scanType: entry.scanType,
+    imageKind: entry.imageKind || null,
+    dataUrl: entry.image || '',
+    description: {
+      verdict: entry.verdict || d.verdict,
+      summary: entry.summary || d.summary || '',
+      findings: entry.findings || d.findings || [],
+      modalityView: (entry.details && entry.details.modalityView) || d.modalityView,
+      visibleStructures: (entry.details && entry.details.visibleStructures) || d.visibleStructures,
+      notableFeatures: (entry.details && entry.details.notableFeatures) || d.notableFeatures,
+      closestClass: (entry.details && entry.details.closestClass) || d.closestClass,
+      uncertainty: (entry.details && entry.details.uncertainty) || d.uncertainty
+    }
+  };
+  if (entry.language === 'en' || entry.language === 'pl' || entry.language === 'ga') {
+    language = entry.language;
+    try { window.localStorage.setItem('rsr-language', language); } catch (e) { /* ignore */ }
+  }
+  applyLanguage();
+  renderResult(lastResult);
+  show('result');
+}
+$('open-history').addEventListener('click', function() {
+  stopSpeaking();
+  renderHistory();
+  show('history');
+});
+$('history-back').addEventListener('click', function() { show('home'); });
+$('history-clear').addEventListener('click', function() {
+  if (!window.confirm(t().historyClearConfirm)) return;
+  storeHistory([]);
+  updateHistoryLink();
+  renderHistory();
 });
 
 /* ---- Test results: blood glucose diary (separate module) ---- */

@@ -112,9 +112,14 @@ provider is an env change, not a code change.
 Problem reports: `POST /v1/report-issue` emails the description (plus
 optional device/contact and an optional photo the user explicitly
 consented to attach, max 5 MB, metadata stripped, never stored or logged)
-to `REPORT_EMAIL`. Set `REPORT_SMTP_USER`/`REPORT_SMTP_PASS` (Gmail App
-Password) in the host env to switch it on; delete attached photos from
-the inbox after resolving each report.
+to `REPORT_EMAIL`. Set `RESEND_API_KEY` in the host env to switch it on
+(delivery via the Resend HTTPS API — outbound SMTP ports 465/587 are
+blocked on Render Free, so Gmail SMTP cannot work there; it remains as a
+fallback for hosts that allow SMTP). Until a sending domain is verified
+in Resend, the default sender `onboarding@resend.dev` can only deliver
+to the Resend account owner's inbox, so register Resend with the support
+inbox address. Delete attached photos from the inbox after resolving
+each report.
 
 Daily cost/abuse cap: at most `DAILY_ANALYSIS_LIMIT` (default 50)
 `POST /v1/describe-scan`, `POST /v1/extract-glucose` or
@@ -150,7 +155,9 @@ host's dashboard. **Never** put the key in the mobile app or commit it.
 | `RATE_LIMIT_PER_MINUTE` | – | Default `30` per IP |
 | `DAILY_ANALYSIS_LIMIT` | – | Default `50` describe-scan analyses per UTC day (see below); `0` blocks all analyses |
 | `REPORT_EMAIL` | – | Problem-report inbox, default `rsr.app.support@gmail.com` |
-| `REPORT_SMTP_USER` / `REPORT_SMTP_PASS` | for reports | Gmail address + Google App Password for SMTP (`smtp.gmail.com:465`, implicit TLS); without them `POST /v1/report-issue` returns `503 report_not_configured` |
+| `RESEND_API_KEY` | for reports | Resend API key; reports are delivered via the Resend HTTPS API (works where SMTP ports are blocked, e.g. Render Free) |
+| `REPORT_FROM` | – | Report sender, default `RSR Radiology Screen Reader <onboarding@resend.dev>`; set a verified-domain sender once available in Resend |
+| `REPORT_SMTP_USER` / `REPORT_SMTP_PASS` | fallback | Gmail address + Google App Password for SMTP (`smtp.gmail.com:465`, implicit TLS), used only when `RESEND_API_KEY` is unset; with neither configured `POST /v1/report-issue` returns `503 report_not_configured` |
 | `DAILY_REPORT_LIMIT` | – | Default `20` problem reports per UTC day; `0` blocks all reports |
 | `ALLOWED_ORIGINS` | – | CORS origins, comma-separated, default `*` |
 

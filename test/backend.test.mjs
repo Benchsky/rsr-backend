@@ -8,7 +8,8 @@ import {
 } from '../src/provider.mjs';
 import { configFromEnv, createServer } from '../src/server.mjs';
 import {
-  buildReportEmail, reportConfigFromEnv, sendReportEmail, validateReportRequest,
+  buildReportEmail, buildResendPayload, reportConfigFromEnv, reportConfigured,
+  sendReportEmail, validateReportRequest,
 } from '../src/report.mjs';
 import {
   HttpError, truncateText, validateClientRequest, validateDescription,
@@ -1800,6 +1801,67 @@ test('report SMTP: Gmail AUTH LOGIN transcript 334/334/235 succeeds', async () =
   assert.equal(sent[8], 'QUIT\r\n');
 });
 
+test('report delivery via Resend HTTPS API when RESEND_API_KEY is set', async () => {
+  const config = reportConfigFromEnv({ RESEND_API_KEY: ' re_test_key ' });
+  assert.equal(config.resendApiKey, 're_test_key');
+  assert.equal(config.from, 'RSR Radiology Screen Reader <onboarding@resend.dev>');
+  assert.equal(config.email, 'rsr.app.support@gmail.com');
+  assert.equal(reportConfigured(config), true);
+  assert.equal(reportConfigured(reportConfigFromEnv({})), false);
+  assert.equal(reportConfigured(reportConfigFromEnv({
+    REPORT_SMTP_USER: 'rsr.app.support@gmail.com', REPORT_SMTP_PASS: 'abcdefghijklmnop',
+  })), true);
+
+  const report = validateReportRequest({
+    description: 'Ellipse on the wrong side', language: 'en',
+    contactEmail: 'user@example.com', consent: true,
+    photo: { imageBase64: PNG_1X1.toString('base64'), mimeType: 'image/png' },
+  });
+  const payload = buildResendPayload(config, report, PNG_1X1);
+  assert.equal(payload.from, 'RSR Radiology Screen Reader <onboarding@resend.dev>');
+  assert.deepEqual(payload.to, ['rsr.app.support@gmail.com']);
+  assert.equal(payload.subject, '[RSR] Problem report');
+  assert.equal(payload.reply_to, 'user@example.com');
+  assert.match(payload.text, /Ellipse on the wrong side/);
+  assert.match(payload.text, /Photo attached: yes/);
+  assert.deepEqual(payload.attachments, [{
+    filename: 'report-photo.png', content: PNG_1X1.toString('base64'),
+  }]);
+  // No contact email / no photo: fields omitted entirely.
+  const bare = buildResendPayload(config,
+    validateReportRequest({ description: 'Broken' }), null);
+  assert.ok(!('reply_to' in bare));
+  assert.ok(!('attachments' in bare));
+
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, body: null };
+  };
+  await sendReportEmail(config, report, PNG_1X1, { fetchImpl });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://api.resend.com/emails');
+  assert.equal(calls[0].options.method, 'POST');
+  assert.equal(calls[0].options.headers.Authorization, 'Bearer re_test_key');
+  assert.equal(calls[0].options.headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(calls[0].options.body), payload);
+
+  // API failure and network failure both reject generically, no key leaked.
+  await assert.rejects(
+    sendReportEmail(config, report, null, {
+      fetchImpl: async () => ({ ok: false, body: { cancel: async () => {} } }),
+    }),
+    (err) => err.message === 'Report email could not be sent.'
+      && !err.message.includes('re_test_key'),
+  );
+  await assert.rejects(
+    sendReportEmail(config, report, null, {
+      fetchImpl: async () => { throw new Error('network down'); },
+    }),
+    /Report email could not be sent\./,
+  );
+});
+
 test('report endpoint: no-photo ok, consent enforced, metadata stripped', async () => {
   const sent = [];
   const reportSender = async (report, photoBuffer) => { sent.push({ report, photoBuffer }); };
@@ -1850,6 +1912,7 @@ test('report wording EN/PL/GA and privacy section present', async () => {
     assert.match(privacy, /Problem reports/);
     assert.match(privacy, /rsr\.app\.support@gmail\.com/);
     assert.match(privacy, /deleted after the report is resolved/);
+    assert.match(privacy, /Resend/);
   });
 });
 
@@ -1880,5 +1943,50 @@ test('report entry on result screen: wording, prefill context, no auto photo', a
     assert.ok(openBlock.includes("openReport('result')"), 'report must remember result origin');
     // Back returns to the result without losing it.
     assert.ok(html.includes("show(reportReturnTo === 'result' && lastResult ? 'result' : 'home')"));
+  });
+});
+
+test('previous results history on web: localStorage, wording EN/PL/GA, privacy', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'id="open-history"', 'id="history"', 'id="history-list"', 'id="history-empty"',
+      'id="history-clear"', 'id="history-back"',
+      'Previous results', 'Poprzednie wyniki', 'Torthaí roimhe seo',
+      'No previous results yet.', 'Brak poprzednich wyników.',
+      'Delete all previous results', 'Usuń wszystkie poprzednie wyniki',
+      "var HISTORY_KEY = 'rsr-history-v1';",
+      'var HISTORY_MAX = 20;',
+      '1024 / Math.max(img.naturalWidth, img.naturalHeight)',
+      "canvas.toDataURL('image/jpeg', 0.82)",
+      'saveToHistory(result);',
+      'function openHistoryEntry(entry)',
+      'window.confirm(t().historyClearConfirm)',
+      // Privacy notice: history incl. photo only in this browser, deletable.
+      'Previous results, including a smaller copy of the photo, are stored only in this browser',
+      'they are not stored on our server, and you can delete them in Previous results',
+      'Poprzednie wyniki, wraz z mniejszą kopią zdjęcia, są przechowywane tylko w tej przeglądarce',
+      'nie są przechowywane na naszym serwerze i można je usunąć w Poprzednich wynikach',
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    // Saved entry carries the fields needed to restore the result screen.
+    const start = html.indexOf('function saveToHistory(result)');
+    const block = html.slice(start, html.indexOf('function historyHeading', start));
+    for (const field of ['id:', 'date:', 'language:', 'scanType:', 'imageKind:', 'verdict:',
+      'summary:', 'findings:', 'details:', 'image:']) {
+      assert.ok(block.includes(field), `history entry missing field ${field}`);
+    }
+    // Quota handling drops the oldest entry instead of failing.
+    assert.ok(html.includes('list = list.slice(0, list.length - 1);'));
+    // Opening a saved result restores lastResult (highlights/read aloud/report reuse it).
+    const openStart = html.indexOf('function openHistoryEntry(entry)');
+    const openBlock = html.slice(openStart, html.indexOf("$('open-history')", openStart));
+    assert.ok(openBlock.includes('lastResult = {'));
+    assert.ok(openBlock.includes('renderResult(lastResult);'));
+    const privacy = await (await fetch(`${base}/privacy`)).text();
+    assert.match(privacy, /Previous results/);
+    assert.match(privacy, /smaller copy of each\s+photo/);
+    assert.match(privacy, /only in your browser/);
+    assert.match(privacy, /not stored on our server/);
+    assert.match(privacy, /delete a single result or all/);
   });
 });

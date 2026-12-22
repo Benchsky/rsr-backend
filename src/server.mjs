@@ -143,7 +143,9 @@ not include your name or other personal data in the photo.</p>
 <p>If you use “Report a problem”, your description, the device/browser
 details you choose to add, and a contact email if you give one are emailed
 to our support inbox, <strong>rsr.app.support@gmail.com</strong>, so we can
-investigate. You may optionally attach a photo (for example a screenshot).
+investigate. Reports are delivered through our email provider,
+<strong>Resend</strong>, which processes the report (and any consented
+photo) only to deliver that email. You may optionally attach a photo (for example a screenshot).
 A photo is only sent if you tick the consent box for it; its metadata is
 stripped before sending, it is used only to investigate your report, and
 it is deleted after the report is resolved. Please do not attach medical
@@ -151,9 +153,15 @@ images containing your name or other personal data. Reports are not stored
 on our server.</p>
 
 <h2>What stays on your device</h2>
-<p>Descriptions you save are stored only on your device. You can delete them
-in the app at any time. Deleting the app removes them. Your language choice
-and your consent choice are also remembered only on your device.</p>
+<p>On the website, Previous results — including a smaller copy of each
+photo and its description — are stored only in your browser
+(localStorage, up to the 20 most recent results) so you can reopen them.
+They are not stored on our server. You can delete a single result or all
+of them at any time in Previous results; clearing your browser data also
+removes them. In the mobile app, descriptions you save are stored only on
+your device, you can delete them in the app at any time, and deleting the
+app removes them. Your language choice and your consent choice are also
+remembered only on your device or in your browser.</p>
 
 <h2>What we do not do</h2>
 <p>We do not ask for an account and we do not collect your name or
