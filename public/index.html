@@ -116,6 +116,18 @@
   .history-date { color:var(--muted); font-size:13.5px; margin-bottom:4px; }
   .history-summary { color:var(--muted); font-size:14px; line-height:1.45; overflow:hidden;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .history-select { width:24px; height:24px; accent-color:var(--teal-dark); flex:none; cursor:pointer; }
+  .compare-grid { display:grid; grid-template-columns:1fr; gap:16px; margin-top:18px; }
+  @media (min-width:560px) { .compare-grid { grid-template-columns:1fr 1fr; } }
+  .compare-card { border:1px solid var(--line); border-radius:16px; padding:14px; background:#fff; min-width:0; }
+  .compare-card h3 { margin:0 0 4px; }
+  .compare-card .image-box { border-radius:14px; margin:10px 0; }
+  .compare-card .verdict { margin:12px 0; padding:12px; font-size:15px; }
+  .compare-card .summary { font-size:15.5px; }
+  .compare-card ol.findings { font-size:15px; }
+  .compare-diff { background:#f8f9fa; border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:18px; line-height:1.55; }
+  .compare-diff h3 { margin-top:0; }
+  .compare-warning { background:#fef7e0; border:1px solid #f9d976; border-radius:14px; padding:12px 14px; line-height:1.5; margin-top:14px; }
   .history-delete { border:0; background:none; color:#b3261e; font-size:15px; font-weight:600; cursor:pointer; padding:10px; flex:none; }
   [hidden] { display:none !important; }
 </style>
@@ -197,6 +209,7 @@
     <div class="notices">
       <p id="subtitle-2"></p>
       <p id="privacy-notice-2"></p>
+      <button type="button" class="report-link" id="open-history-result">Previous results</button>
       <button type="button" class="report-link" id="open-report-result">Report a problem with this result</button>
     </div>
   </section>
@@ -204,10 +217,29 @@
     <button type="button" class="big secondary" id="history-back"></button>
     <h2 class="scan-type" id="history-title"></h2>
     <p class="hint" id="history-intro"></p>
+    <p class="hint" id="compare-hint"></p>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="big primary" id="compare-open" disabled></button>
+    </div>
+    <p class="compare-warning" id="compare-type-warning" hidden></p>
     <div id="history-list" style="margin-top:18px"></div>
     <p class="hint" id="history-empty" hidden></p>
     <div class="actions" id="history-clear-wrap" hidden>
       <button type="button" class="big secondary" id="history-clear"></button>
+    </div>
+  </section>
+  <section id="compare" hidden>
+    <button type="button" class="big secondary" id="compare-back"></button>
+    <h2 class="scan-type" id="compare-title"></h2>
+    <p class="compare-warning" id="compare-warning" hidden></p>
+    <div class="compare-diff">
+      <h3 id="compare-diff-title"></h3>
+      <ul id="compare-diff-list"></ul>
+      <p id="compare-disclaimer"></p>
+    </div>
+    <div class="compare-grid" id="compare-grid"></div>
+    <div class="result-actions">
+      <button type="button" class="big secondary" id="compare-read-aloud"></button>
     </div>
   </section>
   <section id="report" hidden>
@@ -475,6 +507,7 @@ var STRINGS = {
     subtitle:'Educational / research prototype only — not for clinical diagnosis. A risk should always be assessed by a doctor.',
     privacyNotice:'Previous results, including a smaller copy of the photo, are stored only in this browser so you can reopen them; they are not stored on our server, and you can delete them in Previous results. No personal data is taken. Please do not upload photos containing personal data, such as your name.',
     history:'Previous results', historyIntro:'Saved only in this browser, including a smaller copy of each photo. They are not stored on our server. Tap a result to reopen it.', historyEmpty:'No previous results yet. Analyse a photo and it will appear here.', historyDelete:'Delete', historyClear:'Delete all previous results', historyClearConfirm:'Delete all previous results stored in this browser?',
+    compareHint:'Tick two results to compare them side by side.', compareSelect:'Select for comparison', compareButton:'Compare selected results', compareTitle:'Compare results', compareEarlier:'Earlier result', compareLater:'Later result', compareDifferent:'Warning: these results are different scan types, so comparing them may not be meaningful.', compareDifferences:'What differs in the descriptions', compareDisclaimer:'Descriptions can differ because of image quality, angle, cropping or the model itself. This comparison does not show healing or worsening and is not a diagnosis. Discuss any change with your doctor.', compareVerdictSame:'The overall verdict wording is the same in both descriptions.', compareVerdictChanged:'The overall verdict wording differs between the two descriptions.', compareMarked:function(a,b){return 'Marked places: '+a+' in the earlier description, '+b+' in the later description.';}, compareOnlyEarlier:function(list){return 'Mentioned only in the earlier description: '+list+'.';}, compareOnlyLater:function(list){return 'Mentioned only in the later description: '+list+'.';}, compareNoTitleDiff:'The same marked-place titles appear in both descriptions.', compareReadAloud:'Read comparison aloud', compareSummary:'Summary',
     detecting:'Detecting scan type…', analysing:'Analysing — reading the scan now…',
     newScan:'New scan', readAloud:'Read aloud', stopReading:'Stop reading',
     markedPlaces:'Marked places', details:'Description details',
@@ -509,6 +542,7 @@ var STRINGS = {
     subtitle:'Wyłącznie prototyp edukacyjny / badawczy — nie do diagnozy klinicznej. Ryzyko powinien zawsze ocenić lekarz.',
     privacyNotice:'Poprzednie wyniki, wraz z mniejszą kopią zdjęcia, są przechowywane tylko w tej przeglądarce, aby można je było ponownie otworzyć; nie są przechowywane na naszym serwerze i można je usunąć w Poprzednich wynikach. Nie pobieramy danych osobowych. Prosimy nie wgrywać zdjęć zawierających dane osobowe, np. imię i nazwisko.',
     history:'Poprzednie wyniki', historyIntro:'Zapisane tylko w tej przeglądarce, wraz z mniejszą kopią każdego zdjęcia. Nie są przechowywane na naszym serwerze. Dotknij wyniku, aby go ponownie otworzyć.', historyEmpty:'Brak poprzednich wyników. Przeanalizuj zdjęcie, a pojawi się tutaj.', historyDelete:'Usuń', historyClear:'Usuń wszystkie poprzednie wyniki', historyClearConfirm:'Usunąć wszystkie poprzednie wyniki zapisane w tej przeglądarce?',
+    compareHint:'Zaznacz dwa wyniki, aby porównać je obok siebie.', compareSelect:'Wybierz do porównania', compareButton:'Porównaj wybrane wyniki', compareTitle:'Porównanie wyników', compareEarlier:'Wcześniejszy wynik', compareLater:'Późniejszy wynik', compareDifferent:'Uwaga: te wyniki dotyczą różnych rodzajów badań, więc ich porównanie może nie mieć sensu.', compareDifferences:'Czym różnią się opisy', compareDisclaimer:'Opisy mogą się różnić z powodu jakości zdjęcia, kąta, przycięcia albo samego modelu. To porównanie nie pokazuje wyleczenia ani pogorszenia i nie jest diagnozą. Każdą zmianę omów z lekarzem.', compareVerdictSame:'Ogólne brzmienie werdyktu jest takie samo w obu opisach.', compareVerdictChanged:'Ogólne brzmienie werdyktu różni się między oboma opisami.', compareMarked:function(a,b){return 'Zaznaczone miejsca: '+a+' we wcześniejszym opisie, '+b+' w późniejszym opisie.';}, compareOnlyEarlier:function(list){return 'Wymienione tylko we wcześniejszym opisie: '+list+'.';}, compareOnlyLater:function(list){return 'Wymienione tylko w późniejszym opisie: '+list+'.';}, compareNoTitleDiff:'W obu opisach występują te same nazwy zaznaczonych miejsc.', compareReadAloud:'Przeczytaj porównanie na głos', compareSummary:'Podsumowanie',
     detecting:'Wykrywanie rodzaju badania…', analysing:'Analiza — odczytuję zdjęcie…',
     newScan:'Nowe zdjęcie', readAloud:'Przeczytaj na głos', stopReading:'Zatrzymaj czytanie',
     markedPlaces:'Zaznaczone miejsca', details:'Szczegóły opisu',
@@ -543,6 +577,7 @@ var STRINGS = {
     subtitle:'Fréamhshamhail oideachais / taighde amháin — ní le haghaidh diagnóis chliniciúil. Ba chóir do dhochtúir measúnú a dhéanamh ar riosca i gcónaí.',
     privacyNotice:'Stóráiltear torthaí roimhe seo, lena n-áirítear cóip níos lú den ghrianghraf, sa bhrabhsálaí seo amháin ionas gur féidir leat iad a oscailt arís; ní stóráiltear ar ár bhfreastalaí iad agus is féidir leat iad a scriosadh i dTorthaí roimhe seo. Ní thógtar aon sonraí pearsanta. Le do thoil ná huaslódáil grianghraif ina bhfuil sonraí pearsanta, amhail d’ainm.',
     history:'Torthaí roimhe seo', historyIntro:'Sábháilte sa bhrabhsálaí seo amháin, lena n-áirítear cóip níos lú de gach grianghraf. Ní stóráiltear ar ár bhfreastalaí iad. Tapáil toradh chun é a oscailt arís.', historyEmpty:'Níl aon torthaí roimhe seo go fóill. Déan anailís ar ghrianghraf agus beidh sé le feiceáil anseo.', historyDelete:'Scrios', historyClear:'Scrios gach toradh roimhe seo', historyClearConfirm:'Scrios gach toradh roimhe seo atá stóráilte sa bhrabhsálaí seo?',
+    compareHint:'Cuir tic le dhá thoradh chun iad a chur i gcomparáid taobh le taobh.', compareSelect:'Roghnaigh le haghaidh comparáide', compareButton:'Cuir na torthaí roghnaithe i gcomparáid', compareTitle:'Torthaí a chur i gcomparáid', compareEarlier:'Toradh níos luaithe', compareLater:'Toradh níos déanaí', compareDifferent:'Rabhadh: is cineálacha scan difriúla iad na torthaí seo, mar sin b’fhéidir nach mbeadh ciall lena gcomparáid.', compareDifferences:'Cad atá difriúil sna tuairiscí', compareDisclaimer:'Féadfaidh tuairiscí a bheith difriúil mar gheall ar cháilíocht na híomhá, an uillinn, an bearradh nó an tsamhail féin. Ní thaispeánann an chomparáid seo leigheas ná dul in olcas agus ní diagnóis í. Pléigh aon athrú le do dhochtúir.', compareVerdictSame:'Tá foclaíocht fhoriomlán an bhreithiúnais mar an gcéanna sa dá thuairisc.', compareVerdictChanged:'Tá foclaíocht fhoriomlán an bhreithiúnais difriúil idir an dá thuairisc.', compareMarked:function(a,b){return 'Áiteanna marcáilte: '+a+' sa tuairisc níos luaithe, '+b+' sa tuairisc níos déanaí.';}, compareOnlyEarlier:function(list){return 'Luaite sa tuairisc níos luaithe amháin: '+list+'.';}, compareOnlyLater:function(list){return 'Luaite sa tuairisc níos déanaí amháin: '+list+'.';}, compareNoTitleDiff:'Tá na teidil chéanna ar áiteanna marcáilte sa dá thuairisc.', compareReadAloud:'Léigh an chomparáid os ard', compareSummary:'Achoimre',
     detecting:'Cineál scanta á bhrath…', analysing:'Á anailísiú — an scan á léamh anois…',
     newScan:'Scan nua', readAloud:'Léigh os ard', stopReading:'Stop an léamh',
     markedPlaces:'Áiteanna marcáilte', details:'Sonraí na tuairisce',
@@ -608,8 +643,16 @@ function applyLanguage() {
   $('history-intro').textContent = s.historyIntro;
   $('history-empty').textContent = s.historyEmpty;
   $('history-clear').textContent = s.historyClear;
+  $('compare-hint').textContent = s.compareHint;
+  $('compare-open').textContent = s.compareButton;
+  $('compare-back').textContent = s.reportBack;
+  $('compare-title').textContent = s.compareTitle;
+  $('compare-diff-title').textContent = s.compareDifferences;
+  $('compare-disclaimer').textContent = s.compareDisclaimer;
+  $('compare-read-aloud').textContent = speaking ? s.stopReading : s.compareReadAloud;
   updateHistoryLink();
   if (!$('history').hidden) renderHistory();
+  if (!$('compare').hidden) renderCompare();
   $('open-report').textContent = s.reportTitle;
   $('open-report-result').textContent = s.reportResult;
   $('report-back').textContent = s.reportBack;
@@ -631,7 +674,7 @@ function applyLanguage() {
 }
 
 function show(section) {
-  ['home','loading','result','glucose','blood-pressure','report','history'].forEach(function(id){ $(id).hidden = id !== section; });
+  ['home','loading','result','glucose','blood-pressure','report','history','compare'].forEach(function(id){ $(id).hidden = id !== section; });
   window.scrollTo(0, 0);
 }
 
@@ -645,6 +688,8 @@ function stopSpeaking() {
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   speaking = false;
   $('read-aloud').textContent = t().readAloud;
+  var cmpBtn = $('compare-read-aloud');
+  if (cmpBtn) cmpBtn.textContent = t().compareReadAloud;
 }
 
 function readFileAsBase64(file) {
@@ -854,9 +899,29 @@ function storeHistory(entries) {
   try { window.localStorage.removeItem(HISTORY_KEY); } catch (e) { /* ignore */ }
   return false;
 }
+var historyReturnTo = 'home';
+var compareSelected = [];
+var comparePair = null;
 function updateHistoryLink() {
   var count = loadHistory().length;
-  $('open-history').textContent = t().history + (count ? ' (' + count + ')' : '');
+  var label = t().history + (count ? ' (' + count + ')' : '');
+  $('open-history').textContent = label;
+  $('open-history-result').textContent = label;
+}
+function selectedCompareEntries() {
+  var entries = loadHistory();
+  return compareSelected.map(function(id){
+    return entries.filter(function(e){ return e.id === id; })[0];
+  }).filter(Boolean);
+}
+function updateCompareControls() {
+  var selected = selectedCompareEntries();
+  compareSelected = selected.map(function(e){ return e.id; });
+  $('compare-open').disabled = selected.length !== 2;
+  var warn = $('compare-type-warning');
+  var different = selected.length === 2 && selected[0].scanType !== selected[1].scanType;
+  warn.hidden = !different;
+  warn.textContent = different ? t().compareDifferent : '';
 }
 function downscaleImage(dataUrl) {
   return new Promise(function(resolve) {
@@ -908,6 +973,9 @@ function historyHeading(entry) {
 }
 function renderHistory() {
   var entries = loadHistory();
+  compareSelected = compareSelected.filter(function(id){
+    return entries.some(function(e){ return e.id === id; });
+  });
   var list = $('history-list');
   list.textContent = '';
   $('history-empty').hidden = entries.length > 0;
@@ -939,11 +1007,27 @@ function renderHistory() {
     del.textContent = t().historyDelete;
     del.addEventListener('click', function(ev) {
       ev.stopPropagation();
+      compareSelected = compareSelected.filter(function(id){ return id !== entry.id; });
       storeHistory(loadHistory().filter(function(e){ return e.id !== entry.id; }));
       updateHistoryLink();
       renderHistory();
     });
-    row.appendChild(img); row.appendChild(meta); row.appendChild(del);
+    var pick = document.createElement('input');
+    pick.type = 'checkbox';
+    pick.className = 'history-select';
+    pick.checked = compareSelected.indexOf(entry.id) >= 0;
+    pick.setAttribute('aria-label', t().compareSelect + ': ' + historyHeading(entry));
+    pick.addEventListener('click', function(ev){ ev.stopPropagation(); });
+    pick.addEventListener('change', function() {
+      if (pick.checked) {
+        if (compareSelected.length >= 2) { pick.checked = false; return; }
+        compareSelected.push(entry.id);
+      } else {
+        compareSelected = compareSelected.filter(function(id){ return id !== entry.id; });
+      }
+      updateCompareControls();
+    });
+    row.appendChild(pick); row.appendChild(img); row.appendChild(meta); row.appendChild(del);
     function open() { openHistoryEntry(entry); }
     row.addEventListener('click', open);
     row.addEventListener('keydown', function(ev) {
@@ -951,6 +1035,7 @@ function renderHistory() {
     });
     list.appendChild(row);
   });
+  updateCompareControls();
 }
 function openHistoryEntry(entry) {
   stopSpeaking();
@@ -978,14 +1063,182 @@ function openHistoryEntry(entry) {
   renderResult(lastResult);
   show('result');
 }
+function compareEntryDescription(entry) {
+  var d = entry.description || {};
+  return {
+    verdict: entry.verdict || d.verdict,
+    summary: entry.summary || d.summary || '',
+    findings: entry.findings || d.findings || []
+  };
+}
+function compareDifferences(earlier, later) {
+  var a = compareEntryDescription(earlier);
+  var b = compareEntryDescription(later);
+  var lines = [];
+  lines.push(a.verdict === b.verdict ? t().compareVerdictSame : t().compareVerdictChanged);
+  lines.push(t().compareMarked(a.findings.length, b.findings.length));
+  function titles(findings) {
+    var seen = {};
+    var out = [];
+    findings.forEach(function(f) {
+      var title = String(f.title || '').trim();
+      var key = title.toLowerCase();
+      if (title && !seen[key]) { seen[key] = true; out.push(title); }
+    });
+    return out;
+  }
+  var aTitles = titles(a.findings);
+  var bTitles = titles(b.findings);
+  var onlyEarlier = aTitles.filter(function(title){
+    return bTitles.map(function(x){ return x.toLowerCase(); }).indexOf(title.toLowerCase()) < 0;
+  });
+  var onlyLater = bTitles.filter(function(title){
+    return aTitles.map(function(x){ return x.toLowerCase(); }).indexOf(title.toLowerCase()) < 0;
+  });
+  if (onlyEarlier.length) lines.push(t().compareOnlyEarlier(onlyEarlier.join(', ')));
+  if (onlyLater.length) lines.push(t().compareOnlyLater(onlyLater.join(', ')));
+  if (!onlyEarlier.length && !onlyLater.length) lines.push(t().compareNoTitleDiff);
+  return lines;
+}
+function renderCompareCard(entry, label) {
+  var d = compareEntryDescription(entry);
+  var card = document.createElement('div');
+  card.className = 'compare-card';
+  var h = document.createElement('h3');
+  h.textContent = label;
+  card.appendChild(h);
+  var heading = document.createElement('div');
+  heading.className = 'history-heading';
+  heading.textContent = historyHeading(entry);
+  card.appendChild(heading);
+  var date = document.createElement('div');
+  date.className = 'history-date';
+  var when = new Date(entry.date);
+  date.textContent = isNaN(when.getTime()) ? '' : when.toLocaleString(t().locale);
+  card.appendChild(date);
+  var box = document.createElement('div');
+  box.className = 'image-box';
+  var img = document.createElement('img');
+  img.src = entry.image || '';
+  img.alt = historyHeading(entry);
+  box.appendChild(img);
+  d.findings.forEach(function(f, i) {
+    var el = document.createElement('div');
+    el.className = 'ellipse';
+    el.style.left = f.x + '%';
+    el.style.top = f.y + '%';
+    el.style.width = f.width + '%';
+    el.style.height = f.height + '%';
+    var num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String(i + 1);
+    el.appendChild(num);
+    box.appendChild(el);
+  });
+  card.appendChild(box);
+  var verdict = document.createElement('div');
+  verdict.className = 'verdict';
+  verdict.textContent = verdictText(d);
+  card.appendChild(verdict);
+  var summaryTitle = document.createElement('h3');
+  summaryTitle.textContent = t().compareSummary;
+  card.appendChild(summaryTitle);
+  var summary = document.createElement('p');
+  summary.className = 'summary';
+  summary.textContent = d.summary;
+  card.appendChild(summary);
+  if (d.findings.length) {
+    var marked = document.createElement('h3');
+    marked.textContent = t().markedPlaces;
+    card.appendChild(marked);
+    var list = document.createElement('ol');
+    list.className = 'findings';
+    d.findings.forEach(function(f) {
+      var li = document.createElement('li');
+      var title = document.createElement('span');
+      title.className = 'finding-title';
+      title.textContent = f.title;
+      li.appendChild(title);
+      li.appendChild(document.createTextNode(' — ' + f.location + '. ' + f.appearance +
+        ' (' + t().confidence + ': ' + f.confidence + ')'));
+      list.appendChild(li);
+    });
+    card.appendChild(list);
+  }
+  return card;
+}
+function renderCompare() {
+  if (!comparePair || comparePair.length !== 2) return;
+  var earlier = comparePair[0];
+  var later = comparePair[1];
+  var warn = $('compare-warning');
+  var different = earlier.scanType !== later.scanType;
+  warn.hidden = !different;
+  warn.textContent = different ? t().compareDifferent : '';
+  var diffList = $('compare-diff-list');
+  diffList.textContent = '';
+  compareDifferences(earlier, later).forEach(function(line) {
+    var li = document.createElement('li');
+    li.textContent = line;
+    diffList.appendChild(li);
+  });
+  var grid = $('compare-grid');
+  grid.textContent = '';
+  grid.appendChild(renderCompareCard(earlier, t().compareEarlier));
+  grid.appendChild(renderCompareCard(later, t().compareLater));
+}
+function openCompare() {
+  var selected = selectedCompareEntries();
+  if (selected.length !== 2) return;
+  selected.sort(function(a, b){ return new Date(a.date) - new Date(b.date); });
+  comparePair = selected;
+  stopSpeaking();
+  renderCompare();
+  show('compare');
+}
+
 $('open-history').addEventListener('click', function() {
   stopSpeaking();
+  historyReturnTo = 'home';
   renderHistory();
   show('history');
 });
-$('history-back').addEventListener('click', function() { show('home'); });
+$('open-history-result').addEventListener('click', function() {
+  stopSpeaking();
+  historyReturnTo = 'result';
+  renderHistory();
+  show('history');
+});
+$('history-back').addEventListener('click', function() {
+  show(historyReturnTo === 'result' && lastResult && !lastResult.error ? 'result' : 'home');
+});
+$('compare-open').addEventListener('click', openCompare);
+$('compare-back').addEventListener('click', function() { stopSpeaking(); renderHistory(); show('history'); });
+$('compare-read-aloud').addEventListener('click', function() {
+  if (speaking) { stopSpeaking(); return; }
+  if (!comparePair || comparePair.length !== 2 || !window.speechSynthesis) return;
+  var parts = [t().compareTitle, t().compareDifferences];
+  parts = parts.concat(compareDifferences(comparePair[0], comparePair[1]));
+  parts.push(t().compareDisclaimer);
+  comparePair.forEach(function(entry, i) {
+    var d = compareEntryDescription(entry);
+    var when = new Date(entry.date);
+    parts.push((i === 0 ? t().compareEarlier : t().compareLater) + '. ' + historyHeading(entry) + '. ' +
+      (isNaN(when.getTime()) ? '' : when.toLocaleString(t().locale) + '. ') + verdictText(d) + ' ' + d.summary);
+    d.findings.forEach(function(f, j){ parts.push((j + 1) + '. ' + f.title + '. ' + f.location + '. ' + f.appearance); });
+  });
+  var utterance = new SpeechSynthesisUtterance(parts.filter(Boolean).join(' '));
+  utterance.lang = t().locale;
+  utterance.onend = stopSpeaking;
+  utterance.onerror = stopSpeaking;
+  speaking = true;
+  $('compare-read-aloud').textContent = t().stopReading;
+  window.speechSynthesis.speak(utterance);
+});
 $('history-clear').addEventListener('click', function() {
   if (!window.confirm(t().historyClearConfirm)) return;
+  compareSelected = [];
+  comparePair = null;
   storeHistory([]);
   updateHistoryLink();
   renderHistory();

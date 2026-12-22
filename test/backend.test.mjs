@@ -1990,3 +1990,43 @@ test('previous results history on web: localStorage, wording EN/PL/GA, privacy',
     assert.match(privacy, /delete a single result or all/);
   });
 });
+
+test('compare previous results on web: history link on result, local differences, disclaimer', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'id="open-history-result"', 'id="compare-open"', 'id="compare"', 'id="compare-grid"',
+      'id="compare-diff-list"', 'id="compare-read-aloud"', 'id="compare-type-warning"',
+      'Tick two results to compare them side by side.',
+      'Zaznacz dwa wyniki, aby porównać je obok siebie.',
+      'Cuir tic le dhá thoradh chun iad a chur i gcomparáid taobh le taobh.',
+      'Compare selected results', 'Porównaj wybrane wyniki',
+      'Earlier result', 'Wcześniejszy wynik', 'Later result', 'Późniejszy wynik',
+      'different scan types, so comparing them may not be meaningful',
+      'różnych rodzajów badań, więc ich porównanie może nie mieć sensu',
+      'What differs in the descriptions', 'Czym różnią się opisy',
+      'This comparison does not show healing or worsening and is not a diagnosis.',
+      'To porównanie nie pokazuje wyleczenia ani pogorszenia i nie jest diagnozą.',
+      'Ní thaispeánann an chomparáid seo leigheas ná dul in olcas agus ní diagnóis í.',
+      'Discuss any change with your doctor.',
+      'Każdą zmianę omów z lekarzem.',
+      'function compareDifferences(earlier, later)',
+      'function renderCompareCard(entry, label)',
+      'function openCompare()',
+      "historyReturnTo = 'result';",
+      "show(historyReturnTo === 'result' && lastResult && !lastResult.error ? 'result' : 'home')",
+      'compareSelected.length >= 2',
+      "$('compare-open').disabled = selected.length !== 2;",
+      'selected.sort(function(a, b){ return new Date(a.date) - new Date(b.date); });',
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    // Differences are computed locally from saved entries: no extra AI/API
+    // call in the compare code, and no cured/improved/worse claim wording.
+    const start = html.indexOf('function compareEntryDescription(entry)');
+    const block = html.slice(start, html.indexOf("$('open-history')", start));
+    assert.ok(!block.includes('postJson'), 'compare must not call the API');
+    assert.ok(!block.includes('/v1/'), 'compare must not call the API');
+    for (const claim of ['cured', 'improved', 'worsened', 'wyleczon', 'poprawiło się', 'pogorszyło się']) {
+      assert.ok(!block.toLowerCase().includes(claim), `compare block must not claim: ${claim}`);
+    }
+  });
+});
