@@ -43,6 +43,10 @@
   button.primary { background:var(--teal-dark); color:#fff; }
   button.secondary { background:#e2f5f6; color:var(--teal-dark); }
   button.big:disabled { opacity:.45; cursor:not-allowed; }
+  .also-divider { display:flex; align-items:center; gap:12px; margin:22px 0 14px; color:var(--muted); font-size:13px; }
+  .also-divider::before, .also-divider::after { content:''; flex:1; height:1px; background:var(--line); }
+  button.test-results { background:#fff; border:1.5px solid #f28bb4; color:var(--ink); width:100%; }
+  .test-results-subtitle { color:var(--muted); font-size:13.5px; line-height:1.5; text-align:center; margin:10px 4px 0; }
   .hint { color:var(--muted); font-size:14px; line-height:1.5; text-align:center; margin:18px 4px 0; }
   .notices { margin-top:34px; border-top:1px solid var(--line); padding-top:16px; color:var(--muted); font-size:13.5px; line-height:1.55; }
   .notices p { margin:0 0 10px; }
@@ -132,8 +136,10 @@
     <div class="actions">
       <button type="button" class="big primary" id="choose" disabled>Choose a photo</button>
       <button type="button" class="big secondary" id="take" disabled>Take a photo</button>
-      <button type="button" class="big secondary" id="open-glucose">Test results</button>
     </div>
+    <div class="also-divider" id="also-divider">and also</div>
+    <button type="button" class="big test-results" id="open-glucose">Test results: glucose and blood pressure</button>
+    <p class="test-results-subtitle" id="test-results-subtitle">Reading diary, charts, patterns and a summary for your doctor</p>
     <input type="file" id="file-choose" accept="image/jpeg,image/png,image/webp" hidden>
     <input type="file" id="file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
 
@@ -409,7 +415,7 @@
 'use strict';
 var STRINGS = {
   en: {
-    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo',
+    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Test results: glucose and blood pressure', testResultsSubtitle:'Reading diary, charts, patterns and a summary for your doctor',
     consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
     privacyPolicyLink:'Privacy Policy',
     hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound, liver CT, liver ultrasound, pancreas CT or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
@@ -431,7 +437,7 @@ var STRINGS = {
     locale:'en-US'
   },
   pl: {
-    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie',
+    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Wyniki badań: cukier i ciśnienie', testResultsSubtitle:'Dziennik pomiarów, wykresy, wzorce i podsumowanie dla lekarza',
     consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu utworzenia edukacyjnego opisu. Nie wgram danych osobowych. To nie jest diagnoza.',
     privacyPolicyLink:'Polityka prywatności',
     hint:'RTG klatki piersiowej, MRI mózgu, TK nerek, mammografia piersi, USG, TK wątroby, USG wątroby, TK trzustki lub inne zdjęcie medyczne (np. RTG kości lub zęba, badanie oka, endoskopia, zdjęcie skóry) — typ jest wykrywany automatycznie.',
@@ -453,7 +459,7 @@ var STRINGS = {
     locale:'pl-PL'
   },
   ga: {
-    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf',
+    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf', also:'agus freisin', testResultsHome:'Torthaí tástála: glúcós agus brú fola', testResultsSubtitle:'Dialann léamha, cairteacha, patrúin agus achoimre do do dhochtúir',
     consentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun tuairisc oideachais a ghiniúint. Ní uaslódálfaidh mé sonraí pearsanta. Ní diagnóis é seo.',
     privacyPolicyLink:'Polasaí Príobháideachais',
     hint:'X-gha cliabhraigh, MRI inchinne, CT duáin, mamagram cíche, ultrafhuaim, CT ae, ultrafhuaim ae, CT briseáin nó íomhá leighis eile (m.sh. X-gha cnámh nó fiacla, scan súl, ionscópacht, grianghraf den chraiceann) — braitear an cineál go huathoibríoch.',
@@ -505,7 +511,9 @@ function applyLanguage() {
   $('new-scan').textContent = s.newScan;
   $('read-aloud').textContent = speaking ? s.stopReading : s.readAloud;
   $('marked-places').textContent = s.markedPlaces;
-  $('open-glucose').textContent = GSTRINGS[language].title;
+  $('also-divider').textContent = s.also;
+  $('open-glucose').textContent = s.testResultsHome;
+  $('test-results-subtitle').textContent = s.testResultsSubtitle;
   if (!$('glucose').hidden) renderGlucose();
   if (!$('blood-pressure').hidden) renderBp();
   renderTabs();

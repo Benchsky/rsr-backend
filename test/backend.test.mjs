@@ -1682,3 +1682,24 @@ test('web app contains backup export/import EN/PL/GA and serves backup.js', asyn
     assert.match(await js.text(), /RSRBackup/);
   });
 });
+
+test('home screen shows test results entry with divider EN/PL/GA, single entry', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of ['and also', 'oraz', 'agus freisin',
+      'Test results: glucose and blood pressure',
+      'Wyniki badań: cukier i ciśnienie',
+      'Torthaí tástála: glúcós agus brú fola',
+      'Reading diary, charts, patterns and a summary for your doctor',
+      'Dziennik pomiarów, wykresy, wzorce i podsumowanie dla lekarza',
+      'Dialann léamha, cairteacha, patrúin agus achoimre do do dhochtúir',
+      'also-divider', 'test-results-subtitle']) {
+      assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    }
+    assert.equal((html.match(/id="open-glucose"/g) || []).length, 1);
+    // Photo buttons stay consent-gated; test-results entry is not disabled.
+    assert.match(html, /id="choose" disabled/);
+    assert.match(html, /id="take" disabled/);
+    assert.doesNotMatch(html, /id="open-glucose" disabled/);
+  });
+});
