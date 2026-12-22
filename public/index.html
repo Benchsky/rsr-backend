@@ -134,8 +134,8 @@
       <button type="button" class="big secondary" id="take" disabled>Take a photo</button>
       <button type="button" class="big secondary" id="open-glucose">Test results</button>
     </div>
-    <input type="file" id="file-choose" accept="image/jpeg,image/png" hidden>
-    <input type="file" id="file-take" accept="image/jpeg,image/png" capture="environment" hidden>
+    <input type="file" id="file-choose" accept="image/jpeg,image/png,image/webp" hidden>
+    <input type="file" id="file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
 
     <p class="hint" id="hint"></p>
     <div class="notices">
@@ -194,6 +194,8 @@
       <label><span id="g-context-label"></span><select id="g-context"></select></label>
       <label><span id="g-note-label"></span><input type="text" id="g-note" maxlength="120"></label>
     </div>
+    <p class="hint" id="g-tags-heading" style="margin:12px 0 6px"></p>
+    <div id="g-tags" style="display:flex;flex-wrap:wrap;gap:8px 16px"></div>
     <div class="actions" style="margin-top:14px">
       <button type="button" class="big primary" id="g-add"></button>
     </div>
@@ -210,8 +212,8 @@
       <button type="button" class="big secondary" id="g-choose" disabled></button>
       <button type="button" class="big secondary" id="g-take" disabled></button>
     </div>
-    <input type="file" id="g-file-choose" accept="image/jpeg,image/png" hidden>
-    <input type="file" id="g-file-take" accept="image/jpeg,image/png" capture="environment" hidden>
+    <input type="file" id="g-file-choose" accept="image/jpeg,image/png,image/webp" hidden>
+    <input type="file" id="g-file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
     <p class="hint" id="g-photo-status" role="status"></p>
     <div id="g-confirm-wrap" hidden>
       <h3 id="g-confirm-heading"></h3>
@@ -299,8 +301,8 @@
       <button type="button" class="big secondary" id="bp-choose" disabled></button>
       <button type="button" class="big secondary" id="bp-take" disabled></button>
     </div>
-    <input type="file" id="bp-file-choose" accept="image/jpeg,image/png" hidden>
-    <input type="file" id="bp-file-take" accept="image/jpeg,image/png" capture="environment" hidden>
+    <input type="file" id="bp-file-choose" accept="image/jpeg,image/png,image/webp" hidden>
+    <input type="file" id="bp-file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
     <p class="hint" id="bp-photo-status" role="status"></p>
     <div id="bp-confirm-wrap" hidden>
       <h3 id="bp-confirm-heading"></h3>
@@ -515,7 +517,7 @@ function analyse(file) {
   lastResult = null;
   show('loading');
   $('loading-text').textContent = t().detecting;
-  var mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  var mimeType = (file.type === 'image/png' || file.type === 'image/webp') ? file.type : 'image/jpeg';
   readFileAsBase64(file).then(function(img) {
     var payload = { imageBase64: img.base64, fileName: file.name || 'photo', mimeType: mimeType, language: language };
     return postJson('/v1/detect-scan-type', Object.assign({ selectedType: 'other_medical' }, payload))
@@ -668,6 +670,7 @@ var GSTRINGS = {
     intro:'Keep a simple diary of blood glucose readings, see them on a chart and prepare a summary to show your doctor. Educational only — not a diagnosis and no dose advice.',
     addHeading:'Add a reading', date:'Date', time:'Time', value:'Value', unit:'Unit', context:'When', note:'Note (optional)',
     contexts:{fasting:'Fasting / morning',before_meal:'Before a meal',after_meal:'After a meal',evening:'Evening',other:'Other'},
+    tagsHeading:'Tags (optional)', tags:{exercise:'Exercise',alcohol:'Alcohol',illness:'Illness',steroid:'Steroid / medication',fatty_meal:'Fatty meal',period:'Period',night_shift:'Night shift',injection_site:'Injection site change'},
     add:'Add reading', added:'Reading saved in this browser.',
     formError:'Please fill in the date, time and a positive value.',
     implausible:'This value is outside the usual meter range (20–600 mg/dl). Save it anyway?',
@@ -710,6 +713,7 @@ var GSTRINGS = {
     intro:'Prosty dzienniczek pomiarów cukru we krwi: wykres i podsumowanie do pokazania lekarzowi. Tylko edukacyjnie — to nie diagnoza i nie porada o dawkach.',
     addHeading:'Dodaj pomiar', date:'Data', time:'Godzina', value:'Wartość', unit:'Jednostka', context:'Kiedy', note:'Notatka (opcjonalnie)',
     contexts:{fasting:'Na czczo / rano',before_meal:'Przed posiłkiem',after_meal:'Po posiłku',evening:'Wieczorem',other:'Inne'},
+    tagsHeading:'Oznaczenia (opcjonalnie)', tags:{exercise:'Wysiłek',alcohol:'Alkohol',illness:'Choroba',steroid:'Steryd / lek',fatty_meal:'Tłusty posiłek',period:'Miesiączka',night_shift:'Nocna zmiana',injection_site:'Zmiana miejsca wkłucia'},
     add:'Dodaj pomiar', added:'Pomiar zapisany w tej przeglądarce.',
     formError:'Uzupełnij datę, godzinę i dodatnią wartość.',
     implausible:'Ta wartość jest poza zwykłym zakresem glukometru (20–600 mg/dl). Zapisać mimo to?',
@@ -752,6 +756,7 @@ var GSTRINGS = {
     intro:'Dialann shimplí de léamha glúcóis fola, cairt, agus achoimre le taispeáint do do dhochtúir. Oideachas amháin — ní diagnóis é agus níl comhairle dáileoige ann.',
     addHeading:'Cuir léamh leis', date:'Dáta', time:'Am', value:'Luach', unit:'Aonad', context:'Cathain', note:'Nóta (roghnach)',
     contexts:{fasting:'Ar troscadh / ar maidin',before_meal:'Roimh bhéile',after_meal:'Tar éis béile',evening:'Tráthnóna',other:'Eile'},
+    tagsHeading:'Clibeanna (roghnach)', tags:{exercise:'Aclaíocht',alcohol:'Alcól',illness:'Tinneas',steroid:'Stéaróideach / cógas',fatty_meal:'Béile sailleach',period:'Tréimhse',night_shift:'Seal oíche',injection_site:'Athrú láthair insteallta'},
     add:'Cuir léamh leis', added:'Léamh sábháilte sa bhrabhsálaí seo.',
     formError:'Líon an dáta, an t-am agus luach dearfach, le do thoil.',
     implausible:'Tá an luach seo lasmuigh de ghnáthraon méadair (20–600 mg/dl). An sábhálfar ar aon nós é?',
@@ -822,6 +827,28 @@ function contextOptions(select, selected) {
     select.appendChild(o);
   });
 }
+function tagCheckboxes(container, selected, cls, index) {
+  container.textContent = '';
+  G.TAGS.forEach(function(tag) {
+    var label = document.createElement('label');
+    label.style.display = 'inline-flex'; label.style.alignItems = 'center'; label.style.gap = '6px';
+    var box = document.createElement('input');
+    box.type = 'checkbox'; box.value = tag; box.className = cls;
+    if (index !== undefined) box.dataset.index = String(index);
+    box.checked = (selected || []).indexOf(tag) !== -1;
+    label.appendChild(box);
+    label.appendChild(document.createTextNode(gt().tags[tag]));
+    container.appendChild(label);
+  });
+}
+function checkedTags(cls, index) {
+  var out = [];
+  document.querySelectorAll('.' + cls).forEach(function(box) {
+    if (index !== undefined && box.dataset.index !== String(index)) return;
+    if (box.checked) out.push(box.value);
+  });
+  return out;
+}
 function glucoseSummaryLines() {
   var s = gt(), unit = glucoseSettings.unit;
   var sum = G.summariseGlucose(glucoseReadings, {
@@ -838,9 +865,158 @@ function glucoseSummaryLines() {
     if (sum.afterMeal.range && sum.afterMeal.range.total) lines.push(s.afterMealRangeLine(sum.afterMeal.range.above, sum.afterMeal.range.total));
     if (sum.range.below) lines.push(s.repeatedLow(sum.range.below));
   }
+  lines.push.apply(lines, glucosePatternLines(sum));
   lines.push(s.discuss);
   return lines;
 }
+
+function glucosePatternLines(sum) {
+  var unit = glucoseSettings.unit, p = sum.patterns, lines = [];
+  var T = {
+    en: {
+      dawn:function(x,y,rise,u){return 'Morning readings were higher than the previous evening in '+x+' of '+y+' evening-to-morning pairs, average rise '+rise+' '+u+'. This pattern is sometimes called the dawn phenomenon; worth discussing with your doctor.';},
+      dawnHint:'To check for a morning rise pattern, add an evening reading and a fasting reading the next morning on a few days.',
+      rebound:function(x,y){return 'In '+x+' of '+y+' pairs a low evening/night reading was followed by a high morning reading. This rebound pattern is sometimes called the Somogyi effect and is different from the dawn phenomenon; worth discussing with your doctor.';},
+      postMeal:function(diff,u,avg){return 'After-meal readings averaged '+diff+' '+u+' higher than fasting/before-meal readings (after-meal average '+avg+' '+u+'), repeatedly.';},
+      breakfast:function(b,o,u){return 'After-breakfast readings averaged '+b+' '+u+' compared with '+o+' '+u+' after other meals.';},
+      delayedLow:function(n){return n+' time(s) a low reading followed 3–5 hours after a high after-meal reading.';},
+      flat:function(x,y){return 'Overnight readings were fairly flat: evening to next morning differed by at most 30 mg/dl in '+x+' of '+y+' pairs.';},
+      highFasting:function(x,y){return x+' of '+y+' fasting/morning readings were above your target range — consistently high mornings.';},
+      highEvening:function(x,y){return x+' of '+y+' evening readings were above your target range — consistently high evenings.';},
+      tir:function(pct,above,below){return 'Time in your target range: '+pct+'% of readings'+(above!==null?', '+above+'% above':'')+(below!==null?', '+below+'% below':'')+'.';},
+      lows:function(n,m){return n+' readings below your target range'+(m?', '+m+' of them in the morning or at night':'')+' — worth mentioning to your doctor.';},
+      lowest:function(vals,u){return 'Your lowest readings were '+vals+' '+u+'. Set a target range with your doctor to count low readings.';},
+      variability:function(range,u){return 'Readings varied a lot, spanning '+range+' '+u+' between lowest and highest.';},
+      trendRising:function(a,b,u){return 'Later readings averaged higher ('+b+' '+u+') than earlier ones ('+a+' '+u+').';},
+      trendFalling:function(a,b,u){return 'Later readings averaged lower ('+b+' '+u+') than earlier ones ('+a+' '+u+').';},
+      trendStable:function(a,b,u){return 'Earlier and later readings averaged similarly ('+a+' and '+b+' '+u+').';},
+      weekend:function(w,d,u){return 'Weekend readings averaged '+w+' '+u+' compared with '+d+' '+u+' on weekdays.';},
+      morningCauses:'Why mornings can be high — three common possibilities to discuss with your doctor (this app cannot tell which applies): 1) the dawn phenomenon, a rise between about 04:00 and 08:00 from counter-regulatory hormones; 2) a rebound after a low during the night (Somogyi effect), for example after too much insulin or a missed supper, when adrenaline and cortisol push glucose up by morning; 3) not enough basal insulin effect, for example too little basal insulin, injecting into lipohypertrophy (fatty lumps under the skin), or timing that does not cover the early morning. Do not change doses based on this — discuss it with your doctor.',
+      morningSchedule:'To tell these apart, doctors sometimes ask for readings over a few nights at midnight, 02:00–03:00, 04:00–06:00 and on waking — only if your doctor agrees, because waking at night is a burden. A continuous glucose monitor (CGM), if available, can show the night pattern without waking. A gradual rise from about 04:00 fits the dawn pattern, a drop below range first fits rebound, and high readings all night fit basal insulin not covering the night — all to confirm with your doctor.',
+      nightRebound:function(x,y){return 'On '+x+' of '+y+' classified nights a low night reading was followed by a high waking reading — this fits the rebound (Somogyi) possibility more than the others, but only your doctor can judge.';},
+      nightDawn:function(x,y){return 'On '+x+' of '+y+' classified nights glucose rose from the 04:00–06:00 reading to waking without a night low — this fits the dawn phenomenon possibility more than the others, but only your doctor can judge.';},
+      nightHigh:function(x,y){return 'On '+x+' of '+y+' classified nights readings were high through the night and on waking — this fits the possibility that basal insulin effect is not covering the night (amount, injection site or timing), but only your doctor can judge.';},
+      footFloor:function(n){return 'On '+n+' mornings the waking reading was in range but glucose rose within about 2 hours, before food — sometimes called the foot-on-the-floor pattern; worth discussing with your doctor.';},
+      pizza:function(n,f){return n+' time(s) a high after-meal reading dipped and then rose again 3–6 hours after the meal'+(f?', '+f+' of them tagged as a fatty meal':'')+' — sometimes called the pizza effect (a delayed second rise).';},
+      delayedMealRise:function(n){return n+' time(s) glucose was not high after a meal but rose high 3–5 hours later — a delayed post-meal rise pattern.';},
+      exerciseLow:function(n){return n+' time(s) a low reading followed 2–12 hours after readings tagged as exercise — a delayed low after exercise pattern; worth mentioning to your doctor.';},
+      alcoholLow:function(n){return n+' time(s) a low reading followed within 12 hours after readings tagged as alcohol — night lows after alcohol are a known pattern; worth mentioning to your doctor.';},
+      steroidHigh:function(a,b,u){return 'Afternoon/evening readings tagged as steroid/medication averaged '+a+' '+u+' compared with '+b+' '+u+' at the same time of day without the tag.';},
+      illnessHigh:function(a,b,u){return 'Readings tagged as illness averaged '+a+' '+u+' compared with '+b+' '+u+' without the tag — illness often pushes glucose up.';},
+      periodVar:function(a,b,u){return 'Readings tagged as period averaged '+a+' '+u+' compared with '+b+' '+u+' without the tag — a possible menstrual-cycle variation pattern.';},
+      shiftVar:function(a,b,u){return 'Readings tagged as night shift averaged '+a+' '+u+' compared with '+b+' '+u+' without the tag — a possible sleep-schedule variation pattern.';},
+      siteVar:function(a,b,u){return 'Readings tagged as injection-site change averaged '+a+' '+u+' compared with '+b+' '+u+' without the tag, and/or readings varied a lot. Injection sites and lipohypertrophy (fatty lumps) can affect how insulin is absorbed — educational only, worth discussing site rotation with your doctor.';},
+    },
+    pl: {
+      dawn:function(x,y,rise,u){return 'Poranne pomiary były wyższe niż wieczorne z poprzedniego dnia w '+x+' z '+y+' par wieczór–rano, średni wzrost '+rise+' '+u+'. Ten wzorzec bywa nazywany efektem brzasku; warto omówić go z lekarzem.';},
+      dawnHint:'Aby sprawdzić wzorzec porannych wzrostów, dodaj przez kilka dni pomiar wieczorny i poranny na czczo następnego dnia.',
+      rebound:function(x,y){return 'W '+x+' z '+y+' par po niskim pomiarze wieczornym/nocnym następował wysoki pomiar poranny. Ten wzorzec odbicia bywa nazywany efektem Somogyi i różni się od efektu brzasku; warto omówić go z lekarzem.';},
+      postMeal:function(diff,u,avg){return 'Pomiary po posiłkach były średnio o '+diff+' '+u+' wyższe niż na czczo/przed posiłkiem (średnia po posiłkach '+avg+' '+u+') i powtarzało się to.';},
+      breakfast:function(b,o,u){return 'Pomiary po śniadaniu: średnio '+b+' '+u+', po pozostałych posiłkach '+o+' '+u+'.';},
+      delayedLow:function(n){return n+' raz(y) niski pomiar wystąpił 3–5 godzin po wysokim pomiarze po posiłku.';},
+      flat:function(x,y){return 'Pomiary nocne były dość płaskie: wieczór do następnego rana różnił się o co najwyżej 30 mg/dl w '+x+' z '+y+' par.';},
+      highFasting:function(x,y){return x+' z '+y+' pomiarów na czczo/rano było powyżej twojego zakresu — stale wysokie poranki.';},
+      highEvening:function(x,y){return x+' z '+y+' pomiarów wieczornych było powyżej twojego zakresu — stale wysokie wieczory.';},
+      tir:function(pct,above,below){return 'Czas w twoim zakresie docelowym: '+pct+'% pomiarów'+(above!==null?', powyżej '+above+'%':'')+(below!==null?', poniżej '+below+'%':'')+'.';},
+      lows:function(n,m){return 'Pomiarów poniżej twojego zakresu: '+n+(m?', z czego rano lub w nocy '+m:'')+' — warto wspomnieć lekarzowi.';},
+      lowest:function(vals,u){return 'Twoje najniższe pomiary to '+vals+' '+u+'. Ustal zakres docelowy z lekarzem, aby liczyć niskie pomiary.';},
+      variability:function(range,u){return 'Pomiary mocno się wahały: różnica między najniższym a najwyższym to '+range+' '+u+'.';},
+      trendRising:function(a,b,u){return 'Późniejsze pomiary były średnio wyższe ('+b+' '+u+') niż wcześniejsze ('+a+' '+u+').';},
+      trendFalling:function(a,b,u){return 'Późniejsze pomiary były średnio niższe ('+b+' '+u+') niż wcześniejsze ('+a+' '+u+').';},
+      trendStable:function(a,b,u){return 'Wcześniejsze i późniejsze pomiary miały podobną średnią ('+a+' i '+b+' '+u+').';},
+      weekend:function(w,d,u){return 'Pomiary weekendowe: średnio '+w+' '+u+', w dni robocze '+d+' '+u+'.';},
+      morningCauses:'Dlaczego poranki mogą być wysokie — trzy częste możliwości do omówienia z lekarzem (aplikacja nie rozstrzyga, która dotyczy ciebie): 1) efekt brzasku, wzrost między około 4:00 a 8:00 wywołany fizjologicznym wyrzutem hormonów kontrregulacyjnych; 2) efekt Somogyi, czyli odbicie po nocnej hipoglikemii (np. za duża dawka insuliny lub pominięta kolacja), gdy adrenalina i kortyzol podnoszą cukier rano; 3) niewystarczająca suplementacja insuliną, np. zbyt mała dawka insuliny bazalnej, iniekcja w zrosty (lipohipertrofię) lub nieodpowiednia pora podania. Nie zmieniaj dawek na tej podstawie — omów to z lekarzem.',
+      morningSchedule:'Rozróżnienie tych trzech przyczyn wymaga zwykle pomiarów przez kilka nocy o godzinach 24:00, 2–3, 4–6 i po przebudzeniu — tylko jeśli lekarz się zgodzi, bo budzenie się w nocy jest obciążeniem. Ciągły monitor glukozy (CGM), jeśli jest dostępny, pokazuje nocny przebieg bez budzenia. Przy efekcie brzasku cukier rośnie stopniowo od ok. 4:00, przy efekcie Somogyi najpierw spada poniżej zakresu, a wysokie pomiary przez całą noc pasują do zbyt słabego działania insuliny bazalnej — wszystko do potwierdzenia z lekarzem.',
+      nightRebound:function(x,y){return 'W '+x+' z '+y+' sklasyfikowanych nocy po niskim pomiarze nocnym następował wysoki pomiar po przebudzeniu — bardziej pasuje to do odbicia (efekt Somogyi) niż pozostałych możliwości, ale ocenić to może tylko lekarz.';},
+      nightDawn:function(x,y){return 'W '+x+' z '+y+' sklasyfikowanych nocy cukier rósł od pomiaru z 4–6 rano do przebudzenia, bez nocnego spadku — bardziej pasuje to do efektu brzasku niż pozostałych możliwości, ale ocenić to może tylko lekarz.';},
+      nightHigh:function(x,y){return 'W '+x+' z '+y+' sklasyfikowanych nocy pomiary były wysokie przez całą noc i po przebudzeniu — pasuje to do możliwości, że działanie insuliny bazalnej nie pokrywa nocy (dawka, miejsce wkłucia lub pora podania), ale ocenić to może tylko lekarz.';},
+      footFloor:function(n){return 'W '+n+' poranków pomiar po przebudzeniu był w zakresie, ale cukier rósł w ciągu około 2 godzin, przed jedzeniem — bywa to nazywane efektem foot-on-the-floor; warto omówić z lekarzem.';},
+      pizza:function(n,f){return n+' raz(y) wysoki pomiar po posiłku najpierw spadał, a potem rósł ponownie 3–6 godzin po posiłku'+(f?', w tym '+f+' oznaczonych jako tłusty posiłek':'')+' — bywa to nazywane efektem pizzy (opóźniony drugi wzrost).';},
+      delayedMealRise:function(n){return n+' raz(y) cukier po posiłku nie był wysoki, ale rósł wysoko 3–5 godzin później — wzorzec opóźnionego wzrostu po posiłku.';},
+      exerciseLow:function(n){return n+' raz(y) niski pomiar wystąpił 2–12 godzin po pomiarach oznaczonych jako wysiłek — wzorzec opóźnionego spadku po wysiłku; warto wspomnieć lekarzowi.';},
+      alcoholLow:function(n){return n+' raz(y) niski pomiar wystąpił w ciągu 12 godzin po pomiarach oznaczonych jako alkohol — nocne spadki po alkoholu to znany wzorzec; warto wspomnieć lekarzowi.';},
+      steroidHigh:function(a,b,u){return 'Pomiary popołudniowe/wieczorne oznaczone jako steryd/lek: średnio '+a+' '+u+', o tej samej porze bez oznaczenia '+b+' '+u+'.';},
+      illnessHigh:function(a,b,u){return 'Pomiary oznaczone jako choroba: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+' — choroba często podnosi cukier.';},
+      periodVar:function(a,b,u){return 'Pomiary oznaczone jako miesiączka: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+' — możliwy wzorzec zmian związanych z cyklem miesiączkowym.';},
+      shiftVar:function(a,b,u){return 'Pomiary oznaczone jako nocna zmiana: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+' — możliwy wzorzec zmian związanych z rytmem snu.';},
+      siteVar:function(a,b,u){return 'Pomiary oznaczone jako zmiana miejsca wkłucia: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+', i/lub pomiary mocno się wahały. Miejsca wkłuć i zrosty (lipohipertrofia) mogą wpływać na wchłanianie insuliny — tylko edukacyjnie, warto omówić rotację miejsc z lekarzem.';},
+    },
+    ga: {
+      dawn:function(x,y,rise,u){return 'Bhí léamha maidine níos airde ná léamha tráthnóna an lae roimhe i '+x+' as '+y+' péire tráthnóna-go-maidin, meán-ardú '+rise+' '+u+'. Tugtar feiniméan an éirí gréine air seo uaireanta; is fiú é a phlé le do dhochtúir.';},
+      dawnHint:'Chun patrún ardaithe maidine a sheiceáil, cuir léamh tráthnóna agus léamh troscaidh an mhaidin dár gcionn leis ar feadh cúpla lá.',
+      rebound:function(x,y){return 'I '+x+' as '+y+' péire lean léamh ard maidine léamh íseal tráthnóna/oíche. Tugtar éifeacht Somogyi ar an bpatrún preabtha seo uaireanta agus tá sé difriúil ó fheiniméan an éirí gréine; is fiú é a phlé le do dhochtúir.';},
+      postMeal:function(diff,u,avg){return 'Bhí léamha tar éis béile '+diff+' '+u+' níos airde ar an meán ná léamha troscaidh/roimh bhéile (meán tar éis béile '+avg+' '+u+'), arís agus arís.';},
+      breakfast:function(b,o,u){return 'Léamha tar éis bricfeasta: meán '+b+' '+u+', tar éis béilí eile '+o+' '+u+'.';},
+      delayedLow:function(n){return n+' uair tharla léamh íseal 3–5 uair an chloig tar éis léamh ard tar éis béile.';},
+      flat:function(x,y){return 'Bhí léamha thar oíche sách cothrom: níor athraigh tráthnóna go maidin dár gcionn níos mó ná 30 mg/dl i '+x+' as '+y+' péire.';},
+      highFasting:function(x,y){return 'Bhí '+x+' as '+y+' léamh troscaidh/maidine os cionn do raoin — maidineacha arda go seasta.';},
+      highEvening:function(x,y){return 'Bhí '+x+' as '+y+' léamh tráthnóna os cionn do raoin — tráthnónta arda go seasta.';},
+      tir:function(pct,above,below){return 'Am i do raon sprice: '+pct+'% de na léamha'+(above!==null?', '+above+'% os a chionn':'')+(below!==null?', '+below+'% faoi':'')+'.';},
+      lows:function(n,m){return n+' léamh faoi do raon'+(m?', '+m+' díobh ar maidin nó san oíche':'')+' — is fiú é a lua le do dhochtúir.';},
+      lowest:function(vals,u){return 'Ba iad '+vals+' '+u+' do léamha is ísle. Socraigh raon sprice le do dhochtúir chun léamha ísle a chomhaireamh.';},
+      variability:function(range,u){return 'D’athraigh na léamha go mór, raon '+range+' '+u+' idir an ceann is ísle agus is airde.';},
+      trendRising:function(a,b,u){return 'Bhí meán na léamha níos déanaí níos airde ('+b+' '+u+') ná na cinn níos luaithe ('+a+' '+u+').';},
+      trendFalling:function(a,b,u){return 'Bhí meán na léamha níos déanaí níos ísle ('+b+' '+u+') ná na cinn níos luaithe ('+a+' '+u+').';},
+      trendStable:function(a,b,u){return 'Bhí meán comhchosúil ag léamha níos luaithe agus níos déanaí ('+a+' agus '+b+' '+u+').';},
+      weekend:function(w,d,u){return 'Léamha deireadh seachtaine: meán '+w+' '+u+', laethanta seachtaine '+d+' '+u+'.';},
+      morningCauses:'Cén fáth a bhféadfadh maidineacha a bheith ard — trí fhéidearthacht choitianta le plé le do dhochtúir (ní féidir leis an aip a rá cé acu a bhaineann leat): 1) feiniméan an éirí gréine, ardú idir thart ar 04:00 agus 08:00 ó hormóin fhrithrialála; 2) preabadh tar éis íseal san oíche (éifeacht Somogyi), mar shampla tar éis an iomarca insline nó suipéar a chailleadh, nuair a bhrúnn aidréanailín agus cortisol glúcós suas faoin maidin; 3) gan dóthain éifeachta insline bhunúsaigh, mar shampla an iomarca beag insline bhunúsaigh, instealladh isteach i lipohipeartróife (cnapáin shailleacha), nó uainiú nach gclúdaíonn an mhaidin luath. Ná hathraigh dáileoga ar an mbonn seo — pléigh le do dhochtúir é.',
+      morningSchedule:'Chun iad seo a idirdhealú, iarrann dochtúirí uaireanta léamha thar chúpla oíche ag meán oíche, 02:00–03:00, 04:00–06:00 agus ar dhúiseacht — ach amháin má aontaíonn do dhochtúir, mar is ualach é dúiseacht san oíche. Is féidir le monatóir glúcóis leanúnach (CGM), má tá sé ar fáil, patrún na hoíche a thaispeáint gan dúiseacht. Oireann ardú de réir a chéile ó thart ar 04:00 do phatrún an éirí gréine, oireann titim faoin raon ar dtús don phreabadh, agus oireann léamha arda ar feadh na hoíche d’inslin bhunúsach nach gclúdaíonn an oíche — gach rud le deimhniú le do dhochtúir.',
+      nightRebound:function(x,y){return 'I '+x+' as '+y+' oíche aicmíthe lean léamh ard ar dhúiseacht léamh íseal oíche — oireann sé seo níos mó don fhéidearthacht preabtha (Somogyi) ná na cinn eile, ach ní féidir ach le do dhochtúir breithiúnas a thabhairt.';},
+      nightDawn:function(x,y){return 'I '+x+' as '+y+' oíche aicmíthe d’ardaigh glúcós ón léamh 04:00–06:00 go dtí dúiseacht gan íseal oíche — oireann sé seo níos mó d’fheiniméan an éirí gréine ná na cinn eile, ach ní féidir ach le do dhochtúir breithiúnas a thabhairt.';},
+      nightHigh:function(x,y){return 'I '+x+' as '+y+' oíche aicmíthe bhí léamha ard ar feadh na hoíche agus ar dhúiseacht — oireann sé seo don fhéidearthacht nach bhfuil éifeacht insline bhunúsaigh ag clúdach na hoíche (méid, láthair insteallta nó uainiú), ach ní féidir ach le do dhochtúir breithiúnas a thabhairt.';},
+      footFloor:function(n){return 'I '+n+' maidin bhí an léamh ar dhúiseacht sa raon ach d’ardaigh glúcós laistigh de thart ar 2 uair an chloig, roimh bhia — tugtar patrún foot-on-the-floor air seo uaireanta; is fiú é a phlé le do dhochtúir.';},
+      pizza:function(n,f){return n+' uair thit léamh ard tar éis béile agus d’ardaigh sé arís 3–6 uair an chloig tar éis an bhéile'+(f?', '+f+' díobh clibeáilte mar bhéile sailleach':'')+' — tugtar éifeacht pizza air seo uaireanta (dara hardú moillithe).';},
+      delayedMealRise:function(n){return n+' uair ní raibh glúcós ard tar éis béile ach d’ardaigh sé go hard 3–5 uair an chloig ina dhiaidh sin — patrún ardaithe mhoillithe tar éis béile.';},
+      exerciseLow:function(n){return n+' uair tharla léamh íseal 2–12 uair an chloig tar éis léamha clibeáilte mar aclaíocht — patrún ísil mhoillithe tar éis aclaíochta; is fiú é a lua le do dhochtúir.';},
+      alcoholLow:function(n){return n+' uair tharla léamh íseal laistigh de 12 uair an chloig tar éis léamha clibeáilte mar alcól — is patrún aitheanta iad ísle oíche tar éis alcóil; is fiú é a lua le do dhochtúir.';},
+      steroidHigh:function(a,b,u){return 'Léamha tráthnóna clibeáilte mar stéaróideach/cógas: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' ag an am céanna den lá gan an chlib.';},
+      illnessHigh:function(a,b,u){return 'Léamha clibeáilte mar thinneas: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib — is minic a bhrúnn tinneas glúcós suas.';},
+      periodVar:function(a,b,u){return 'Léamha clibeáilte mar thréimhse: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib — patrún féideartha athraithe a bhaineann leis an timthriall míosta.';},
+      shiftVar:function(a,b,u){return 'Léamha clibeáilte mar sheal oíche: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib — patrún féideartha athraithe a bhaineann le sceideal codlata.';},
+      siteVar:function(a,b,u){return 'Léamha clibeáilte mar athrú láthair insteallta: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib, agus/nó d’athraigh léamha go mór. Is féidir le láithreacha insteallta agus lipohipeartróife dul i bhfeidhm ar ionsú insline — oideachas amháin, is fiú rothlú láithreacha a phlé le do dhochtúir.';},
+    }
+  }[language];
+  if (p.rebound.detected) lines.push(T.rebound(p.rebound.reboundPairs, p.rebound.lowEveningPairs));
+  if (p.dawn.detected) lines.push(T.dawn(p.dawn.risePairs, p.dawn.pairs, fmtMgDl(p.dawn.averageRiseMgDl), unit));
+  else if (p.dawn.insufficientData && sum.count >= 2 && !p.rebound.detected && !p.morningHigh.showEducation) lines.push(T.dawnHint);
+  if (p.flatOvernight.detected) lines.push(T.flat(p.flatOvernight.flatPairs, p.flatOvernight.pairs));
+  if (p.highFasting.detected) lines.push(T.highFasting(p.highFasting.aboveCount, p.highFasting.count));
+  if (p.morningHigh.showEducation) {
+    lines.push(T.morningCauses);
+    if (p.morningHigh.reboundNightDetected) lines.push(T.nightRebound(p.morningHigh.reboundNights, p.morningHigh.classifiedNights));
+    if (p.morningHigh.dawnRiseNightDetected) lines.push(T.nightDawn(p.morningHigh.dawnRiseNights, p.morningHigh.classifiedNights));
+    if (p.morningHigh.highAllNightDetected) lines.push(T.nightHigh(p.morningHigh.highAllNightNights, p.morningHigh.classifiedNights));
+    lines.push(T.morningSchedule);
+  }
+  if (p.footOnFloor.detected) lines.push(T.footFloor(p.footOnFloor.count));
+  if (p.pizzaEffect.detected) lines.push(T.pizza(p.pizzaEffect.count, p.pizzaEffect.fattyMealCount));
+  if (p.delayedMealRise.detected) lines.push(T.delayedMealRise(p.delayedMealRise.count));
+  if (p.exerciseLow.detected) lines.push(T.exerciseLow(p.exerciseLow.count));
+  if (p.alcoholLow.detected) lines.push(T.alcoholLow(p.alcoholLow.count));
+  if (p.steroid.detected) lines.push(T.steroid(fmtMgDl(p.steroid.taggedAverageMgDl), fmtMgDl(p.steroid.otherAverageMgDl), unit));
+  if (p.illness.detected) lines.push(T.illness(fmtMgDl(p.illness.taggedAverageMgDl), fmtMgDl(p.illness.otherAverageMgDl), unit));
+  if (p.period.detected) lines.push(T.period(fmtMgDl(p.period.taggedAverageMgDl), fmtMgDl(p.period.otherAverageMgDl), unit));
+  if (p.nightShift.detected) lines.push(T.shiftVar(fmtMgDl(p.nightShift.taggedAverageMgDl), fmtMgDl(p.nightShift.otherAverageMgDl), unit));
+  if (p.injectionSite.detected) lines.push(T.siteVar(fmtMgDl(p.injectionSite.taggedAverageMgDl), fmtMgDl(p.injectionSite.otherAverageMgDl), unit));
+  if (p.highEvening.detected) lines.push(T.highEvening(p.highEvening.aboveCount, p.highEvening.count));
+  if (p.postMeal.detected) lines.push(T.postMeal(fmtMgDl(p.postMeal.differenceMgDl), unit, fmtMgDl(p.postMeal.afterMealAverageMgDl)));
+  if (p.breakfast.detected) lines.push(T.breakfast(fmtMgDl(p.breakfast.breakfastAverageMgDl), fmtMgDl(p.breakfast.otherAverageMgDl), unit));
+  if (p.delayedLow.detected) lines.push(T.delayedLow(p.delayedLow.count));
+  if (p.timeInRange.detected) lines.push(T.tir(p.timeInRange.percent, p.rangePercents.abovePercent, p.rangePercents.belowPercent));
+  if (p.lows.detected) lines.push(T.lows(p.lows.count, p.lows.morningOrNightCount));
+  else if (!p.lows.hasTarget && sum.count >= 3) {
+    lines.push(T.lowest(p.lows.lowestMgDl.map(fmtMgDl).join(', '), unit));
+  }
+  if (p.variability.detected) lines.push(T.variability(fmtMgDl(p.variability.rangeMgDl), unit));
+  if (p.weekend.detected) lines.push(T.weekend(fmtMgDl(p.weekend.weekendAverageMgDl), fmtMgDl(p.weekend.weekdayAverageMgDl), unit));
+  if (p.trend.detected) {
+    var fn = p.trend.direction === 'rising' ? T.trendRising
+      : p.trend.direction === 'falling' ? T.trendFalling : T.trendStable;
+    lines.push(fn(fmtMgDl(p.trend.firstAverageMgDl), fmtMgDl(p.trend.secondAverageMgDl), unit));
+  }
+  return lines;
+}
+
 function renderGlucoseChart() {
   var wrap = $('g-chart'); wrap.textContent = '';
   var sorted = G.sortedReadings(glucoseReadings);
@@ -912,6 +1088,8 @@ function renderGlucose() {
   $('g-context-label').textContent = s.context;
   $('g-note-label').textContent = s.note;
   contextOptions($('g-context'), $('g-context').value || 'fasting');
+  $('g-tags-heading').textContent = s.tagsHeading;
+  tagCheckboxes($('g-tags'), checkedTags('g-tag'), 'g-tag');
   $('g-add').textContent = s.add;
   $('g-photo-heading').textContent = s.photoHeading;
   $('g-photo-intro').textContent = s.photoIntro;
@@ -954,7 +1132,9 @@ function renderGlucose() {
   var doctor = [s.doctorTitle, ''].concat(lines, ['']);
   sorted.forEach(function(r) {
     doctor.push(r.date + ' ' + (r.time || '') + '  ' + fmtMgDl(r.valueMgDl) + ' ' + glucoseSettings.unit +
-      '  ' + (s.contexts[r.context] || r.context) + (r.note ? '  — ' + r.note : ''));
+      '  ' + (s.contexts[r.context] || r.context) +
+      ((r.tags && r.tags.length) ? '  [' + r.tags.map(function(tag){ return s.tags[tag] || tag; }).join(', ') + ']' : '') +
+      (r.note ? '  — ' + r.note : ''));
   });
   $('g-doctor-text').value = doctor.join('\n');
   var list = $('g-list'); list.textContent = '';
@@ -963,7 +1143,9 @@ function renderGlucose() {
     var row = document.createElement('div'); row.className = 'g-reading-row';
     var text = document.createElement('span');
     text.textContent = r.date + ' ' + (r.time || '') + ' — ' + fmtMgDl(r.valueMgDl) + ' ' + glucoseSettings.unit +
-      ' · ' + (s.contexts[r.context] || r.context) + (r.note ? ' · ' + r.note : '');
+      ' · ' + (s.contexts[r.context] || r.context) +
+      ((r.tags && r.tags.length) ? ' · ' + r.tags.map(function(tag){ return s.tags[tag] || tag; }).join(', ') : '') +
+      (r.note ? ' · ' + r.note : '');
     var del = document.createElement('button');
     del.type = 'button'; del.className = 'g-delete'; del.textContent = s.delete;
     del.addEventListener('click', function() {
@@ -985,7 +1167,7 @@ function renderConfirmTable() {
   var s = gt();
   var table = $('g-confirm-table'); table.textContent = '';
   var head = document.createElement('tr');
-  [s.include, s.date, s.time, s.value, s.unit, s.context, s.confidence].forEach(function(h) {
+  [s.include, s.date, s.time, s.value, s.unit, s.context, s.tagsHeading, s.confidence].forEach(function(h) {
     var th = document.createElement('th'); th.textContent = h; head.appendChild(th);
   });
   table.appendChild(head);
@@ -1011,6 +1193,10 @@ function renderConfirmTable() {
     var ctxSel = document.createElement('select'); ctxSel.className = 'g-c-context'; ctxSel.dataset.index = String(i);
     contextOptions(ctxSel, r.context);
     cell(ctxSel);
+    var tagWrap = document.createElement('div');
+    tagWrap.style.display = 'flex'; tagWrap.style.flexWrap = 'wrap'; tagWrap.style.gap = '4px 10px';
+    tagCheckboxes(tagWrap, r.tags || [], 'g-c-tag', i);
+    cell(tagWrap);
     var conf = document.createElement('span');
     conf.textContent = r.confidence + ((!r.plausible || r.confidence === 'low') ? ' · ' + s.check : '');
     if (!r.plausible || r.confidence === 'low') conf.className = 'g-check';
@@ -1062,9 +1248,10 @@ $('g-add').addEventListener('click', function() {
   var valueMgDl = G.toMgDl(value, unit);
   if (!G.isPlausibleMgDl(valueMgDl) && !window.confirm(s.implausible)) return;
   addGlucoseReading({ date:date, time:time, valueMgDl:Math.round(valueMgDl * 10) / 10,
-    context:$('g-context').value, note:$('g-note').value.trim() });
+    context:$('g-context').value, tags:checkedTags('g-tag'), note:$('g-note').value.trim() });
   saveGlucose();
   $('g-value').value = ''; $('g-note').value = '';
+  tagCheckboxes($('g-tags'), [], 'g-tag');
   $('g-form-status').textContent = s.added;
   renderGlucose();
 });
@@ -1085,7 +1272,7 @@ $('g-save-confirmed').addEventListener('click', function() {
     if (!date || !isFinite(value) || value <= 0) return;
     addGlucoseReading({ date:date, time:time || '00:00',
       valueMgDl:Math.round(G.toMgDl(value, field('g-c-unit').value) * 10) / 10,
-      context:field('g-c-context').value, note:'' });
+      context:field('g-c-context').value, tags:checkedTags('g-c-tag', i), note:'' });
     saved += 1;
   });
   pendingExtracted = []; renderConfirmTable();
@@ -1339,9 +1526,74 @@ function bpSummaryLines() {
     }
   }
   if (sum.count > 1) lines.push(s.variabilityLine(sum.systolicSpread, sum.diastolicSpread));
+  lines.push.apply(lines, bpPatternLines(sum));
   lines.push(s.discuss);
   return lines;
 }
+
+function bpPatternLines(sum) {
+  var p = sum.patterns, lines = [];
+  function r0(v) { return String(Math.round(v)); }
+  var T = {
+    en: {
+      surge:function(m,e){return 'Morning readings averaged '+m+' mmHg systolic compared with '+e+' mmHg in the evening — a morning rise pattern worth discussing with your doctor.';},
+      pulsePressure:function(avg,x,y){return 'The gap between systolic and diastolic (pulse pressure) averaged '+avg+' mmHg, and was 60 mmHg or more in '+x+' of '+y+' readings.';},
+      highPulse:function(x,y){return 'Pulse was 100 or more in '+x+' of '+y+' readings with a pulse recorded.';},
+      arm:function(l,r){return 'Left-arm readings averaged '+l+' mmHg systolic and right-arm readings '+r+' mmHg — a repeated difference between arms worth mentioning to your doctor.';},
+      nocturnal:{dipping:function(pct){return 'Night readings averaged '+pct+'% lower than daytime readings (night-time dipping pattern).';},
+        non_dipping:function(pct){return 'Night readings averaged only '+pct+'% lower than daytime readings (little night-time dip).';},
+        reverse:function(pct){return 'Night readings averaged higher than daytime readings (reverse night-time pattern).';},
+        large_dip:function(pct){return 'Night readings averaged '+pct+'% lower than daytime readings (a large night-time dip).';}},
+      load:function(pct){return pct+'% of readings were above your target values (blood-pressure load).';},
+      dayToDay:function(days,range){return 'Daily averages varied a lot from day to day over '+days+' days (daily systolic averages spanned '+range+' mmHg).';},
+      weekend:function(w,d){return 'Weekend readings averaged '+w+' mmHg systolic compared with '+d+' mmHg on weekdays.';},
+      first:function(x,y){return 'In '+x+' of '+y+' sessions the first reading was at least 10 mmHg higher than the repeat readings — a pattern sometimes seen with alertness at measuring; resting and repeating can help.';},
+      isolated:function(x,y){return 'In '+x+' of '+y+' readings the systolic was above your target while the diastolic was within it.';}
+    },
+    pl: {
+      surge:function(m,e){return 'Pomiary poranne: średnio '+m+' mmHg skurczowego, wieczorne '+e+' mmHg — wzorzec porannego wzrostu, warto omówić z lekarzem.';},
+      pulsePressure:function(avg,x,y){return 'Różnica między skurczowym a rozkurczowym (ciśnienie tętna) wynosiła średnio '+avg+' mmHg, a 60 mmHg lub więcej w '+x+' z '+y+' pomiarów.';},
+      highPulse:function(x,y){return 'Puls wynosił 100 lub więcej w '+x+' z '+y+' pomiarów z zapisanym pulsem.';},
+      arm:function(l,r){return 'Pomiary na lewym ramieniu: średnio '+l+' mmHg skurczowego, na prawym '+r+' mmHg — powtarzalna różnica między ramionami, warto wspomnieć lekarzowi.';},
+      nocturnal:{dipping:function(pct){return 'Pomiary nocne były średnio o '+pct+'% niższe niż dzienne (nocny spadek ciśnienia).';},
+        non_dipping:function(pct){return 'Pomiary nocne były średnio tylko o '+pct+'% niższe niż dzienne (mały nocny spadek).';},
+        reverse:function(pct){return 'Pomiary nocne były średnio wyższe niż dzienne (odwrócony wzorzec nocny).';},
+        large_dip:function(pct){return 'Pomiary nocne były średnio o '+pct+'% niższe niż dzienne (duży nocny spadek).';}},
+      load:function(pct){return pct+'% pomiarów było powyżej twoich wartości docelowych (obciążenie ciśnieniem).';},
+      dayToDay:function(days,range){return 'Średnie dzienne mocno różniły się między dniami przez '+days+' dni (średnie dzienne skurczowego różniły się o '+range+' mmHg).';},
+      weekend:function(w,d){return 'Pomiary weekendowe: średnio '+w+' mmHg skurczowego, w dni robocze '+d+' mmHg.';},
+      first:function(x,y){return 'W '+x+' z '+y+' sesji pierwszy pomiar był co najmniej o 10 mmHg wyższy niż powtórki — wzorzec czasem związany z napięciem przy pomiarze; odpoczynek i powtórzenie mogą pomóc.';},
+      isolated:function(x,y){return 'W '+x+' z '+y+' pomiarów skurczowe było powyżej twojego celu, a rozkurczowe w celu.';}
+    },
+    ga: {
+      surge:function(m,e){return 'Léamha maidine: meán '+m+' mmHg siostólach, tráthnóna '+e+' mmHg — patrún ardaithe maidine is fiú a phlé le do dhochtúir.';},
+      pulsePressure:function(avg,x,y){return 'Bhí an bhearna idir siostólach agus diastólach (brú cuisle) '+avg+' mmHg ar an meán, agus 60 mmHg nó níos mó i '+x+' as '+y+' léamh.';},
+      highPulse:function(x,y){return 'Bhí an chuisle 100 nó níos mó i '+x+' as '+y+' léamh le cuisle taifeadta.';},
+      arm:function(l,r){return 'Léamha géige clé: meán '+l+' mmHg siostólach, géag dheas '+r+' mmHg — difríocht arís agus arís idir géaga is fiú a lua le do dhochtúir.';},
+      nocturnal:{dipping:function(pct){return 'Bhí léamha oíche '+pct+'% níos ísle ar an meán ná léamha lae (patrún tumtha oíche).';},
+        non_dipping:function(pct){return 'Bhí léamha oíche ach '+pct+'% níos ísle ar an meán ná léamha lae (beagán tumtha oíche).';},
+        reverse:function(pct){return 'Bhí léamha oíche níos airde ar an meán ná léamha lae (patrún oíche droim ar ais).';},
+        large_dip:function(pct){return 'Bhí léamha oíche '+pct+'% níos ísle ar an meán ná léamha lae (tumtadh mór oíche).';}},
+      load:function(pct){return 'Bhí '+pct+'% de na léamha os cionn do luachanna sprice (ualach brú fola).';},
+      dayToDay:function(days,range){return 'D’athraigh meáin laethúla go mór ó lá go lá thar '+days+' lá (raon '+range+' mmHg sna meáin laethúla siostólacha).';},
+      weekend:function(w,d){return 'Léamha deireadh seachtaine: meán '+w+' mmHg siostólach, laethanta seachtaine '+d+' mmHg.';},
+      first:function(x,y){return 'I '+x+' as '+y+' seisiún bhí an chéad léamh 10 mmHg ar a laghad níos airde ná na hathléamha — patrún a fheictear uaireanta le hairdeall agus tú ag tomhas; d’fhéadfadh scíth agus athdhéanamh cabhrú.';},
+      isolated:function(x,y){return 'I '+x+' as '+y+' léamh bhí an siostólach os cionn do sprice agus an diastólach laistigh de.';}
+    }
+  }[language];
+  if (p.morningSurge.detected) lines.push(T.surge(r0(p.morningSurge.morningAverageSystolic), r0(p.morningSurge.eveningAverageSystolic)));
+  if (p.nocturnal.detected) lines.push(T.nocturnal[p.nocturnal.kind](r0(Math.abs(p.nocturnal.dipPercent))));
+  if (p.bpLoad.detected) lines.push(T.load(p.bpLoad.percent));
+  if (p.pulsePressure.detected) lines.push(T.pulsePressure(r0(p.pulsePressure.average), p.pulsePressure.wideCount, p.pulsePressure.count));
+  if (p.isolatedSystolic.detected) lines.push(T.isolated(p.isolatedSystolic.isolatedCount, p.isolatedSystolic.count));
+  if (p.highPulse.detected) lines.push(T.highPulse(p.highPulse.highCount, p.highPulse.count));
+  if (p.armDifference.detected) lines.push(T.arm(r0(p.armDifference.leftAverageSystolic), r0(p.armDifference.rightAverageSystolic)));
+  if (p.dayToDay.detected) lines.push(T.dayToDay(p.dayToDay.days, r0(p.dayToDay.range)));
+  if (p.weekend.detected) lines.push(T.weekend(r0(p.weekend.weekendAverageSystolic), r0(p.weekend.weekdayAverageSystolic)));
+  if (p.firstReading.detected) lines.push(T.first(p.firstReading.firstHigherSessions, p.firstReading.sessions));
+  return lines;
+}
+
 function renderBpChart() {
   var wrap = $('bp-chart'); wrap.textContent = '';
   var sorted = BP.sortedReadings(bpReadings);

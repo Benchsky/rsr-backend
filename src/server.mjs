@@ -389,7 +389,7 @@ export function createServer({ config = configFromEnv(), provider, logger = cons
             prompt: buildGlucoseExtractPrompt(body.language),
             imageBuffer,
             mimeType: body.mimeType,
-            repairHint: 'Readings array only: each reading needs a positive numeric value, unit "mg/dl" or "mmol/l", context one of fasting/before_meal/after_meal/evening/other, date "YYYY-MM-DD" or null, time "HH:MM" or null, at most 100 readings, and no personal data.',
+            repairHint: 'Readings array only: each reading needs a positive numeric value, unit "mg/dl" or "mmol/l", context one of fasting/before_meal/after_meal/evening/other, tags an array only from exercise/alcohol/illness/steroid/fatty_meal/period/night_shift/injection_site, date "YYYY-MM-DD" or null, time "HH:MM" or null, at most 100 readings, and no personal data.',
           }, (raw) => validateGlucoseExtract(raw))
           : isBloodPressure
             ? await callVisionValidated(vision, {

@@ -7,7 +7,7 @@ import { HttpError } from './validation.mjs';
  * Privacy contract: the image exists only in memory for the duration of the
  * request. It is never written to disk, never logged, and the client file
  * name is never forwarded. JPEG APP1 (EXIF/XMP) segments and PNG
- * eXIf/tEXt/iTXt/zTXt chunks are removed here.
+ * eXIf/tEXt/iTXt/zTXt chunks and WebP EXIF/XMP chunks are removed here.
  */
 export function decodeAndStripImage(imageBase64, mimeType, maxImageBytes) {
   const compact = imageBase64.replace(/\s+/g, '');
@@ -28,7 +28,9 @@ export function decodeAndStripImage(imageBase64, mimeType, maxImageBytes) {
   }
   if (mimeType === 'image/jpeg') return stripJpegMetadata(buffer);
   if (mimeType === 'image/png') return stripPngMetadata(buffer);
-  throw new HttpError(400, 'unsupported_image_type', 'Only image/jpeg and image/png are supported.');
+  if (mimeType === 'image/webp') return stripWebpMetadata(buffer);
+  throw new HttpError(400, 'unsupported_image_type',
+    'Only image/jpeg, image/png and image/webp are supported.');
 }
 
 function stripJpegMetadata(buffer) {
@@ -98,4 +100,55 @@ function stripPngMetadata(buffer) {
     }
   }
   throw new HttpError(400, 'invalid_image', 'PNG has no IEND chunk.');
+}
+
+const WEBP_DROP_CHUNKS = new Set(['EXIF', 'XMP ']);
+
+function stripWebpMetadata(buffer) {
+  if (buffer.length < 20
+    || buffer.toString('ascii', 0, 4) !== 'RIFF'
+    || buffer.toString('ascii', 8, 12) !== 'WEBP') {
+    throw new HttpError(400, 'invalid_image', 'File does not look like a WebP image.');
+  }
+  const riffEnd = 8 + buffer.readUInt32LE(4);
+  if (riffEnd > buffer.length || riffEnd < 20) {
+    throw new HttpError(400, 'invalid_image', 'Truncated WebP container.');
+  }
+  const parts = [];
+  let offset = 12;
+  let sawImageData = false;
+  while (offset < riffEnd) {
+    if (offset + 8 > riffEnd) {
+      throw new HttpError(400, 'invalid_image', 'Truncated WebP chunk.');
+    }
+    const type = buffer.toString('ascii', offset, offset + 4);
+    const size = buffer.readUInt32LE(offset + 4);
+    const chunkEnd = offset + 8 + size + (size % 2);
+    if (chunkEnd > riffEnd) {
+      throw new HttpError(400, 'invalid_image', 'Truncated WebP chunk.');
+    }
+    if (type === 'VP8 ' || type === 'VP8L' || type === 'VP8X' || type === 'ANMF') {
+      sawImageData = true;
+    }
+    if (!WEBP_DROP_CHUNKS.has(type)) {
+      if (type === 'VP8X' && size >= 1) {
+        // Clear EXIF (0x08) and XMP (0x04) feature flags in a copy.
+        const chunk = Buffer.from(buffer.subarray(offset, chunkEnd));
+        chunk[8] &= ~(0x08 | 0x04);
+        parts.push(chunk);
+      } else {
+        parts.push(buffer.subarray(offset, chunkEnd));
+      }
+    }
+    offset = chunkEnd;
+  }
+  if (!sawImageData) {
+    throw new HttpError(400, 'invalid_image', 'WebP is missing image data.');
+  }
+  const body = Buffer.concat(parts);
+  const header = Buffer.alloc(12);
+  header.write('RIFF', 0, 'ascii');
+  header.writeUInt32LE(4 + body.length, 4);
+  header.write('WEBP', 8, 'ascii');
+  return Buffer.concat([header, body]);
 }

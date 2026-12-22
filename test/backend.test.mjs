@@ -1210,3 +1210,316 @@ test('web app contains the blood pressure tab in EN/PL/GA', async () => {
     assert.match(await js.text(), /summariseBloodPressure/);
   });
 });
+
+test('glucose named patterns: dawn, rebound, post-meal, lows, variability, trend', () => {
+  const target = { lowMgDl: 70, highMgDl: 140 };
+  const dawnSeries = [];
+  for (let i = 0; i < 4; i += 1) {
+    dawnSeries.push({ date: `2026-12-1${i}`, time: '21:00', valueMgDl: 110, context: 'evening' });
+    dawnSeries.push({ date: `2026-12-1${i + 1}`, time: '07:00', valueMgDl: 155, context: 'fasting' });
+  }
+  let p = glucoseLogic.summariseGlucose(dawnSeries, target).patterns;
+  assert.equal(p.dawn.detected, true);
+  assert.equal(p.dawn.risePairs, 4);
+  assert.equal(p.rebound.detected, false);
+  assert.equal(p.highFasting.detected, true);
+  assert.equal(p.timeInRange.detected, true);
+  assert.equal(p.rangePercents.abovePercent, 50);
+
+  const reboundSeries = [];
+  for (let i = 0; i < 3; i += 1) {
+    reboundSeries.push({ date: `2026-12-1${i}`, time: '22:30', valueMgDl: 58, context: 'evening' });
+    reboundSeries.push({ date: `2026-12-1${i + 1}`, time: '07:00', valueMgDl: 175, context: 'fasting' });
+  }
+  p = glucoseLogic.summariseGlucose(reboundSeries, target).patterns;
+  assert.equal(p.rebound.detected, true);
+  assert.equal(p.dawn.detected, false); // low-evening pairs excluded from dawn
+  assert.equal(p.lows.detected, true);
+  assert.equal(p.lows.morningOrNightCount, 3);
+
+  const mealSeries = [];
+  for (let i = 0; i < 3; i += 1) {
+    mealSeries.push({ date: `2026-12-1${i}`, time: '07:00', valueMgDl: 105, context: 'fasting' });
+    mealSeries.push({ date: `2026-12-1${i}`, time: '09:00', valueMgDl: 205, context: 'after_meal' });
+    mealSeries.push({ date: `2026-12-1${i}`, time: '13:00', valueMgDl: 62, context: 'other' });
+    mealSeries.push({ date: `2026-12-1${i}`, time: '19:00', valueMgDl: 150, context: 'after_meal' });
+  }
+  p = glucoseLogic.summariseGlucose(mealSeries, target).patterns;
+  assert.equal(p.postMeal.detected, true);
+  assert.equal(p.breakfast.detected, true);
+  assert.equal(p.delayedLow.detected, true);
+  assert.equal(p.delayedLow.count, 3);
+
+  const flatSeries = [];
+  for (let i = 0; i < 3; i += 1) {
+    flatSeries.push({ date: `2026-12-1${i}`, time: '21:00', valueMgDl: 118, context: 'evening' });
+    flatSeries.push({ date: `2026-12-1${i + 1}`, time: '07:00', valueMgDl: 126, context: 'fasting' });
+  }
+  p = glucoseLogic.summariseGlucose(flatSeries, target).patterns;
+  assert.equal(p.flatOvernight.detected, true);
+  assert.equal(p.dawn.detected, false);
+
+  // Variability + rising trend + weekend over two weeks.
+  const trendSeries = [];
+  for (let i = 0; i < 14; i += 1) {
+    const date = new Date(Date.UTC(2026, 11, 7 + i)).toISOString().slice(0, 10);
+    trendSeries.push({ date, time: '07:00', valueMgDl: i < 7 ? 80 : 200, context: 'fasting' });
+  }
+  p = glucoseLogic.summariseGlucose(trendSeries, target).patterns;
+  assert.equal(p.trend.detected, true);
+  assert.equal(p.trend.direction, 'rising');
+  assert.equal(p.variability.detected, true);
+
+  const weekendSeries = [
+    { date: '2026-12-19', time: '12:00', valueMgDl: 190, context: 'other' }, // Sat
+    { date: '2026-12-20', time: '12:00', valueMgDl: 195, context: 'other' }, // Sun
+    { date: '2026-12-26', time: '12:00', valueMgDl: 185, context: 'other' }, // Sat
+    { date: '2026-12-21', time: '12:00', valueMgDl: 120, context: 'other' },
+    { date: '2026-12-22', time: '12:00', valueMgDl: 118, context: 'other' },
+    { date: '2026-12-23', time: '12:00', valueMgDl: 122, context: 'other' },
+  ];
+  p = glucoseLogic.summariseGlucose(weekendSeries, target).patterns;
+  assert.equal(p.weekend.detected, true);
+
+  // Insufficient data: nothing claimed from one or two readings.
+  p = glucoseLogic.summariseGlucose(
+    [{ date: '2026-12-20', time: '07:00', valueMgDl: 300, context: 'fasting' }], target).patterns;
+  assert.equal(p.dawn.detected, false);
+  assert.equal(p.dawn.insufficientData, true);
+  assert.equal(p.postMeal.detected, false);
+  assert.equal(p.variability.detected, false);
+  assert.equal(p.trend.detected, false);
+  assert.equal(p.highFasting.detected, false);
+  const empty = glucoseLogic.summariseGlucose([], {}).patterns;
+  assert.equal(empty.dawn.pairs, 0);
+  assert.equal(empty.timeInRange.percent, null);
+});
+
+test('blood pressure named patterns: surge, pulse pressure, pulse, arm, nocturnal', () => {
+  const target = { systolic: 135, diastolic: 85 };
+  const series = [];
+  for (let i = 0; i < 4; i += 1) {
+    series.push({ date: `2026-12-1${i}`, time: '07:30', systolic: 152, diastolic: 80, pulse: 104, context: 'morning', arm: 'left' });
+    series.push({ date: `2026-12-1${i}`, time: '20:30', systolic: 128, diastolic: 80, pulse: 72, context: 'evening', arm: 'right' });
+  }
+  let p = bpLogic.summariseBloodPressure(series, target).patterns;
+  assert.equal(p.morningSurge.detected, true);
+  assert.equal(p.pulsePressure.detected, true); // morning PP 70
+  assert.equal(p.highPulse.detected, true);
+  assert.equal(p.armDifference.detected, true);
+  assert.equal(p.bpLoad.detected, true);
+  assert.equal(p.bpLoad.percent, 50);
+  assert.equal(p.isolatedSystolic.detected, false); // 4 of 8, not majority
+  assert.equal(p.nocturnal.detected, false); // no night readings
+
+  const nightSeries = [];
+  for (let i = 0; i < 3; i += 1) {
+    nightSeries.push({ date: `2026-12-1${i}`, time: '02:30', systolic: 118, diastolic: 72, context: 'other' });
+    nightSeries.push({ date: `2026-12-1${i}`, time: '10:00', systolic: 140, diastolic: 86, context: 'other' });
+  }
+  p = bpLogic.summariseBloodPressure(nightSeries, target).patterns;
+  assert.equal(p.nocturnal.detected, true);
+  assert.equal(p.nocturnal.kind, 'dipping');
+
+  const reverseSeries = nightSeries.map((r) => (r.time === '02:30'
+    ? { ...r, systolic: 150 } : r));
+  p = bpLogic.summariseBloodPressure(reverseSeries, target).patterns;
+  assert.equal(p.nocturnal.kind, 'reverse');
+
+  // First reading higher than repeats, day-to-day variability, weekend.
+  const sessionSeries = [];
+  const days = ['2026-12-19', '2026-12-20', '2026-12-26', '2026-12-21', '2026-12-22'];
+  const firsts = [160, 158, 162, 130, 128];
+  days.forEach((date, i) => {
+    sessionSeries.push({ date, time: '08:00', systolic: firsts[i], diastolic: 84, context: 'morning' });
+    sessionSeries.push({ date, time: '08:05', systolic: firsts[i] - 16, diastolic: 82, context: 'morning' });
+  });
+  p = bpLogic.summariseBloodPressure(sessionSeries, target).patterns;
+  assert.equal(p.firstReading.detected, true);
+  assert.equal(p.dayToDay.detected, true);
+  assert.equal(p.weekend.detected, true);
+
+  const isolated = [];
+  for (let i = 0; i < 4; i += 1) {
+    isolated.push({ date: `2026-12-1${i}`, time: '09:00', systolic: 150, diastolic: 78, context: 'morning' });
+  }
+  p = bpLogic.summariseBloodPressure(isolated, target).patterns;
+  assert.equal(p.isolatedSystolic.detected, true);
+
+  // Insufficient data guards.
+  p = bpLogic.summariseBloodPressure(
+    [{ date: '2026-12-20', time: '07:30', systolic: 180, diastolic: 90, pulse: 120, context: 'morning', arm: 'left' }],
+    target).patterns;
+  assert.equal(p.morningSurge.detected, false);
+  assert.equal(p.highPulse.detected, false);
+  assert.equal(p.armDifference.detected, false);
+  assert.equal(p.nocturnal.detected, false);
+  assert.equal(bpLogic.summariseBloodPressure([], {}).patterns.bpLoad.percent, null);
+});
+
+test('WebP images accepted, EXIF/XMP chunks stripped, flags cleared', () => {
+  function chunk(type, data) {
+    const buf = Buffer.alloc(8 + data.length + (data.length % 2));
+    buf.write(type, 0, 'ascii');
+    buf.writeUInt32LE(data.length, 4);
+    data.copy(buf, 8);
+    return buf;
+  }
+  const vp8xData = Buffer.alloc(10);
+  vp8xData[0] = 0x08 | 0x04; // EXIF + XMP flags
+  const body = Buffer.concat([
+    chunk('VP8X', vp8xData),
+    chunk('EXIF', Buffer.from('SECRET-GPS-DATA')),
+    chunk('XMP ', Buffer.from('<x:xmpmeta>SECRET</x:xmpmeta>')),
+    chunk('VP8 ', Buffer.from([0x10, 0x00, 0x00])),
+  ]);
+  const webp = Buffer.concat([
+    Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBP'), body,
+  ]);
+  webp.writeUInt32LE(4 + body.length, 4);
+  const stripped = decodeAndStripImage(webp.toString('base64'), 'image/webp', 1024 * 1024);
+  assert.equal(stripped.includes(Buffer.from('SECRET')), false);
+  assert.equal(stripped.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(stripped.readUInt32LE(4), stripped.length - 8);
+  assert.equal(stripped[20] & (0x08 | 0x04), 0); // VP8X flags cleared
+  // Validation accepts webp envelope and data URL (scan + extraction).
+  const ok = validateClientRequest(
+    { imageBase64: webp.toString('base64'), mimeType: 'image/webp', selectedType: 'other_medical' },
+    'detect');
+  assert.equal(ok.mimeType, 'image/webp');
+  const okUrl = validateClientRequest(
+    { imageDataUrl: `data:image/webp;base64,${webp.toString('base64')}`, language: 'pl' },
+    'glucose');
+  assert.equal(okUrl.mimeType, 'image/webp');
+  assert.throws(
+    () => decodeAndStripImage(Buffer.from('not a webp').toString('base64'), 'image/webp', 1024),
+    /does not look like a WebP/,
+  );
+  assert.throws(
+    () => validateClientRequest(
+      { imageBase64: 'AAAA', mimeType: 'image/gif', selectedType: 'other_medical' }, 'detect'),
+    /image\/webp are supported/,
+  );
+});
+
+test('glucose morning-high education: night shapes and insufficient overnight data', () => {
+  const target = { lowMgDl: 70, highMgDl: 140 };
+  const nights = (nightReadings, waking) => {
+    const series = [];
+    for (let i = 0; i < 3; i += 1) {
+      nightReadings.forEach(([time, valueMgDl]) => series.push(
+        { date: `2026-12-1${i + 1}`, time, valueMgDl, context: 'other' }));
+      series.push({ date: `2026-12-1${i + 1}`, time: '07:00', valueMgDl: waking, context: 'fasting' });
+    }
+    return glucoseLogic.summariseGlucose(series, target).patterns.morningHigh;
+  };
+  // Night low then high waking -> rebound shape.
+  let m = nights([['02:30', 55], ['05:00', 90]], 175);
+  assert.equal(m.reboundNightDetected, true);
+  assert.equal(m.dawnRiseNightDetected, false);
+  assert.equal(m.showEducation, true);
+  // Gradual rise 04:00-06:00 to waking, no low -> dawn shape.
+  m = nights([['00:00', 105], ['02:30', 108], ['05:00', 118]], 160);
+  assert.equal(m.dawnRiseNightDetected, true);
+  assert.equal(m.reboundNightDetected, false);
+  // High all night -> insufficient basal possibility shape.
+  m = nights([['00:00', 165], ['02:30', 170], ['05:00', 168]], 172);
+  assert.equal(m.highAllNightDetected, true);
+  assert.equal(m.dawnRiseNightDetected, false);
+  // Repeated high waking, no night readings -> education + schedule hint.
+  m = glucoseLogic.summariseGlucose([
+    { date: '2026-12-10', time: '07:00', valueMgDl: 170, context: 'fasting' },
+    { date: '2026-12-11', time: '07:00', valueMgDl: 165, context: 'fasting' },
+  ], target).patterns.morningHigh;
+  assert.equal(m.showEducation, true);
+  assert.equal(m.insufficientOvernightData, true);
+  assert.equal(m.classifiedNights, 0);
+  // Single high morning / normal mornings -> no education box.
+  m = glucoseLogic.summariseGlucose(
+    [{ date: '2026-12-10', time: '07:00', valueMgDl: 300, context: 'fasting' }], target)
+    .patterns.morningHigh;
+  assert.equal(m.showEducation, false);
+  m = nights([['02:30', 100], ['05:00', 105]], 112);
+  assert.equal(m.showEducation, false);
+});
+
+test('glucose extra patterns: foot-on-floor, pizza, delayed rise, tags', () => {
+  const target = { lowMgDl: 70, highMgDl: 140 };
+  const series = [];
+  for (let i = 0; i < 3; i += 1) {
+    const d = `2026-12-1${i}`;
+    // Foot-on-the-floor: waking in range, rise before food.
+    series.push({ date: d, time: '07:00', valueMgDl: 110, context: 'fasting' });
+    series.push({ date: d, time: '08:30', valueMgDl: 165, context: 'other' });
+    // Pizza effect with fatty-meal tag.
+    series.push({ date: d, time: '13:00', valueMgDl: 210, context: 'after_meal', tags: ['fatty_meal'] });
+    series.push({ date: d, time: '15:00', valueMgDl: 150, context: 'other' });
+    series.push({ date: d, time: '17:30', valueMgDl: 205, context: 'other' });
+    // Delayed low after exercise; night low after alcohol.
+    series.push({ date: d, time: '18:00', valueMgDl: 130, context: 'other', tags: ['exercise'] });
+    series.push({ date: d, time: '23:00', valueMgDl: 60, context: 'evening', tags: ['alcohol'] });
+    series.push({ date: `2026-12-1${i + 1}`, time: '03:00', valueMgDl: 58, context: 'other' });
+  }
+  let p = glucoseLogic.summariseGlucose(series, target).patterns;
+  assert.equal(p.footOnFloor.detected, true);
+  assert.equal(p.pizzaEffect.detected, true);
+  assert.equal(p.pizzaEffect.fattyMealCount, 3);
+  assert.equal(p.exerciseLow.detected, true);
+  assert.equal(p.alcoholLow.detected, true);
+
+  // Delayed post-meal rise without an early high.
+  const delayed = [];
+  for (let i = 0; i < 2; i += 1) {
+    delayed.push({ date: `2026-12-2${i}`, time: '13:00', valueMgDl: 125, context: 'after_meal' });
+    delayed.push({ date: `2026-12-2${i}`, time: '17:00', valueMgDl: 195, context: 'other' });
+  }
+  p = glucoseLogic.summariseGlucose(delayed, target).patterns;
+  assert.equal(p.delayedMealRise.detected, true);
+  assert.equal(p.pizzaEffect.detected, false);
+
+  // Tag comparisons need >=3 tagged and >=3 untagged.
+  const tagged = [];
+  for (let i = 0; i < 3; i += 1) {
+    tagged.push({ date: `2026-12-1${i}`, time: '16:00', valueMgDl: 200, context: 'other', tags: ['steroid', 'illness', 'period', 'night_shift'] });
+    tagged.push({ date: `2026-12-1${i}`, time: '16:30', valueMgDl: 120, context: 'other' });
+  }
+  p = glucoseLogic.summariseGlucose(tagged, target).patterns;
+  assert.equal(p.steroid.detected, true);
+  assert.equal(p.illness.detected, true);
+  assert.equal(p.period.detected, true);
+  assert.equal(p.nightShift.detected, true);
+  // No tags -> no tag patterns claimed.
+  p = glucoseLogic.summariseGlucose(tagged.map(({ tags, ...r }) => r), target).patterns;
+  assert.equal(p.steroid.detected, false);
+  assert.equal(p.exerciseLow.detected, false);
+});
+
+test('glucose extract tags: known tags survive, unknown dropped, prompt cues', () => {
+  const out = validateGlucoseExtract({ readings: [{
+    date: '2026-12-20', time: '07:30', value: 132, unit: 'mg/dl',
+    context: 'fasting', tags: ['exercise', 'exercise', 'bogus', 'alcohol'],
+    confidence: 'high', name: 'Secret Person',
+  }] });
+  assert.deepEqual(out.readings[0].tags, ['exercise', 'alcohol']);
+  assert.equal('name' in out.readings[0], false);
+  const prompt = buildGlucoseExtractPrompt('pl');
+  for (const cue of ['wysiłek', 'alkohol', 'choroba', 'steryd', 'tłusty posiłek',
+    'miesiączka', 'nocna zmiana', 'zmiana miejsca wkłucia']) {
+    assert.match(prompt, new RegExp(cue));
+  }
+});
+
+test('web app contains morning-high education and tag wording EN/PL/GA', async () => {
+  await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of ['dawn phenomenon', 'efekt brzasku', 'éirí gréine',
+      'Somogyi', 'lipohypertrophy', 'lipohipertrofię', 'foot-on-the-floor',
+      'pizza effect', 'efektem pizzy', 'Wysiłek', 'Nocna zmiana',
+      '02:00–03:00', '04:00–06:00', 'CGM']) {
+      assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    }
+    const js = await (await fetch(`${base}/glucose.js`)).text();
+    assert.match(js, /morningHigh/);
+    assert.match(js, /footOnFloor/);
+  });
+});

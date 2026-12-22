@@ -373,6 +373,8 @@ export function validateDescription(value, scanType, language = 'en') {
 
 export const GLUCOSE_CONTEXTS = ['fasting', 'before_meal', 'after_meal', 'evening', 'other'];
 export const GLUCOSE_UNITS = ['mg/dl', 'mmol/l'];
+export const GLUCOSE_TAGS = ['exercise', 'alcohol', 'illness', 'steroid',
+  'fatty_meal', 'period', 'night_shift', 'injection_site'];
 export const MAX_EXTRACTED_READINGS = 100;
 const MGDL_PER_MMOLL = 18.01559;
 
@@ -430,6 +432,9 @@ export function validateGlucoseExtract(value) {
     const context = r.context === null || r.context === undefined || r.context === ''
       ? 'other' : reqEnum(r.context, GLUCOSE_CONTEXTS, `${label}.context`);
     const valueMgDl = normalisedUnit === 'mmol/l' ? numeric * MGDL_PER_MMOLL : numeric;
+    // Optional context tags: only known tags survive, deduplicated.
+    const tags = Array.isArray(r.tags)
+      ? [...new Set(r.tags.filter((t) => GLUCOSE_TAGS.includes(t)))] : [];
     return {
       date: glucoseDate(r.date),
       time: glucoseTime(r.time),
@@ -437,6 +442,7 @@ export function validateGlucoseExtract(value) {
       unit: normalisedUnit,
       valueMgDl: Math.round(valueMgDl * 10) / 10,
       context,
+      tags,
       confidence: CONFIDENCE.includes(r.confidence) ? r.confidence : 'low',
       plausible: valueMgDl >= 20 && valueMgDl <= 600,
     };
@@ -516,9 +522,9 @@ export function validateClientRequest(body, kind) {
   // Glucose / blood-pressure extraction accepts a data URL (web) or the same base64
   // envelope as the scan endpoints (mobile); normalise to base64+mime.
   if ((kind === 'glucose' || kind === 'blood_pressure') && typeof body.imageDataUrl === 'string' && body.imageDataUrl.length > 0) {
-    const match = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(body.imageDataUrl.trim());
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(body.imageDataUrl.trim());
     if (!match) {
-      throw new HttpError(400, 'invalid_image', 'imageDataUrl must be a base64 JPEG or PNG data URL.');
+      throw new HttpError(400, 'invalid_image', 'imageDataUrl must be a base64 JPEG, PNG or WebP data URL.');
     }
     body.mimeType = match[1];
     body.imageBase64 = match[2];
@@ -530,8 +536,9 @@ export function validateClientRequest(body, kind) {
   if (body.fileName !== undefined && (typeof body.fileName !== 'string' || body.fileName.length > 255)) {
     throw new HttpError(400, 'invalid_request', 'fileName must be a string of at most 255 characters.');
   }
-  if (!['image/jpeg', 'image/png'].includes(body.mimeType)) {
-    throw new HttpError(400, 'unsupported_image_type', 'Only image/jpeg and image/png are supported.');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(body.mimeType)) {
+    throw new HttpError(400, 'unsupported_image_type',
+      'Only image/jpeg, image/png and image/webp are supported.');
   }
   // Description language: 'en' (default), 'pl' or 'ga' (Irish). The model writes the
   // description text in this language; Kaggle class labels stay as-is.

@@ -297,6 +297,13 @@ export function buildGlucoseExtractPrompt(language = 'en') {
     'context one of "fasting" (before breakfast / on waking / Polish: na czczo, rano),',
     '"before_meal" (Polish: przed posiłkiem), "after_meal" (Polish: po posiłku, 2h po),',
     '"evening" (Polish: wieczorem, przed snem) or "other" when no context is written,',
+    'tags: an array (possibly empty) of context tags written next to the reading,',
+    'only from "exercise" (Polish: wysiłek, trening, sport), "alcohol" (alkohol, piwo, wino),',
+    '"illness" (choroba, infekcja, gorączka), "steroid" (steryd, prednizon, lek),',
+    '"fatty_meal" (tłusty posiłek, pizza), "period" (miesiączka, okres),',
+    '"night_shift" (nocna zmiana, nocka) and "injection_site" (zmiana miejsca wkłucia,',
+    'nowe miejsce). Never return medication names or doses — the "steroid" tag only',
+    'marks that a steroid/medication note was written. Empty array when nothing is written,',
     'and confidence "low", "medium" or "high" for how clearly that reading is written',
     '(unclear or ambiguous digits, e.g. 1/7 or 3/8, must be "low").',
     'At most 100 readings, in the order written. If the photo contains no glucose',
@@ -304,7 +311,7 @@ export function buildGlucoseExtractPrompt(language = 'en') {
     'do not say whether they are high or low, and give no medical advice.',
     'Return JSON exactly in this shape:',
     '{"readings":[{"date":"2026-12-20","time":"07:30","value":132,"unit":"mg/dl",',
-    '"context":"fasting","confidence":"high"}]}',
+    '"context":"fasting","tags":[],"confidence":"high"}]}',
     'Use null (not an empty string) for a missing date or time.',
   ].join(' ');
 }
