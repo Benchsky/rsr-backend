@@ -1,5 +1,6 @@
 export const SCAN_TYPES = [
-  'chest_xray', 'brain_mri', 'kidney_ct', 'breast_mammography', 'ultrasound', 'other_medical',
+  'chest_xray', 'brain_mri', 'kidney_ct', 'breast_mammography', 'ultrasound',
+  'liver_ct', 'liver_ultrasound', 'pancreas_ct', 'other_medical',
 ];
 export const DETECTED_TYPES = [...SCAN_TYPES, 'not_a_scan', 'uncertain'];
 export const STYLES = ['plain', 'student', 'systematic'];
@@ -24,6 +25,20 @@ export const KAGGLE_CLASSES = {
   // map to "uncertain". Labels are visual similarity for education
   // only, never a cancer (or no-cancer) diagnosis.
   ultrasound: ['normal', 'benign', 'malignant'],
+  // LiTS Liver Tumor Segmentation Benchmark (130 CT scans with liver /
+  // tumour segmentation masks). Classes here are a coarse educational
+  // mapping of that segmentation basis: a slice with no marked focal
+  // liver change, a slice with a focal area worth a closer look, or
+  // uncertain. Never a cancer present/absent determination.
+  liver_ct: ['normal', 'tumour', 'uncertain'],
+  // Dataset of B-mode fatty liver ultrasound images (Byra et al.):
+  // 55 images, 17 normal / 38 fatty. Small catalogue basis; classes are
+  // visual similarity for education only, never a fatty-liver diagnosis.
+  liver_ultrasound: ['normal', 'fatty', 'uncertain'],
+  // Pancreatic CT Images (Kaggle jayaprakashpondy/pancreatic-ct-images):
+  // 1411 axial pancreas CT slices labelled tumour / non-tumour. Labels
+  // are visual similarity for education only, never a cancer diagnosis.
+  pancreas_ct: ['normal', 'tumour', 'uncertain'],
   // Generic fallback for any other medical image: no Kaggle class set
   // applies, so the only allowed closestClass is "uncertain" (handled
   // in normaliseClass) and the description itself says what the image
@@ -257,6 +272,43 @@ export function validateDescription(value, scanType, language = 'en') {
   // validated (class allow-list and in-image coordinates included).
   const findings = rawFindings.slice(0, 8).map((f, i) => validateFinding(f, i, scanType, language));
   let verdict = reqEnum(value.verdict, VERDICTS, 'verdict');
+  // Consistency: naming a medical image kind while claiming the image is
+  // not a medical scan is contradictory (live panoramic dental X-ray
+  // 2026-12-22: imageKind "Panoramic dental X-ray" + verdict not_a_scan,
+  // twice). Reject so the server repair-retries with that named; a truly
+  // non-medical image names no medical kind and passes as not_a_scan.
+  const kindText = cleanText(value.imageKind, 80);
+  if (verdict === 'not_a_scan' && kindText &&
+      /x-?ray|mri|\bct\b|ultrasound|sonogram|mammogram|endoscop|oct|dental|radiograph|scan|skin photo|zdjęcie|rtg|usg|tomograf|rezonans|endoskop|skóry/i.test(kindText)) {
+    throw new HttpError(502, 'invalid_provider_response',
+      `verdict "not_a_scan" contradicts imageKind "${kindText}": this is a medical image, describe it instead of rejecting it.`);
+  }
+  // Findings discipline (live kidney CT + endoscopy retest 2026-12-22:
+  // the aorta, IVC and a smooth normal bowel wall were listed as
+  // "possible worrying findings"). A finding must be an area worth a
+  // closer look: reject a finding that is just a named normal organ /
+  // vessel, or whose own text calls it normal / unremarkable, so the
+  // server repair-retries naming the problem. Normal anatomy belongs
+  // in visibleStructures, never in findings.
+  for (const f of findings) {
+    if (/^(left|right)?\s*(kidney|liver|pancreas|spleen|aorta|inferior vena cava|ivc|vertebra|vertebral body|lung|breast|bowel|inner lining|nerka|wątroba|trzustka|śledziona|tętnica|żyła główna|kręg|płuco|pierś|jelito)$/i.test(f.title.trim())) {
+      throw new HttpError(502, 'invalid_provider_response',
+        `finding title "${f.title}" is just a normal anatomical structure: findings must list only areas worth a closer look, normal anatomy belongs in visibleStructures.`);
+    }
+    if (/normal appearance|appearing normal|appears normal|no obvious abnormalit|no abnormalit(y|ies) (noted|seen|visible)|unremarkable|normal and possibly abnormal|prawidłowy wygląd|wygląda prawidłowo|bez (wyraźnych )?nieprawidłowości/i.test(`${f.title} ${f.appearance}`)) {
+      throw new HttpError(502, 'invalid_provider_response',
+        `finding "${f.title}" describes itself as normal/unremarkable: remove it from findings (normal anatomy belongs in visibleStructures) or describe the actual area worth a closer look.`);
+    }
+  }
+  // No reassurance wording (live chest retest 2026-12-22: summary said
+  // "normal heart size ... does not suggest any signs of pneumonia").
+  // The app must never state normality or absence of disease; reject
+  // such phrasing in the summary for repair.
+  const summaryRaw = cleanText(value.summary, 1200);
+  if (summaryRaw && /no signs of|does not suggest|doesn't suggest|no evidence of|normal heart|appears healthy|looks healthy|all clear|brak oznak|nie sugeruje|nie ma oznak|prawidłowy rozmiar serca|wygląda zdrowo/i.test(summaryRaw)) {
+    throw new HttpError(502, 'invalid_provider_response',
+      'summary contains reassurance wording (normal / no signs of disease): never state normality or absence of disease; say only that no obvious area was marked and that this does not rule anything out.');
+  }
   // Deterministic consistency reconciliation (never hide a finding, never
   // claim a finding that has no highlight):
   if (findings.length > 0 && (verdict === 'nothing_detected' || verdict === 'not_a_scan')) verdict = 'possible_finding';

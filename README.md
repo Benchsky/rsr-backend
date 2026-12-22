@@ -2,7 +2,8 @@
 
 Server side for the mobile app. It implements `../docs/API_CONTRACT.md`
 exactly, so the demo can read **any** uploaded chest X-ray / brain MRI /
-kidney CT / breast mammogram / ultrasound / other medical image with full
+kidney CT / breast mammogram / ultrasound / liver CT / liver ultrasound /
+pancreas CT / other medical image with full
 functionality (auto-detection, structured English
 description, highlight coordinates, nothing-detected handling) instead of
 mock examples.
@@ -43,7 +44,15 @@ Mobile app ──JSON + base64 image──▶ This backend ──vision API─�
   visual similarity only, never a cancer diagnosis), ultrasound
   `normal|benign|malignant` (Kaggle BUSI,
   `aryashah2k/breast-ultrasound-images-dataset`; breast ultrasound only,
-  other body parts → `uncertain`), and `other_medical` always `uncertain`
+  other body parts → `uncertain`), liver CT `normal|tumour|uncertain`
+  (LiTS Liver Tumor Segmentation Benchmark, 130 CT scans; coarse
+  educational mapping of the segmentation basis), liver ultrasound
+  `normal|fatty|uncertain` (Dataset of B-mode fatty liver ultrasound
+  images, Byra et al., 55 images: 17 normal / 38 fatty), pancreas CT
+  `normal|tumour|uncertain` (Kaggle Pancreatic CT Images,
+  `jayaprakashpondy/pancreatic-ct-images`, 1411 tumour/non-tumour
+  slices) — all educational visual similarity only, never a cancer or
+  fatty-liver diagnosis — and `other_medical` always `uncertain`
   (generic category, no dataset classes; description says what the image
   appears to be, non-medical images get verdict `not_a_scan`) — or
   `uncertain` for any type.

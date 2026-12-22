@@ -39,7 +39,7 @@ const DESCRIBE_OK = {
 const NOTHING_OK = {
   ...DESCRIBE_OK,
   verdict: 'nothing_detected',
-  summary: 'No obvious abnormality spotted in this prototype description.',
+  summary: 'No obvious area was marked in this prototype description; this does not rule anything out.',
   notableFeatures: [],
   closestClass: 'normal',
   findings: [],
@@ -457,6 +457,115 @@ test('ultrasound and other_medical: detection, description, class rules', async 
   assert.equal(validateDescription(structuredClone(notMedical), 'other_medical').verdict, 'not_a_scan');
 });
 
+test('liver CT / liver ultrasound / pancreas CT: detection, description, class rules', async () => {
+  const prompts = [];
+  const replies = [
+    { detectedType: 'liver_ct', imageKind: 'Liver CT', confidence: 'high', message: 'Axial CT slice through the liver.' },
+    { detectedType: 'liver_ultrasound', imageKind: 'Liver ultrasound', confidence: 'medium', message: 'B-mode ultrasound of the liver.' },
+    { detectedType: 'pancreas_ct', imageKind: 'Pancreas CT', confidence: 'medium', message: 'Axial CT slice through the pancreas.' },
+  ];
+  const provider = stubProvider(async ({ prompt }) => { prompts.push(prompt); return replies.shift(); });
+  await withServer({ provider }, async (base) => {
+    for (const [selectedType, expected] of [
+      ['other_medical', 'liver_ct'],
+      ['ultrasound', 'liver_ultrasound'],
+      ['kidney_ct', 'pancreas_ct'],
+    ]) {
+      const res = await post(base, '/v1/detect-scan-type', pngBody({ selectedType }));
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).detectedType, expected);
+    }
+    // Detect prompt must teach the abdominal-CT / liver-USG distinctions.
+    assert.match(prompts[0], /"liver_ct"/);
+    assert.match(prompts[0], /"liver_ultrasound"/);
+    assert.match(prompts[0], /"pancreas_ct"/);
+    assert.match(prompts[0], /general abdominal CT slice/);
+    assert.match(prompts[0], /breast or other ultrasound is "ultrasound"/);
+  });
+
+  // Describe prompts carry the category rules + shared discipline rules.
+  const liverCtPrompt = buildDescribePrompt('liver_ct', 'plain');
+  assert.match(liverCtPrompt, /LiTS Liver Tumor Segmentation/);
+  assert.match(liverCtPrompt, /normal \| tumour \| uncertain/);
+  assert.match(liverCtPrompt, /single axial slice; it cannot show the whole organ/);
+  assert.match(liverCtPrompt, /Never state or imply that cancer is present or absent/);
+  const liverUsgPrompt = buildDescribePrompt('liver_ultrasound', 'plain');
+  assert.match(liverUsgPrompt, /fatty liver ultrasound/);
+  assert.match(liverUsgPrompt, /normal \| fatty \| uncertain/);
+  assert.match(liverUsgPrompt, /never a fatty-liver or cancer determination/);
+  const pancreasPrompt = buildDescribePrompt('pancreas_ct', 'plain');
+  assert.match(pancreasPrompt, /jayaprakashpondy\/pancreatic-ct-images/);
+  assert.match(pancreasPrompt, /normal \| tumour \| uncertain/);
+  for (const prompt of [liverCtPrompt, liverUsgPrompt, pancreasPrompt]) {
+    assert.match(prompt, /Findings discipline/);
+    assert.match(prompt, /Never list normal anatomy as a finding/);
+    assert.match(prompt, /No reassurance wording/);
+    assert.match(prompt, /10x10 grid/);
+    assert.match(prompt, /taller-than-wide ellipse/);
+    assert.match(prompt, /patient RIGHT organ/);
+  }
+
+  // Class allow-lists per new category.
+  const base = {
+    verdict: 'possible_finding', imageKind: 'Liver CT',
+    summary: 'One focal area may be worth a closer look.',
+    modalityView: 'Axial CT slice through the liver.',
+    visibleStructures: ['Liver', 'Vertebral body'], notableFeatures: [],
+    closestClass: 'tumour', uncertainty: 'Single slice only.',
+    findings: [{
+      id: 'f1', title: 'Possible focal area of different density',
+      location: 'On the left side of the image, within the liver',
+      appearance: 'A local area of different density.',
+      closestClass: 'uncertain', confidence: 'low',
+      x: 40, y: 40, width: 20, height: 18,
+    }],
+  };
+  assert.equal(validateDescription(structuredClone(base), 'liver_ct').closestClass, 'tumour');
+  assert.equal(validateDescription(structuredClone(base), 'pancreas_ct').closestClass, 'tumour');
+  assert.throws(
+    () => validateDescription({ ...structuredClone(base), closestClass: 'fatty' }, 'liver_ct'),
+    /not a Kaggle class/,
+  );
+  const fatty = { ...structuredClone(base), imageKind: 'Liver ultrasound', closestClass: 'fatty' };
+  fatty.findings[0].closestClass = 'fatty';
+  assert.equal(validateDescription(fatty, 'liver_ultrasound').closestClass, 'fatty');
+  assert.throws(
+    () => validateDescription({ ...structuredClone(base), closestClass: 'cyst' }, 'pancreas_ct'),
+    /not a Kaggle class/,
+  );
+});
+
+test('findings discipline: normal anatomy / reassurance wording rejected for repair', () => {
+  const ok = structuredClone(DESCRIBE_OK);
+  // Kidney retest 2026-12-22: aorta listed as a worrying finding.
+  const aorta = structuredClone(ok);
+  aorta.findings = [{
+    id: 'f1', title: 'Aorta', location: 'Center of the image',
+    appearance: 'The aorta is visible as a tubular structure in the midline, with normal appearance.',
+    closestClass: 'uncertain', confidence: 'high', x: 50, y: 40, width: 12, height: 12,
+  }];
+  assert.throws(() => validateDescription(aorta, 'kidney_ct'), /normal anatomical structure|describes itself as normal/);
+  // A finding that calls itself unremarkable is not a finding.
+  const smooth = structuredClone(ok);
+  smooth.findings[0].title = 'Inner lining texture';
+  smooth.findings[0].appearance = 'The inner lining appears smooth, indicating normal and possibly abnormal areas.';
+  smooth.closestClass = 'uncertain';
+  smooth.findings[0].closestClass = 'uncertain';
+  assert.throws(() => validateDescription(smooth, 'other_medical'), /describes itself as normal/);
+  // Chest retest 2026-12-22: reassuring summary wording.
+  const reassuring = {
+    ...structuredClone(NOTHING_OK),
+    summary: 'The lungs look clear with normal heart size and this does not suggest any signs of pneumonia.',
+  };
+  assert.throws(() => validateDescription(reassuring, 'chest_xray'), /reassurance wording/);
+  // The disciplined nothing-detected wording passes.
+  assert.equal(validateDescription(structuredClone(NOTHING_OK), 'kidney_ct').verdict, 'nothing_detected');
+  // A genuine finding mentioning surrounding normal tissue still passes.
+  const genuine = structuredClone(ok);
+  genuine.findings[0].appearance = 'Round, lower-density area differing from the surrounding kidney tissue.';
+  assert.equal(validateDescription(genuine, 'kidney_ct').verdict, 'possible_finding');
+});
+
 test('overlong provider prose is truncated to caps, not rejected (Polish dental case)', () => {
   // Regression: live Polish other_medical dental description 502'd with
   // "summary must be a non-empty string (max 1200 chars)".
@@ -698,6 +807,24 @@ test('ellipse centre is converted to top-left and oversized ellipses are clamped
   assert.ok(inImage.x >= 0 && inImage.y >= 0);
   assert.ok(inImage.x + inImage.width <= 100 && inImage.y + inImage.height <= 100);
 
+  // A medical imageKind with verdict not_a_scan is contradictory and
+  // must reject for repair (live panoramic dental X-ray, 2026-12-22).
+  assert.throws(
+    () => validateDescription(
+      { ...structuredClone(DESCRIBE_OK), verdict: 'not_a_scan', imageKind: 'Panoramic dental X-ray', closestClass: 'uncertain', findings: [] },
+      'other_medical',
+    ),
+    /contradicts imageKind/,
+  );
+  // A truly non-medical image names no medical kind and passes.
+  assert.equal(
+    validateDescription(
+      { ...structuredClone(DESCRIBE_OK), verdict: 'not_a_scan', imageKind: 'Photo of a cat', closestClass: 'uncertain', findings: [] },
+      'other_medical',
+    ).verdict,
+    'not_a_scan',
+  );
+
   // imageKind passes through for the result heading; missing becomes null.
   assert.equal(validateDescription(structuredClone(DESCRIBE_OK), 'kidney_ct').imageKind, 'Kidney CT');
   const noKind = structuredClone(DESCRIBE_OK);
@@ -712,7 +839,7 @@ test('ellipse centre is converted to top-left and oversized ellipses are clamped
   // matching sides and the image kind/method name.
   const prompt = buildDescribePrompt('other_medical', 'plain', 'pl');
   assert.match(prompt, /x and y are the CENTRE of the highlight ellipse/);
-  assert.match(prompt, /cover the whole visible feature/);
+  assert.match(prompt, /surround the whole visible feature/);
   assert.match(prompt, /typically each be only 5-25 percent/);
   assert.match(prompt, /must NEVER exceed 35 percent/);
   assert.match(prompt, /left side of the image is usually the patient right side/);
@@ -747,6 +874,10 @@ test('root serves the full RSR web app and its assets, no external CDN', async (
     assert.match(html, /href="\/privacy"/);
     assert.match(html, /\/v1\/detect-scan-type/);
     assert.match(html, /\/v1\/describe-scan/);
+    assert.match(html, /Liver CT/);
+    assert.match(html, /TK wątroby/);
+    assert.match(html, /Ultrafhuaim ae/);
+    assert.match(html, /Pancreas CT/);
     assert.match(html, /Nothing detected/);
     assert.match(html, /Nic nie wykryto/);
     assert.match(html, /Níor braitheadh aon rud/);
