@@ -299,6 +299,19 @@ export function validateDescription(value, scanType, language = 'en') {
       throw new HttpError(502, 'invalid_provider_response',
         `finding "${f.title}" describes itself as normal/unremarkable: remove it from findings (normal anatomy belongs in visibleStructures) or describe the actual area worth a closer look.`);
     }
+    // Visible-only findings (live hand X-ray 2026-12-22: "Wrist joint —
+    // clearly visible", "Finger joints — are visible", both low
+    // confidence). A structure merely being visible/outlined names no
+    // abnormality, so reject for repair — unless the text also names a
+    // specific possible abnormality (a visible fracture, mass, darker
+    // area etc. must still pass).
+    const findingText = `${f.title} ${f.appearance}`;
+    const visibleOnly = /clearly visible|is visible|are visible|outlined|widoczny|widoczna|widoczne|widoczni/i.test(findingText);
+    const namesAbnormality = /fracture|broken|mass|lesion|nodule|cyst|tumou?r|opacity|darker|brighter|density|signal|asymmetr|distortion|calcification|swelling|enlarg|narrow|irregular|abnormal|dislocat|erosion|effusion|fluid|shadow|złaman|zmiana|guz|torbiel|ciemniejsz|jaśniejsz|gęstoś|asymetri|obrzęk|powiększ|zwęż|nieregular|nieprawidł|płyn|cień/i.test(findingText);
+    if (visibleOnly && !namesAbnormality) {
+      throw new HttpError(502, 'invalid_provider_response',
+        `finding "${f.title}" only says a structure is visible/outlined and names no specific possible abnormality: remove it from findings (normal anatomy belongs in visibleStructures) or describe the actual area worth a closer look.`);
+    }
   }
   // No reassurance wording (live chest retest 2026-12-22: summary said
   // "normal heart size ... does not suggest any signs of pneumonia").

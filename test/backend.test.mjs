@@ -480,7 +480,14 @@ test('liver CT / liver ultrasound / pancreas CT: detection, description, class r
     assert.match(prompts[0], /"liver_ultrasound"/);
     assert.match(prompts[0], /"pancreas_ct"/);
     assert.match(prompts[0], /general abdominal CT slice/);
-    assert.match(prompts[0], /breast or other ultrasound is "ultrasound"/);
+    assert.match(prompts[0], /breast or other ultrasound without that liver appearance is "ultrasound"/);
+    // Live 2026-12-22 evening: pancreas mass called kidney_ct, fatty
+    // liver USG called generic ultrasound with kidney marked as cyst.
+    assert.match(prompts[0], /FIRST identify which organs are present/);
+    assert.match(prompts[0], /Kidneys merely being visible does NOT make it kidney_ct/);
+    assert.match(prompts[0], /large focal mass sits in the pancreatic region/);
+    assert.match(prompts[0], /hepatorenal contrast/);
+    assert.match(prompts[0], /normal kidney, not a cyst or mass/);
   });
 
   // Describe prompts carry the category rules + shared discipline rules.
@@ -503,7 +510,17 @@ test('liver CT / liver ultrasound / pancreas CT: detection, description, class r
     assert.match(prompt, /10x10 grid/);
     assert.match(prompt, /taller-than-wide ellipse/);
     assert.match(prompt, /patient RIGHT organ/);
+    assert.match(prompt, /Panoramic dental X-ray convention/);
+    assert.match(prompt, /merely being visible, clearly visible or outlined is NOT a finding/);
   }
+  // Abdominal CT describe: systematic organ check + vessel cross-sections.
+  for (const prompt of [liverCtPrompt, pancreasPrompt, buildDescribePrompt('kidney_ct', 'plain')]) {
+    assert.match(prompt, /systematically inspect every abdominal organ/);
+    assert.match(prompt, /large focal mass .* MUST be a finding/);
+    assert.match(prompt, /blood vessels seen in cross-section/);
+  }
+  assert.match(liverUsgPrompt, /never mark the kidney as a cyst or finding/);
+  assert.match(buildDescribePrompt('ultrasound', 'plain'), /never mark it as a cyst, mass or finding/);
 
   // Class allow-lists per new category.
   const base = {
@@ -564,6 +581,24 @@ test('findings discipline: normal anatomy / reassurance wording rejected for rep
   const genuine = structuredClone(ok);
   genuine.findings[0].appearance = 'Round, lower-density area differing from the surrounding kidney tissue.';
   assert.equal(validateDescription(genuine, 'kidney_ct').verdict, 'possible_finding');
+  // Hand X-ray 2026-12-22: visible-only findings name no abnormality.
+  const wrist = structuredClone(ok);
+  wrist.findings = [{
+    id: 'f1', title: 'Wrist joint', location: 'Wrist area',
+    appearance: 'The wrist joint appears to be clearly visible, with the carpal bones outlined.',
+    closestClass: 'uncertain', confidence: 'low', x: 50, y: 70, width: 14, height: 14,
+  }];
+  wrist.closestClass = 'uncertain';
+  assert.throws(() => validateDescription(wrist, 'other_medical'), /only says a structure is visible/);
+  const wristPl = structuredClone(wrist);
+  wristPl.findings[0].title = 'Staw nadgarstkowy';
+  wristPl.findings[0].appearance = 'Staw nadgarstkowy jest wyraźnie widoczny.';
+  assert.throws(() => validateDescription(wristPl, 'other_medical', 'pl'), /only says a structure is visible/);
+  // A visible abnormality must still pass.
+  const fracture = structuredClone(wrist);
+  fracture.findings[0].title = 'Possible fracture line';
+  fracture.findings[0].appearance = 'A dark fracture line is visible across the bone.';
+  assert.equal(validateDescription(fracture, 'other_medical').verdict, 'possible_finding');
 });
 
 test('overlong provider prose is truncated to caps, not rejected (Polish dental case)', () => {
