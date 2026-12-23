@@ -231,29 +231,30 @@
     font-size:19px; font-weight:700; line-height:1; cursor:pointer; }
   .r-cal-dose-toggle.taken { background:#2e7d32; }
 
-  /* Ruthy hub: iOS-style app tiles — clear 3-column grid, coloured
-     rounded tiles, white icon above a short readable label. */
+  /* Ruthy hub: iOS-style app tiles — clear 3-column grid, square
+     transparent pastel tiles with a coloured icon and label. */
   .r-tiles-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:18px auto 0; max-width:560px; }
   .r-tiles-grid .quick-add-wrap { grid-column:1 / -1; margin:0 auto 2px; }
-  button.r-tile { border:0; border-radius:24%; aspect-ratio:1/1; width:100%; padding:14px 8px 12px;
+  button.r-tile { border:2px solid transparent; border-radius:24%; aspect-ratio:1/1; width:100%; padding:14px 8px 12px;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px;
-    color:#fff; cursor:pointer; font:inherit; box-shadow:0 6px 16px rgba(0,0,0,.12);
+    cursor:pointer; font:inherit; box-shadow:0 4px 12px rgba(0,0,0,.06);
     -webkit-tap-highlight-color:transparent; transition:transform .12s ease, filter .12s ease; }
-  button.r-tile:hover { filter:brightness(1.05); }
+  button.r-tile:hover { filter:saturate(1.6); }
   button.r-tile:active { transform:scale(.96); }
   button.r-tile:focus-visible { outline:3px solid var(--teal-dark); outline-offset:3px; }
-  button.r-tile svg { width:48px; height:48px; flex:none; }
+  button.r-tile svg { width:48px; height:48px; flex:none; stroke:currentColor; }
+  button.r-tile svg circle[fill="#fff"] { fill:currentColor; }
   .r-tile-label { font-size:14.5px; font-weight:700; line-height:1.25; text-align:center; }
-  .r-tile-diary { background:linear-gradient(160deg,#ff6482,#e91e63); }
-  .r-tile-reminders { background:linear-gradient(160deg,#ffb340,#f28c13); }
-  .r-tile-meds { background:linear-gradient(160deg,#43c465,#1e9e4a); }
-  .r-tile-appts { background:linear-gradient(160deg,#3aa0ff,#0a6cff); }
-  .r-tile-calendar { background:linear-gradient(160deg,#bf7bf2,#8e44ec); }
-  .r-tile-care { background:linear-gradient(160deg,#4fd2e8,#0e9bb5); }
-  .r-tile-daily { background:linear-gradient(160deg,#7d7bf2,#4a48c9); }
-  .r-tile-diet { background:linear-gradient(160deg,#8bc34a,#558b2f); }
-  .r-tile-period { background:linear-gradient(160deg,#ff8fb3,#ef4f86); }
-  .r-tile-profiles { background:linear-gradient(160deg,#ffb35c,#f07d18); grid-column:2; }
+  .r-tile-diary { background:rgba(233,30,99,.14); border-color:rgba(233,30,99,.35); color:#c2185b; }
+  .r-tile-reminders { background:rgba(255,149,0,.14); border-color:rgba(255,149,0,.35); color:#b25f00; }
+  .r-tile-meds { background:rgba(52,199,89,.14); border-color:rgba(52,199,89,.35); color:#248a3d; }
+  .r-tile-appts { background:rgba(0,122,255,.14); border-color:rgba(0,122,255,.35); color:#0055d4; }
+  .r-tile-calendar { background:rgba(175,82,222,.14); border-color:rgba(175,82,222,.35); color:#8944ab; }
+  .r-tile-care { background:rgba(50,173,230,.14); border-color:rgba(50,173,230,.35); color:#0071a4; }
+  .r-tile-daily { background:rgba(88,86,214,.14); border-color:rgba(88,86,214,.35); color:#3634a3; }
+  .r-tile-diet { background:rgba(126,211,33,.14); border-color:rgba(126,211,33,.35); color:#417505; }
+  .r-tile-period { background:rgba(255,100,130,.14); border-color:rgba(255,100,130,.35); color:#d6336c; }
+  .r-tile-profiles { background:rgba(255,159,10,.14); border-color:rgba(255,159,10,.35); color:#c93400; grid-column:2; }
   @media (max-width:380px) { .r-tiles-grid { gap:10px; } button.r-tile { border-radius:24%; }
     button.r-tile svg { width:40px; height:40px; } .r-tile-label { font-size:13px; } }
 </style>
