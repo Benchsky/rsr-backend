@@ -572,6 +572,14 @@ export function validateMedicationsExtract(value) {
       }
       stock = Math.floor(n);
     }
+    let durationDays = null;
+    if (m.durationDays !== null && m.durationDays !== undefined && m.durationDays !== '') {
+      const n = typeof m.durationDays === 'string' ? Number(m.durationDays) : m.durationDays;
+      if (typeof n !== 'number' || !Number.isFinite(n) || n < 1 || n > 3650) {
+        throw new HttpError(502, 'invalid_provider_response', `${label}.durationDays must be a number 1-3650 or null.`);
+      }
+      durationDays = Math.floor(n);
+    }
     return {
       name,
       doseText: cleanText(m.doseText, 120) ?? '',
@@ -581,6 +589,8 @@ export function validateMedicationsExtract(value) {
       intervalDays,
       startDate: glucoseDate(m.startDate),
       stock,
+      durationDays,
+      endDate: glucoseDate(m.endDate),
       confidence: CONFIDENCE.includes(m.confidence) ? m.confidence : 'low',
     };
   });

@@ -1206,6 +1206,13 @@ test('medications extraction validation: transcription only, personal data strip
   assert.equal(ok.medications[1].stock, null);
   assert.equal(ok.medications[2].intervalDays, 3);
   assert.equal(ok.medications[2].stock, 30);
+  assert.equal(ok.medications[0].durationDays, null);
+  const dur = validateMedicationsExtract({ medications: [
+    { name: 'APAP', doseText: '1 tabletka', times: ['08:00', '20:00'],
+      frequency: 'daily', days: [], intervalDays: 1, startDate: null,
+      stock: null, durationDays: 7, endDate: null, confidence: 'high' }] });
+  assert.equal(dur.medications[0].durationDays, 7);
+  assert.equal(dur.medications[0].endDate, null);
   assert.deepEqual(validateMedicationsExtract({ medications: [] }),
       { medications: [], appointments: [], glucoseReadings: [], bpReadings: [] });
   for (const bad of [
@@ -2166,6 +2173,43 @@ test('Ruthy logic: reminders, medication stock, appointments, calendar grouping'
   assert.deepEqual(
     ruthyLogic.doseStatusForDate([med], [], '2026-12-23', '2026-12-23')
       .map((d) => d.status), ['pending', 'pending']);
+  // Dictated medication without a stated quantity: stock is optional,
+  // the med still saves and shows in the calendar today and tomorrow,
+  // with no low-stock warning for the unknown quantity.
+  const apap = ruthyLogic.normaliseMedication(
+    { name: 'APAP', times: ['08:00', '20:00'], stock: null, frequency: 'daily' });
+  assert.ok(apap);
+  assert.equal(apap.stockKnown, false);
+  assert.equal(ruthyLogic.stockDaysLeft(apap), null);
+  assert.equal(ruthyLogic.isLowStock(apap), false);
+  assert.deepEqual(
+    ruthyLogic.doseStatusForDate([apap], [], '2026-12-23', '2026-12-23')
+      .map((d) => d.time + ' ' + d.name), ['08:00 APAP', '20:00 APAP']);
+  assert.deepEqual(
+    ruthyLogic.doseStatusForDate([apap], [], '2026-12-24', '2026-12-23')
+      .map((d) => d.time), ['08:00', '20:00']);
+  const apapStock = ruthyLogic.normaliseMedication(
+    { name: 'APAP', times: ['08:00', '20:00'], stock: 20, frequency: 'daily' });
+  assert.equal(apapStock.stockKnown, true);
+  assert.equal(ruthyLogic.stockDaysLeft(apapStock), 10);
+  // Duration: "for a week" from 2026-12-23 shows in the calendar for
+  // 7 days (23-29 Dec) and not before or after.
+  const weekCourse = ruthyLogic.normaliseMedication(
+    { name: 'APAP', times: ['08:00', '20:00'], stock: null, frequency: 'daily',
+      startDate: '2026-12-23', durationDays: 7 });
+  assert.equal(weekCourse.endDate, '2026-12-29');
+  assert.equal(weekCourse.durationDays, 7);
+  assert.deepEqual(['2026-12-22', '2026-12-23', '2026-12-29', '2026-12-30']
+    .map((d) => ruthyLogic.medicationDueOnDate(weekCourse, d)),
+    [false, true, true, false]);
+  assert.equal(ruthyLogic.doseStatusForDate([weekCourse], [], '2026-12-30', '2026-12-23').length, 0);
+  assert.equal(ruthyLogic.doseStatusForDate([weekCourse], [], '2026-12-29', '2026-12-23').length, 2);
+  const explicitEnd = ruthyLogic.normaliseMedication(
+    { name: 'X', times: ['08:00'], stock: null, startDate: '2026-12-23', endDate: '2026-12-30' });
+  assert.equal(explicitEnd.durationDays, 8);
+  assert.equal(ruthyLogic.medicationDueOnDate(explicitEnd, '2026-12-31'), false);
+  assert.equal(apap.endDate, ''); // no duration: ongoing
+  assert.equal(apap.durationDays, null);
   // Medication frequency: daily default (older entries), selected
   // weekdays, once a week, every other day and every N days.
   assert.equal(med.frequency, 'daily');
@@ -2258,7 +2302,7 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
       'X-Ray — medical images', 'X-Ray — zdjęcia medyczne', 'X-Ray — íomhánna leighis',
       'Ruthy — health assistant: glucose, blood pressure and care routines',
       'Ruthy — asystentka zdrowia: cukier, ciśnienie i rutyny pielęgnacyjne',
-      'Medication calendar', 'Kalendarz leków', 'Féilire cógais',
+      'Medications', 'Leki', 'Cógais',
       'Doctor appointments', 'Wizyty lekarskie', 'Coinní dochtúra',
       'GP / family doctor', 'Lekarz rodzinny / GP', 'Diabetologist', 'Diabetolog',
       'X-ray', 'RTG', 'Mammogram', 'Mammografia', 'Blood test', 'Badanie krwi',
@@ -2447,7 +2491,7 @@ test('Ruthy web: family profiles, period, pill EN/PL/GA, privacy', async () => {
       'porozmawiaj z lekarzem',
       "cat:'Cat',dog:'Dog'", "cat:'Kot',dog:'Pies'", "cat:'Cat',dog:'Madra'",
       'family profiles, period entries',
-      'profile rodzinne, wpisy o miesiączce',
+      'profile rodzinne, wpisy o cyklu menstruacyjnym',
     ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
     const privacy = await (await fetch(`${base}/privacy`)).text();
     assert.match(privacy, /family profiles/);
@@ -2577,6 +2621,12 @@ test('extract-medications text mode: dictated recommendations, consent, cap', as
     assert.equal(seen.imageBuffer, null);
     assert.match(seen.prompt, /dictated or typed/);
     assert.match(seen.prompt, /ignore any/);
+    // Spoken tablet quantity is extracted as stock.
+    assert.match(seen.prompt, /mam 20 tabletek/);
+    // Spoken duration is extracted ("przez tydzień" = 7 days).
+    assert.match(seen.prompt, /przez tydzień/);
+    assert.match(seen.prompt, /durationDays/);
+    assert.match(seen.prompt, /dwadzieścia tabletek/);
     res = await post(base, '/v1/extract-medications',
       { text: 'Aspiryna raz dziennie', language: 'pl', consent: true });
     assert.equal(res.status, 429); // shared daily cap
@@ -2713,6 +2763,52 @@ test('quick add from home: note normalise/group/preview/backup, phrases', async 
     assert.ok(!html.includes("$('r-open-voice').addEventListener('click', function () {\n  ruthyPanel = 'hub';\n  show('home');"));
     // Saving from Ruthy refreshes and shows the Ruthy calendar in place.
     assert.ok(html.includes("if (quickOrigin === 'ruthy')"));
+    // Empty stock field must not skip a dictated medication.
+    assert.ok(!html.includes("stockRaw === '' ? null : RSRRuthy.normaliseMedication"));
+    assert.ok(html.includes("stock: stockRaw === '' ? null : parseInt(stockRaw, 10),\n      frequency: m.frequency"));
+    assert.ok(html.includes('Ile masz tabletek / dawek (opcjonalnie)'));
+    // Medication label is just "Leki" / "Medications" / "Cógais",
+    // not "Kalendarz leków" (calendar entries, hub button, heading).
+    assert.ok(html.includes("meds:'Leki'"));
+    assert.ok(html.includes("meds:'Medications'"));
+    assert.ok(html.includes("meds:'Cógais'"));
+    assert.ok(!html.includes("meds:'Kalendarz leków'"));
+    // Round toggle icon after a medication calendar entry: empty
+    // circle = not marked, green tick = taken, click toggles it via
+    // the same data-r-dose handler as the medication list.
+    assert.ok(html.includes('class="r-cal-dose-toggle'));
+    assert.ok(html.includes('.r-cal-dose-toggle.taken { background:#2e7d32; }'));
+    assert.ok(html.includes('function rCalDoseBtn(l)'));
+    assert.ok(html.includes("{ medId: x.medId, date: date, time: x.time, name: x.name, taken: x.status === 'taken' }"));
+    // "Wziąłem wszystkie leki" button marks all of today's doses taken.
+    assert.ok(html.includes("markAllTaken:'Wziąłem wszystkie leki'"));
+    assert.ok(html.includes("markAllTaken:'I took all my medication'"));
+    assert.ok(html.includes('data-r-dose-all'));
+    // Period label is "Cykl menstruacyjny" / "Menstrual cycle" /
+    // "Timthriall míosta", never "Miesiączka" / "Period" / "Míosta".
+    assert.ok(html.includes("period:'Cykl menstruacyjny'"));
+    assert.ok(html.includes("period:'Menstrual cycle'"));
+    assert.ok(html.includes("period:'Timthriall míosta'"));
+    assert.ok(!html.includes("period:'Miesiączka'"));
+    assert.ok(!html.includes("period:'Period'"));
+    assert.ok(!html.includes("period:'Míosta'"));
+    assert.ok(!html.includes('miesiącz'));
+    // Gentle educational note about irregular cycles + doctor visit.
+    assert.ok(html.includes('periodIrregular'));
+    assert.ok(html.includes('warto porozmawiać o tym z lekarzem'));
+    assert.ok(html.includes('it is worth talking to your doctor'));
+    assert.ok(html.includes('is fiú labhairt le do dhochtúir'));
+    assert.ok(html.includes('rCalDoseBtn(l)'));
+    assert.ok(html.includes('aria-pressed='));
+    // New dictation after a save starts fresh: the previous
+    // transcript is cleared, never appended to.
+    assert.ok(html.includes('function clearQuickTranscript()'));
+    assert.ok(html.includes('quickFreshNote = true'));
+    assert.ok(html.includes('if (quickFreshNote) clearQuickTranscript();'));
+    assert.ok(html.includes('if (total) clearQuickTranscript();'));
+    assert.ok(!html.includes('if (total && !skipped)'));
+    assert.ok(html.includes('medVoiceFresh = true'));
+    assert.ok(html.includes("if (medVoiceFresh) { $('r-med-voice-text').value = '';"));
     assert.ok(html.includes("$('r-top-calendar').scrollIntoView"));
   });
 });

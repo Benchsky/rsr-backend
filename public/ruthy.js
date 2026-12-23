@@ -267,7 +267,11 @@
       ? input.times.filter(isTimeString).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort()
       : [];
     if (times.length === 0) return null;
-    var stock = Math.floor(numOrNull(input.stock, 0, 100000) || 0);
+    var stockValue = numOrNull(input.stock, 0, 100000);
+    var stock = Math.floor(stockValue || 0);
+    // Stock is optional (e.g. dictated without a quantity): unknown
+    // stock must not block saving or trigger low-stock warnings.
+    var stockKnown = input.stockKnown !== false && stockValue !== null;
     var threshold = Math.floor(numOrNull(input.lowThreshold, 0, 1000) || 10);
     var frequency = MED_FREQUENCIES.indexOf(input.frequency) >= 0 ? input.frequency : 'daily';
     var days = validDays(input.days);
@@ -278,17 +282,31 @@
       : frequency === 'every_n_days'
         ? Math.min(365, Math.max(1, Math.floor(numOrNull(input.intervalDays, 1, 365) || 2)))
         : 1;
+    var startDate = isDateString(input.startDate) ? input.startDate : '';
+    // Duration: "for a week" = durationDays 7 from startDate, so the
+    // calendar shows the medication only in that period. An explicit
+    // endDate (last day) wins; duration is derived from it if missing.
+    var durationDays = Math.floor(numOrNull(input.durationDays, 1, 3650) || 0) || null;
+    var endDate = isDateString(input.endDate) &&
+      (!startDate || input.endDate >= startDate) ? input.endDate : '';
+    if (!endDate && durationDays && startDate) endDate = addDays(startDate, durationDays - 1);
+    if (!durationDays && endDate && startDate) {
+      durationDays = dayNumber(endDate) - dayNumber(startDate) + 1;
+    }
     return {
       id: cleanText(input.id, 64) || ('m' + Date.now()),
       name: name,
       doseText: cleanText(input.doseText, 80),
       times: times,
       stock: stock,
+      stockKnown: stockKnown,
       lowThreshold: threshold,
       frequency: frequency,
       days: days,
       intervalDays: intervalDays,
-      startDate: isDateString(input.startDate) ? input.startDate : '',
+      startDate: startDate,
+      endDate: endDate,
+      durationDays: durationDays,
       category: MED_CATEGORIES.indexOf(input.category) >= 0 ? input.category : 'medication',
       personId: cleanPersonId(input.personId),
     };
@@ -300,6 +318,8 @@
   function medicationDueOnDate(med, date) {
     var m = normaliseMedication(med);
     if (!m || !isDateString(date)) return false;
+    if (m.startDate && date < m.startDate) return false;
+    if (m.endDate && date > m.endDate) return false;
     if (m.frequency === 'daily') return true;
     if (m.frequency === 'weekdays' || m.frequency === 'weekly') {
       var wd = new Date(date + 'T12:00:00Z').getUTCDay();
@@ -326,7 +346,7 @@
   // taking the frequency into account.
   function stockDaysLeft(med) {
     var m = normaliseMedication(med);
-    if (!m || m.times.length === 0) return null;
+    if (!m || m.times.length === 0 || !m.stockKnown) return null;
     var perDay = m.times.length;
     if (m.frequency === 'weekdays') perDay = m.times.length * m.days.length / 7;
     else if (m.frequency === 'weekly') perDay = m.times.length / 7;
@@ -337,7 +357,7 @@
   }
   function isLowStock(med) {
     var m = normaliseMedication(med);
-    if (!m) return false;
+    if (!m || !m.stockKnown) return false;
     var days = stockDaysLeft(m);
     return m.stock <= m.lowThreshold || (days !== null && days <= 7);
   }
@@ -368,7 +388,7 @@
   function applyDoseToStock(med, taken) {
     var m = normaliseMedication(med);
     if (!m) return null;
-    m.stock = Math.max(0, m.stock + (taken ? -1 : 1));
+    if (m.stockKnown) m.stock = Math.max(0, m.stock + (taken ? -1 : 1));
     return m;
   }
 

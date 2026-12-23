@@ -211,6 +211,10 @@
     letter-spacing:.4px; margin:18px 0 6px; }
   .r-cal-line { display:flex; gap:10px; align-items:flex-start; padding:5px 0; font-size:15.5px; line-height:1.45; }
   .r-cal-line .r-cal-dot { margin-top:7px; }
+  .r-cal-dose-toggle { flex:none; width:34px; height:34px; margin:-4px 0 -4px 2px; padding:0;
+    border-radius:50%; border:2px solid #2e7d32; background:transparent; color:#fff;
+    font-size:19px; font-weight:700; line-height:1; cursor:pointer; }
+  .r-cal-dose-toggle.taken { background:#2e7d32; }
 </style>
 </head>
 <body>
@@ -731,6 +735,7 @@
         <label><span id="r-med-dose-label"></span><input type="text" id="r-med-dose" maxlength="80"></label>
         <label><span id="r-med-times-label"></span><input type="text" id="r-med-times" value="08:00"></label>
         <label><span id="r-med-stock-label"></span><input type="number" id="r-med-stock" inputmode="numeric" min="0"></label>
+        <label><span id="r-med-duration-label"></span><input type="number" id="r-med-duration" inputmode="numeric" min="1" max="3650"></label>
         <label><span id="r-med-frequency-label"></span><select id="r-med-frequency"></select></label>
         <label id="r-med-interval-wrap"><span id="r-med-interval-label"></span><input type="number" id="r-med-interval" inputmode="numeric" min="1" max="365" value="3"></label>
         <label id="r-med-start-wrap"><span id="r-med-start-label"></span><input type="date" id="r-med-start"></label>
@@ -880,7 +885,7 @@
 'use strict';
 var STRINGS = {
   en: {
-    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy — health assistant: glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder',notes:'Note',care:'Care check',daily:'Daily',period:'Period',scan:'Scan'}, quickAdd:'Add to calendar', quickAddLabel:'Voice note — doctor recommendations', xraySide:'X-Ray — medical images',
+    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy — health assistant: glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder',notes:'Note',care:'Care check',daily:'Daily',period:'Menstrual cycle',scan:'Scan'}, quickAdd:'Add to calendar', quickAddLabel:'Voice note — doctor recommendations', xraySide:'X-Ray — medical images',
     consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
     privacyPolicyLink:'Privacy Policy',
     hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound, liver CT, liver ultrasound, pancreas CT or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
@@ -915,7 +920,7 @@ var STRINGS = {
         locale:'en-US'
   },
   pl: {
-    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy — asystentka zdrowia: cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', previewToday:'Dziś', previewNext:'Następne', previewEmpty:'Nic jeszcze nie zaplanowano — dotknij, aby dodać leki, wizyty i przypomnienia.', previewMore:function(n){return '+'+n+' więcej';}, previewDays:['pon','wt','śr','czw','pt','sob','ndz'], previewTypes:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Lek',appointments:'Wizyta',reminders:'Przypomnienie',notes:'Notatka',care:'Kontrola pielęgnacyjna',daily:'Dziennik',period:'Okres',scan:'Zdjęcie'}, quickAdd:'Dodaj do kalendarza', quickAddLabel:'Notatka głosowa — zalecenia lekarza', xraySide:'X-Ray — zdjęcia medyczne',
+    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy — asystentka zdrowia: cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', previewToday:'Dziś', previewNext:'Następne', previewEmpty:'Nic jeszcze nie zaplanowano — dotknij, aby dodać leki, wizyty i przypomnienia.', previewMore:function(n){return '+'+n+' więcej';}, previewDays:['pon','wt','śr','czw','pt','sob','ndz'], previewTypes:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Lek',appointments:'Wizyta',reminders:'Przypomnienie',notes:'Notatka',care:'Kontrola pielęgnacyjna',daily:'Dziennik',period:'Cykl menstruacyjny',scan:'Zdjęcie'}, quickAdd:'Dodaj do kalendarza', quickAddLabel:'Notatka głosowa — zalecenia lekarza', xraySide:'X-Ray — zdjęcia medyczne',
     consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu utworzenia edukacyjnego opisu. Nie wgram danych osobowych. To nie jest diagnoza.',
     privacyPolicyLink:'Polityka prywatności',
     hint:'RTG klatki piersiowej, MRI mózgu, TK nerek, mammografia piersi, USG, TK wątroby, USG wątroby, TK trzustki lub inne zdjęcie medyczne (np. RTG kości lub zęba, badanie oka, endoskopia, zdjęcie skóry) — typ jest wykrywany automatycznie.',
@@ -950,7 +955,7 @@ var STRINGS = {
         locale:'pl-PL'
   },
   ga: {
-    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf', also:'agus freisin', testResultsHome:'Ruthy — cúntóir sláinte: glúcós, brú fola agus gnáthaimh chúraim', testResultsSubtitle:'Dialann, meabhrúcháin, féilire cógais, coinní agus seiceálacha cúraim', previewToday:'Inniu', previewNext:'Ar aghaidh', previewEmpty:'Níl aon rud pleanáilte go fóill — tapáil chun cógas, coinní agus meabhrúcháin a chur leis.', previewMore:function(n){return '+'+n+' eile';}, previewDays:['Luan','Máirt','Céad','Déard','Aoine','Sath','Domh'], previewTypes:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinne',reminders:'Meabhrúchán',notes:'Nóta',care:'Seiceáil chúraim',daily:'Laethúil',period:'Tréimhse',scan:'Scanadh'}, quickAdd:'Cuir leis an bhféilire', quickAddLabel:'Nóta gutha — moltaí dochtúra', xraySide:'X-Ray — íomhánna leighis',
+    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf', also:'agus freisin', testResultsHome:'Ruthy — cúntóir sláinte: glúcós, brú fola agus gnáthaimh chúraim', testResultsSubtitle:'Dialann, meabhrúcháin, féilire cógais, coinní agus seiceálacha cúraim', previewToday:'Inniu', previewNext:'Ar aghaidh', previewEmpty:'Níl aon rud pleanáilte go fóill — tapáil chun cógas, coinní agus meabhrúcháin a chur leis.', previewMore:function(n){return '+'+n+' eile';}, previewDays:['Luan','Máirt','Céad','Déard','Aoine','Sath','Domh'], previewTypes:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinne',reminders:'Meabhrúchán',notes:'Nóta',care:'Seiceáil chúraim',daily:'Laethúil',period:'Timthriall míosta',scan:'Scanadh'}, quickAdd:'Cuir leis an bhféilire', quickAddLabel:'Nóta gutha — moltaí dochtúra', xraySide:'X-Ray — íomhánna leighis',
     consentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun tuairisc oideachais a ghiniúint. Ní uaslódálfaidh mé sonraí pearsanta. Ní diagnóis é seo.',
     privacyPolicyLink:'Polasaí Príobháideachais',
     hint:'X-gha cliabhraigh, MRI inchinne, CT duáin, mamagram cíche, ultrafhuaim, CT ae, ultrafhuaim ae, CT briseáin nó íomhá leighis eile (m.sh. X-gha cnámh nó fiacla, scan súl, ionscópacht, grianghraf den chraiceann) — braitear an cineál go huathoibríoch.',
@@ -1018,14 +1023,15 @@ var FAMILY_STRINGS = {
     relationships:{me:'Me',son:'Son',daughter:'Daughter',husband:'Husband',wife:'Wife',father:'Father',mother:'Mother',grandmother:'Grandmother',grandfather:'Grandfather',cat:'Cat',dog:'Dog',other:'Other'},
     addProfile:'Add profile', profileNameRequired:'Please enter a name for the new profile.',
     you:'you', delete:'Delete',
-    period:'Period',
-    periodIntro:'A simple local diary of period start and end dates for the selected person. Educational overview only — not a diagnosis.',
+    period:'Menstrual cycle',
+    periodIntro:'A simple local diary of menstrual cycle start and end dates for the selected person. Educational overview only — not a diagnosis.',
     periodStart:'Start date', periodEnd:'End date (optional)', periodNote:'Note (optional)',
-    addPeriod:'Add period entry',
+    addPeriod:'Add menstrual cycle entry',
     periodDisclaimer:'The cycle length and next-start date below are a simple estimate from the dates you recorded, for overview only. They are not for contraception or fertility decisions. Talk to your doctor about contraception, fertility or any worries.',
+    periodIrregular:'Cycles can vary and are sometimes irregular, for example with stress, illness or a change of medication. If your cycle is often very irregular, very short or long, bleeding is very heavy, or there is strong pain, it is worth talking to your doctor about it. This is educational information only, not a diagnosis.',
     cycleAverage:function(n){return 'Average cycle length from your entries: about '+n+' days.';},
-    nextPeriodEstimate:function(d){return 'Estimated next period start: about '+d+' (estimate only).';},
-    cycleNotEnough:'Add at least two period start dates for this person to see an average cycle length estimate.',
+    nextPeriodEstimate:function(d){return 'Estimated next menstrual cycle start: about '+d+' (estimate only).';},
+    cycleNotEnough:'Add at least two menstrual cycle start dates for this person to see an average cycle length estimate.',
     pillHeading:'Contraceptive pill',
     pillIntro:'Record the pill for the person selected above as a daily medication, so it can be marked taken in the medication calendar. Ruthy only counts what you enter — no contraception advice. Follow your doctor and the leaflet.',
     pillName:'Pill name', pillTime:'Time', pillStock:'Pills you have', addPill:'Add contraceptive pill',
@@ -1034,7 +1040,7 @@ var FAMILY_STRINGS = {
   pl: {
     person:'Osoba', me:'Ja', allFamily:'Cała rodzina', unknownPerson:'Członek rodziny (usunięty profil)',
     profiles:'Profile rodzinne',
-    profilesIntro:'Dodaj członków rodziny, aby przypomnienia, leki, wizyty, pomiary, kontrole pielęgnacyjne i wpisy o miesiączce mogły być prowadzone dla każdej osoby. Profile są przechowywane tylko w tej przeglądarce. Usunięcie profilu zachowuje jego wpisy; pokazują się wtedy jako usunięty profil.',
+    profilesIntro:'Dodaj członków rodziny, aby przypomnienia, leki, wizyty, pomiary, kontrole pielęgnacyjne i wpisy o cyklu menstruacyjnym mogły być prowadzone dla każdej osoby. Profile są przechowywane tylko w tej przeglądarce. Usunięcie profilu zachowuje jego wpisy; pokazują się wtedy jako usunięty profil.',
     myProfile:'Mój profil', myName:'Moje imię (opcjonalnie)', ageGroup:'Grupa wiekowa',
     ageGroups:{junior:'Junior (0–17)',adult:'Dorosły (18–64)',senior:'Senior (65+)'},
     saveMyProfile:'Zapisz mój profil', addPerson:'Dodaj członka rodziny',
@@ -1042,14 +1048,15 @@ var FAMILY_STRINGS = {
     relationships:{me:'Ja',son:'Syn',daughter:'Córka',husband:'Mąż',wife:'Żona',father:'Ojciec',mother:'Matka',grandmother:'Babcia',grandfather:'Dziadek',cat:'Kot',dog:'Pies',other:'Inna osoba'},
     addProfile:'Dodaj profil', profileNameRequired:'Wpisz imię dla nowego profilu.',
     you:'Ty', delete:'Usuń',
-    period:'Miesiączka',
-    periodIntro:'Prosty lokalny dziennik dat rozpoczęcia i zakończenia miesiączki dla wybranej osoby. Tylko przegląd edukacyjny — to nie diagnoza.',
+    period:'Cykl menstruacyjny',
+    periodIntro:'Prosty lokalny dziennik dat rozpoczęcia i zakończenia cyklu menstruacyjnego dla wybranej osoby. Tylko przegląd edukacyjny — to nie diagnoza.',
     periodStart:'Data rozpoczęcia', periodEnd:'Data zakończenia (opcjonalnie)', periodNote:'Notatka (opcjonalnie)',
-    addPeriod:'Dodaj wpis o miesiączce',
-    periodDisclaimer:'Długość cyklu i data kolejnej miesiączki poniżej to proste oszacowanie na podstawie zapisanych dat, tylko do przeglądu. Nie służą do decyzji o antykoncepcji ani płodności. O antykoncepcji, płodności i wszelkich obawach porozmawiaj z lekarzem.',
+    addPeriod:'Dodaj wpis o cyklu menstruacyjnym',
+    periodDisclaimer:'Długość cyklu i data kolejnego cyklu menstruacyjnego poniżej to proste oszacowanie na podstawie zapisanych dat, tylko do przeglądu. Nie służą do decyzji o antykoncepcji ani płodności. O antykoncepcji, płodności i wszelkich obawach porozmawiaj z lekarzem.',
+    periodIrregular:'Cykle mogą się różnić i czasem bywają nieregularne, np. pod wpływem stresu, choroby lub zmiany leków. Jeśli cykl często jest bardzo nieregularny, bardzo krótki lub długi, krwawienie jest bardzo obfite albo towarzyszy mu silny ból, warto porozmawiać o tym z lekarzem. To tylko informacja edukacyjna, nie diagnoza.',
     cycleAverage:function(n){return 'Średnia długość cyklu z Twoich wpisów: około '+n+' dni.';},
-    nextPeriodEstimate:function(d){return 'Szacowana data kolejnej miesiączki: około '+d+' (tylko oszacowanie).';},
-    cycleNotEnough:'Dodaj co najmniej dwie daty rozpoczęcia miesiączki dla tej osoby, aby zobaczyć oszacowanie średniej długości cyklu.',
+    nextPeriodEstimate:function(d){return 'Szacowana data kolejnego cyklu menstruacyjnego: około '+d+' (tylko oszacowanie).';},
+    cycleNotEnough:'Dodaj co najmniej dwie daty rozpoczęcia cyklu menstruacyjnego dla tej osoby, aby zobaczyć oszacowanie średniej długości cyklu.',
     pillHeading:'Tabletka antykoncepcyjna',
     pillIntro:'Zapisz tabletkę dla osoby wybranej powyżej jako lek codzienny, aby można było odhaczać ją w kalendarzu leków. Ruthy tylko liczy to, co wpiszesz — bez porad o antykoncepcji. Stosuj się do lekarza i ulotki.',
     pillName:'Nazwa tabletki', pillTime:'Godzina', pillStock:'Ile masz tabletek', addPill:'Dodaj tabletkę antykoncepcyjną',
@@ -1058,7 +1065,7 @@ var FAMILY_STRINGS = {
   ga: {
     person:'Duine', me:'Mise', allFamily:'An teaghlach ar fad', unknownPerson:'Ball teaghlaigh (próifíl scriosta)',
     profiles:'Próifílí teaghlaigh',
-    profilesIntro:'Cuir baill teaghlaigh leis ionas gur féidir meabhrúcháin, cógas, coinní, léamha, seiceálacha cúraim agus iontrálacha míosta a choinneáil do gach duine. Stóráiltear próifílí sa bhrabhsálaí seo amháin. Má scriostar próifíl, fanann a hiontrálacha; taispeántar mar phróifíl scriosta iad ansin.',
+    profilesIntro:'Cuir baill teaghlaigh leis ionas gur féidir meabhrúcháin, cógas, coinní, léamha, seiceálacha cúraim agus iontrálacha timthrialla míosta a choinneáil do gach duine. Stóráiltear próifílí sa bhrabhsálaí seo amháin. Má scriostar próifíl, fanann a hiontrálacha; taispeántar mar phróifíl scriosta iad ansin.',
     myProfile:'Mo phróifíl', myName:'M’ainm (roghnach)', ageGroup:'Aoisghrúpa',
     ageGroups:{junior:'Sóisearach (0–17)',adult:'Duine fásta (18–64)',senior:'Sinsearach (65+)'},
     saveMyProfile:'Sábháil mo phróifíl', addPerson:'Cuir ball teaghlaigh leis',
@@ -1066,14 +1073,15 @@ var FAMILY_STRINGS = {
     relationships:{me:'Mise',son:'Mac',daughter:'Iníon',husband:'Fear céile',wife:'Bean chéile',father:'Athair',mother:'Máthair',grandmother:'Seanmháthair',grandfather:'Seanathair',cat:'Cat',dog:'Madra',other:'Eile'},
     addProfile:'Cuir próifíl leis', profileNameRequired:'Cuir ainm isteach don phróifíl nua, le do thoil.',
     you:'tú', delete:'Scrios',
-    period:'Míosta',
-    periodIntro:'Dialann áitiúil shimplí de dhátaí tosaithe agus deiridh na míosta don duine roghnaithe. Forbhreathnú oideachasúil amháin — ní diagnóis í.',
+    period:'Timthriall míosta',
+    periodIntro:'Dialann áitiúil shimplí de dhátaí tosaithe agus deiridh an timthrialla mhíosta don duine roghnaithe. Forbhreathnú oideachasúil amháin — ní diagnóis í.',
     periodStart:'Dáta tosaithe', periodEnd:'Dáta deiridh (roghnach)', periodNote:'Nóta (roghnach)',
-    addPeriod:'Cuir iontráil mhíosta leis',
+    addPeriod:'Cuir iontráil timthrialla míosta leis',
     periodDisclaimer:'Is meastachán simplí ó na dátaí a thaifead tú iad fad na timthrialla agus dáta an chéad tosaithe eile thíos, le haghaidh forbhreathnaithe amháin. Níl siad le haghaidh cinntí frithghiniúna ná torthúlachta. Labhair le do dhochtúir faoi fhrithghiniúint, torthúlacht nó aon imní.',
+    periodIrregular:'Is féidir le timthriallta athrú agus bíonn siad neamhrialta uaireanta, mar shampla le strus, tinneas nó athrú cógais. Má bhíonn do thimthriall an-neamhrialta go minic, an-ghearr nó an-fhada, má bhíonn an fuiliú an-trom, nó má bhíonn pian láidir ann, is fiú labhairt le do dhochtúir faoi. Faisnéis oideachasúil amháin í seo, ní diagnóis í.',
     cycleAverage:function(n){return 'Meánfhad timthrialla ó d’iontrálacha: thart ar '+n+' lá.';},
-    nextPeriodEstimate:function(d){return 'Meastachán ar thús na chéad mhíosta eile: thart ar '+d+' (meastachán amháin).';},
-    cycleNotEnough:'Cuir dhá dháta tosaithe míosta ar a laghad leis don duine seo chun meastachán ar mheánfhad timthrialla a fheiceáil.',
+    nextPeriodEstimate:function(d){return 'Meastachán ar thús na chéad timthrialla míosta eile: thart ar '+d+' (meastachán amháin).';},
+    cycleNotEnough:'Cuir dhá dháta tosaithe timthrialla míosta ar a laghad leis don duine seo chun meastachán ar mheánfhad timthrialla a fheiceáil.',
     pillHeading:'Piollaire frithghiniúna',
     pillIntro:'Taifead an piollaire don duine roghnaithe thuas mar chógas laethúil, ionas gur féidir é a mharcáil mar thógtha san fhéilire cógais. Ní dhéanann Ruthy ach a gcuireann tú isteach a chomhaireamh — gan comhairle frithghiniúna. Lean do dhochtúir agus an bhileog.',
     pillName:'Ainm an phiollaire', pillTime:'Am', pillStock:'Piollairí atá agat', addPill:'Cuir piollaire frithghiniúna leis',
@@ -1995,7 +2003,7 @@ var GSTRINGS = {
     intro:'Keep a simple diary of blood glucose readings, see them on a chart and prepare a summary to show your doctor. Educational only — not a diagnosis and no dose advice.',
     addHeading:'Add a reading', date:'Date', time:'Time', value:'Value', unit:'Unit', context:'When', note:'Note (optional)',
     contexts:{fasting:'Fasting / morning',before_meal:'Before a meal',after_meal:'After a meal',evening:'Evening',other:'Other'},
-    tagsHeading:'Tags (optional)', tags:{exercise:'Exercise',alcohol:'Alcohol',illness:'Illness',steroid:'Steroid / medication',fatty_meal:'Fatty meal',period:'Period',night_shift:'Night shift',injection_site:'Injection site change'},
+    tagsHeading:'Tags (optional)', tags:{exercise:'Exercise',alcohol:'Alcohol',illness:'Illness',steroid:'Steroid / medication',fatty_meal:'Fatty meal',period:'Menstrual cycle',night_shift:'Night shift',injection_site:'Injection site change'},
     add:'Add reading', added:'Reading saved in this browser.',
     calAsk:'Add to calendar?', calAskMany:function(n){return 'Add to calendar?';}, calYes:'Yes', calNo:'No', calAdded:'Added to the Ruthy calendar.', calSkipped:'Kept in the diary only, not shown in the calendar.',
     formError:'Please fill in the date, time and a positive value.',
@@ -2045,7 +2053,7 @@ var GSTRINGS = {
     intro:'Prosty dzienniczek pomiarów cukru we krwi: wykres i podsumowanie do pokazania lekarzowi. Tylko edukacyjnie — to nie diagnoza i nie porada o dawkach.',
     addHeading:'Dodaj pomiar', date:'Data', time:'Godzina', value:'Wartość', unit:'Jednostka', context:'Kiedy', note:'Notatka (opcjonalnie)',
     contexts:{fasting:'Na czczo / rano',before_meal:'Przed posiłkiem',after_meal:'Po posiłku',evening:'Wieczorem',other:'Inne'},
-    tagsHeading:'Oznaczenia (opcjonalnie)', tags:{exercise:'Wysiłek',alcohol:'Alkohol',illness:'Choroba',steroid:'Steryd / lek',fatty_meal:'Tłusty posiłek',period:'Miesiączka',night_shift:'Nocna zmiana',injection_site:'Zmiana miejsca wkłucia'},
+    tagsHeading:'Oznaczenia (opcjonalnie)', tags:{exercise:'Wysiłek',alcohol:'Alkohol',illness:'Choroba',steroid:'Steryd / lek',fatty_meal:'Tłusty posiłek',period:'Cykl menstruacyjny',night_shift:'Nocna zmiana',injection_site:'Zmiana miejsca wkłucia'},
     add:'Dodaj pomiar', added:'Pomiar zapisany w tej przeglądarce.',
     calAsk:'Dodać do kalendarza?', calAskMany:function(n){return 'Dodać do kalendarza?';}, calYes:'Tak', calNo:'Nie', calAdded:'Dodano do kalendarza Ruthy.', calSkipped:'Zostaje tylko w dzienniku, bez pokazywania w kalendarzu.',
     formError:'Uzupełnij datę, godzinę i dodatnią wartość.',
@@ -2094,7 +2102,7 @@ var GSTRINGS = {
     intro:'Dialann shimplí de léamha glúcóis fola, cairt, agus achoimre le taispeáint do do dhochtúir. Oideachas amháin — ní diagnóis é agus níl comhairle dáileoige ann.',
     addHeading:'Cuir léamh leis', date:'Dáta', time:'Am', value:'Luach', unit:'Aonad', context:'Cathain', note:'Nóta (roghnach)',
     contexts:{fasting:'Ar troscadh / ar maidin',before_meal:'Roimh bhéile',after_meal:'Tar éis béile',evening:'Tráthnóna',other:'Eile'},
-    tagsHeading:'Clibeanna (roghnach)', tags:{exercise:'Aclaíocht',alcohol:'Alcól',illness:'Tinneas',steroid:'Stéaróideach / cógas',fatty_meal:'Béile sailleach',period:'Tréimhse',night_shift:'Seal oíche',injection_site:'Athrú láthair insteallta'},
+    tagsHeading:'Clibeanna (roghnach)', tags:{exercise:'Aclaíocht',alcohol:'Alcól',illness:'Tinneas',steroid:'Stéaróideach / cógas',fatty_meal:'Béile sailleach',period:'Timthriall míosta',night_shift:'Seal oíche',injection_site:'Athrú láthair insteallta'},
     add:'Cuir léamh leis', added:'Léamh sábháilte sa bhrabhsálaí seo.',
     calAsk:'Cuir leis an bhféilire?', calAskMany:function(n){return 'Cuir leis an bhféilire?';}, calYes:'Sea', calNo:'Ní hea', calAdded:'Curtha leis an bhféilire Ruthy.', calSkipped:'Coimeádta sa dialann amháin, gan a thaispeáint san fhéilire.',
     formError:'Líon an dáta, an t-am agus luach dearfach, le do thoil.',
@@ -2281,7 +2289,7 @@ function glucosePatternLines(sum) {
       alcoholLow:function(n){return n+' raz(y) niski pomiar wystąpił w ciągu 12 godzin po pomiarach oznaczonych jako alkohol — nocne spadki po alkoholu to znany wzorzec; warto wspomnieć lekarzowi.';},
       steroidHigh:function(a,b,u){return 'Pomiary popołudniowe/wieczorne oznaczone jako steryd/lek: średnio '+a+' '+u+', o tej samej porze bez oznaczenia '+b+' '+u+'.';},
       illnessHigh:function(a,b,u){return 'Pomiary oznaczone jako choroba: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+' — choroba często podnosi cukier.';},
-      periodVar:function(a,b,u){return 'Pomiary oznaczone jako miesiączka: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+' — możliwy wzorzec zmian związanych z cyklem miesiączkowym.';},
+      periodVar:function(a,b,u){return 'Pomiary oznaczone jako cykl menstruacyjny: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+' — możliwy wzorzec zmian związanych z cyklem menstruacyjnym.';},
       shiftVar:function(a,b,u){return 'Pomiary oznaczone jako nocna zmiana: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+' — możliwy wzorzec zmian związanych z rytmem snu.';},
       siteVar:function(a,b,u){return 'Pomiary oznaczone jako zmiana miejsca wkłucia: średnio '+a+' '+u+', bez oznaczenia '+b+' '+u+', i/lub pomiary mocno się wahały. Miejsca wkłuć i zrosty (lipohipertrofia) mogą wpływać na wchłanianie insuliny — tylko edukacyjnie, warto omówić rotację miejsc z lekarzem.';},
     },
@@ -2315,7 +2323,7 @@ function glucosePatternLines(sum) {
       alcoholLow:function(n){return n+' uair tharla léamh íseal laistigh de 12 uair an chloig tar éis léamha clibeáilte mar alcól — is patrún aitheanta iad ísle oíche tar éis alcóil; is fiú é a lua le do dhochtúir.';},
       steroidHigh:function(a,b,u){return 'Léamha tráthnóna clibeáilte mar stéaróideach/cógas: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' ag an am céanna den lá gan an chlib.';},
       illnessHigh:function(a,b,u){return 'Léamha clibeáilte mar thinneas: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib — is minic a bhrúnn tinneas glúcós suas.';},
-      periodVar:function(a,b,u){return 'Léamha clibeáilte mar thréimhse: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib — patrún féideartha athraithe a bhaineann leis an timthriall míosta.';},
+      periodVar:function(a,b,u){return 'Léamha clibeáilte mar thimthriall míosta: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib — patrún féideartha athraithe a bhaineann leis an timthriall míosta.';},
       shiftVar:function(a,b,u){return 'Léamha clibeáilte mar sheal oíche: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib — patrún féideartha athraithe a bhaineann le sceideal codlata.';},
       siteVar:function(a,b,u){return 'Léamha clibeáilte mar athrú láthair insteallta: meán '+a+' '+u+' i gcomparáid le '+b+' '+u+' gan an chlib, agus/nó d’athraigh léamha go mór. Is féidir le láithreacha insteallta agus lipohipeartróife dul i bhfeidhm ar ionsú insline — oideachas amháin, is fiú rothlú láithreacha a phlé le do dhochtúir.';},
     }
@@ -3738,7 +3746,7 @@ var RUTHY_STRINGS = {
   en: {
     back:'‹ Back to X-Ray', backHub:'‹ Back to Ruthy', title:'Ruthy — health assistant',
     intro:'Your care routines in one place: glucose and blood pressure, reminders, medication calendar, appointments, a calendar of your readings, care checks and daily sleep, weight and mood. Everything stays in this browser.',
-    diary:'Glucose and blood pressure diary', reminders:'Reminders', meds:'Medication calendar',
+    diary:'Glucose and blood pressure diary', reminders:'Reminders', meds:'Medications',
     appts:'Doctor appointments', calendar:'Calendar of readings',
     care:'Care checks: teeth, skin, nails', daily:'Sleep, weight and mood',
     remindersIntro:'A simple in-app list for now — Ruthy does not send push notifications yet, so check this list yourself. It does not advise on medication or doses; follow your doctor.',
@@ -3751,7 +3759,7 @@ var RUTHY_STRINGS = {
     delete:'Delete',
     medsIntro:'Your own medication schedule and stock. Ruthy only counts what you enter and mark — no dose advice and no medical recommendations. Follow your doctor and the leaflet.',
     medName:'Medication name', medDose:'Dose, in your words, e.g. 1 tablet',
-    medTimes:'Times, e.g. 08:00, 20:00', medStock:'Tablets / doses you have',
+    medTimes:'Times, e.g. 08:00, 20:00', medStock:'Tablets / doses you have (optional)', medDuration:'For how many days? (optional, e.g. 7 = a week)',
     medFrequency:'How often', medDays:'Days', medInterval:'Every how many days',
     medStart:'First day', medFreqError:'Please choose the day(s) for this frequency.',
     frequencies:{daily:'Every day',weekdays:'On selected weekdays',weekly:'Once a week',every_other_day:'Every other day',every_n_days:'Every N days'},
@@ -3783,7 +3791,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'about '+n+(n===1?' day':' days')+' left';},
     lowStock:'Running low — time to arrange more.',
     taken:'Taken', missed:'Missed', pending:'Not marked yet',
-    markTaken:'Mark taken', unmark:'Undo', lastDays:'Last 7 days',
+    markTaken:'Mark taken', markAllTaken:'I took all my medication', unmark:'Undo', lastDays:'Last 7 days',
     apptsIntro:'Your upcoming doctor appointments, kept only in this browser.',
     upcoming:'Upcoming appointments', addAppt:'Add appointment',
     apptDate:'Date', apptTime:'Time (optional)', apptType:'Doctor type',
@@ -3794,7 +3802,7 @@ var RUTHY_STRINGS = {
     calendarIntro:'Your glucose and blood-pressure readings, medication, appointments, care checks and daily entries, day by day.',
     calendarEmpty:'No readings yet. Add glucose or blood-pressure readings in the diary and they will appear here.',
     filterShow:'Show:', filterAll:'All', noneFiltered:'Nothing to show for the selected filters.',
-    filters:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointments & examinations',care:'Care checks',daily:'Sleep, weight & mood',reminders:'Reminders',period:'Period',scan:'Scans',notes:'Notes'},
+    filters:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointments & examinations',care:'Care checks',daily:'Sleep, weight & mood',reminders:'Reminders',period:'Menstrual cycle',scan:'Scans',notes:'Notes'},
     glucose:'Glucose', bp:'Blood pressure',
     careIntro:'A local diary of how your teeth colour and smile, skin and nails look over time. Educational and cosmetic only — not a diagnosis. A photo stays in this browser and is never uploaded.',
     careType:'Check type', careTypes:{teeth:'Teeth colour / smile',skin:'Skin',nails:'Nails'},
@@ -3807,7 +3815,7 @@ var RUTHY_STRINGS = {
   pl: {
     back:'‹ Wróć do X-Ray', backHub:'‹ Wróć do Ruthy', title:'Ruthy — asystentka zdrowia',
     intro:'Twoje rutyny pielęgnacyjne w jednym miejscu: cukier i ciśnienie, przypomnienia, kalendarz leków, wizyty, kalendarz pomiarów, kontrole pielęgnacyjne oraz sen, waga i nastrój. Wszystko zostaje w tej przeglądarce.',
-    diary:'Dziennik cukru i ciśnienia krwi', reminders:'Przypomnienia', meds:'Kalendarz leków',
+    diary:'Dziennik cukru i ciśnienia krwi', reminders:'Przypomnienia', meds:'Leki',
     appts:'Wizyty lekarskie', calendar:'Kalendarz pomiarów',
     care:'Kontrole: zęby, skóra, paznokcie', daily:'Sen, waga i nastrój',
     remindersIntro:'Na razie prosta lista w aplikacji — Ruthy nie wysyła jeszcze powiadomień, więc zaglądaj tu sam. Nie doradza w sprawie leków ani dawek; stosuj się do zaleceń lekarza.',
@@ -3820,7 +3828,7 @@ var RUTHY_STRINGS = {
     delete:'Usuń',
     medsIntro:'Twój własny plan leków i zapas. Ruthy tylko liczy to, co wpiszesz i odhaczysz — bez porad o dawkach i bez zaleceń medycznych. Stosuj się do lekarza i ulotki.',
     medName:'Nazwa leku', medDose:'Dawka, Twoimi słowami, np. 1 tabletka',
-    medTimes:'Godziny, np. 08:00, 20:00', medStock:'Ile masz tabletek / dawek',
+    medTimes:'Godziny, np. 08:00, 20:00', medStock:'Ile masz tabletek / dawek (opcjonalnie)', medDuration:'Przez ile dni? (opcjonalnie, np. 7 = tydzień)',
     medFrequency:'Jak często', medDays:'Dni', medInterval:'Co ile dni',
     medStart:'Pierwszy dzień', medFreqError:'Wybierz dzień lub dni dla tej częstotliwości.',
     frequencies:{daily:'Codziennie',weekdays:'W wybrane dni tygodnia',weekly:'Raz w tygodniu',every_other_day:'Co drugi dzień',every_n_days:'Co N dni'},
@@ -3852,7 +3860,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'około '+n+(n===1?' dzień':' dni')+' zapasu';},
     lowStock:'Kończy się zapas — czas zorganizować więcej.',
     taken:'Przyjęte', missed:'Pominięte', pending:'Jeszcze nieodhaczone',
-    markTaken:'Odhacz jako przyjęte', unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
+    markTaken:'Odhacz jako przyjęte', markAllTaken:'Wziąłem wszystkie leki', unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
     apptsIntro:'Twoje nadchodzące wizyty lekarskie, przechowywane tylko w tej przeglądarce.',
     upcoming:'Nadchodzące wizyty', addAppt:'Dodaj wizytę',
     apptDate:'Data', apptTime:'Godzina (opcjonalnie)', apptType:'Rodzaj lekarza',
@@ -3863,20 +3871,20 @@ var RUTHY_STRINGS = {
     calendarIntro:'Twoje pomiary cukru i ciśnienia, leki, wizyty, kontrole pielęgnacyjne i wpisy dzienne, dzień po dniu.',
     calendarEmpty:'Brak pomiarów. Dodaj pomiary cukru lub ciśnienia w dzienniku, a pojawią się tutaj.',
     filterShow:'Pokaż:', filterAll:'Wszystko', noneFiltered:'Brak wpisów dla wybranych filtrów.',
-    filters:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Leki',appointments:'Wizyty i badania',care:'Kontrole pielęgnacyjne',daily:'Sen, waga i nastrój',reminders:'Przypomnienia',period:'Miesiączka',scan:'Zdjęcia medyczne',notes:'Notatki'},
+    filters:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Leki',appointments:'Wizyty i badania',care:'Kontrole pielęgnacyjne',daily:'Sen, waga i nastrój',reminders:'Przypomnienia',period:'Cykl menstruacyjny',scan:'Zdjęcia medyczne',notes:'Notatki'},
     glucose:'Cukier', bp:'Ciśnienie krwi',
     careIntro:'Lokalny dziennik wyglądu koloru zębów i uśmiechu, skóry i paznokci w czasie. Tylko edukacyjnie i kosmetycznie — to nie diagnoza. Zdjęcie zostaje w tej przeglądarce i nigdy nie jest wysyłane.',
     careType:'Rodzaj kontroli', careTypes:{teeth:'Kolor zębów / uśmiech',skin:'Skóra',nails:'Paznokcie'},
     date:'Data', carePhoto:'Zdjęcie (opcjonalnie, zostaje w tej przeglądarce)', addCare:'Dodaj kontrolę',
     dailyIntro:'Szybki wpis dzienny: sen, waga i nastrój. Dla własnego przeglądu i do omówienia z lekarzem — to nie diagnoza.',
     sleep:'Sen (godziny)', weight:'Waga (kg)', mood:'Nastrój 1–5', addDaily:'Dodaj wpis dzienny',
-    privacy:'Prywatność: wpisy Ruthy, profile rodzinne, wpisy o miesiączce, przypomnienia, leki, wizyty i zdjęcia kontroli są przechowywane tylko w tej przeglądarce (localStorage) i nigdzie nie są wysyłane.',
+    privacy:'Prywatność: wpisy Ruthy, profile rodzinne, wpisy o cyklu menstruacyjnym, przypomnienia, leki, wizyty i zdjęcia kontroli są przechowywane tylko w tej przeglądarce (localStorage) i nigdzie nie są wysyłane.',
     disclaimer:'Tylko prototyp edukacyjny — to nie diagnoza i nie porada o lekach ani dawkach.'
   },
   ga: {
     back:'‹ Ar ais chuig X-Ray', backHub:'‹ Ar ais chuig Ruthy', title:'Ruthy — cúntóir sláinte',
     intro:'Do ghnáthaimh chúraim in aon áit amháin: glúcós agus brú fola, meabhrúcháin, féilire cógais, coinní, féilire de do léamha, seiceálacha cúraim agus codladh, meáchan agus giúmar laethúil. Fanann gach rud sa bhrabhsálaí seo.',
-    diary:'Dialann glúcóis agus brú fola', reminders:'Meabhrúcháin', meds:'Féilire cógais',
+    diary:'Dialann glúcóis agus brú fola', reminders:'Meabhrúcháin', meds:'Cógais',
     appts:'Coinní dochtúra', calendar:'Féilire léamha',
     care:'Seiceálacha: fiacla, craiceann, ingne', daily:'Codladh, meáchan agus giúmar',
     remindersIntro:'Liosta simplí san aip go fóill — ní sheolann Ruthy fógraí fós, mar sin seiceáil an liosta seo tú féin. Ní thugann sí comhairle faoi chógas ná dáileoga; lean do dhochtúir.',
@@ -3889,7 +3897,7 @@ var RUTHY_STRINGS = {
     delete:'Scrios',
     medsIntro:'Do sceideal cógais agus do stoc féin. Ní dhéanann Ruthy ach a gcuireann tú isteach agus a mharcálann tú a chomhaireamh — gan comhairle dáileoige agus gan moltaí leighis. Lean do dhochtúir agus an bhileog.',
     medName:'Ainm an chógais', medDose:'Dáileog, i do fhocail féin, m.sh. 1 táibléad',
-    medTimes:'Amanna, m.sh. 08:00, 20:00', medStock:'Táibléid / dáileoga atá agat',
+    medTimes:'Amanna, m.sh. 08:00, 20:00', medStock:'Táibléid / dáileoga atá agat (roghnach)', medDuration:'Cé mhéad lá? (roghnach, m.sh. 7 = seachtain)',
     medFrequency:'Cé chomh minic', medDays:'Laethanta', medInterval:'Gach cé mhéad lá',
     medStart:'An chéad lá', medFreqError:'Roghnaigh an lá nó na laethanta don mhinicíocht seo, le do thoil.',
     frequencies:{daily:'Gach lá',weekdays:'Ar laethanta roghnaithe',weekly:'Uair sa tseachtain',every_other_day:'Gach dara lá',every_n_days:'Gach N lá'},
@@ -3921,7 +3929,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'thart ar '+n+' lá fágtha';},
     lowStock:'Ag rith íseal — am chun níos mó a shocrú.',
     taken:'Tógtha', missed:'Caillte', pending:'Gan mharcáil fós',
-    markTaken:'Marcáil mar thógtha', unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
+    markTaken:'Marcáil mar thógtha', markAllTaken:'Thóg mé mo chógais go léir', unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
     apptsIntro:'Do choinní dochtúra atá le teacht, coinnithe sa bhrabhsálaí seo amháin.',
     upcoming:'Coinní atá le teacht', addAppt:'Cuir coinne leis',
     apptDate:'Dáta', apptTime:'Am (roghnach)', apptType:'Cineál dochtúra',
@@ -3932,14 +3940,14 @@ var RUTHY_STRINGS = {
     calendarIntro:'Do léamha glúcóis agus brú fola, cógas, coinní, seiceálacha cúraim agus iontrálacha laethúla, lá i ndiaidh lae.',
     calendarEmpty:'Níl aon léamha go fóill. Cuir léamha glúcóis nó brú fola leis sa dialann agus beidh siad le feiceáil anseo.',
     filterShow:'Taispeáin:', filterAll:'Gach rud', noneFiltered:'Níl aon rud le taispeáint do na scagairí roghnaithe.',
-    filters:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinní & scrúduithe',care:'Seiceálacha cúraim',daily:'Codladh, meáchan & giúmar',reminders:'Meabhrúcháin',period:'Míosta',scan:'Scantaí',notes:'Nótaí'},
+    filters:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinní & scrúduithe',care:'Seiceálacha cúraim',daily:'Codladh, meáchan & giúmar',reminders:'Meabhrúcháin',period:'Timthriall míosta',scan:'Scantaí',notes:'Nótaí'},
     glucose:'Glúcós', bp:'Brú fola',
     careIntro:'Dialann áitiúil ar dhath do chuid fiacla agus do mheangadh, do chraiceann agus d’ingne le himeacht ama. Oideachasúil agus cosmaideach amháin — ní diagnóis í. Fanann grianghraf sa bhrabhsálaí seo agus ní sheoltar riamh é.',
     careType:'Cineál seiceála', careTypes:{teeth:'Dath fiacla / meangadh',skin:'Craiceann',nails:'Ingne'},
     date:'Dáta', carePhoto:'Grianghraf (roghnach, fanann sa bhrabhsálaí seo)', addCare:'Cuir seiceáil leis',
     dailyIntro:'Iontráil laethúil thapa: codladh, meáchan agus giúmar. Chun forbhreathnú a dhéanamh duit féin agus a phlé le do dhochtúir — ní diagnóis í.',
     sleep:'Codladh (uair an chloig)', weight:'Meáchan (kg)', mood:'Giúmar 1–5', addDaily:'Cuir iontráil laethúil leis',
-    privacy:'Príobháideachas: stóráiltear iontrálacha Ruthy, próifílí teaghlaigh, iontrálacha míosta, meabhrúcháin, cógas, coinní agus grianghraif seiceála sa bhrabhsálaí seo amháin (localStorage) agus ní sheoltar áit ar bith iad.',
+    privacy:'Príobháideachas: stóráiltear iontrálacha Ruthy, próifílí teaghlaigh, iontrálacha timthrialla míosta, meabhrúcháin, cógas, coinní agus grianghraif seiceála sa bhrabhsálaí seo amháin (localStorage) agus ní sheoltar áit ar bith iad.',
     disclaimer:'Fréamhshamhail oideachasúil amháin — ní diagnóis í agus ní comhairle chógais ná dáileoige í.'
   }
 };
@@ -4107,6 +4115,7 @@ function renderRuthy() {
   $('r-med-dose-label').textContent = s.medDose;
   $('r-med-times-label').textContent = s.medTimes;
   $('r-med-stock-label').textContent = s.medStock;
+  $('r-med-duration-label').textContent = s.medDuration;
   $('r-med-frequency-label').textContent = s.medFrequency;
   $('r-med-days-heading').textContent = s.medDays;
   $('r-med-interval-label').textContent = s.medInterval;
@@ -4161,7 +4170,10 @@ function renderRuthy() {
   var today = rToday();
   var todayDoses = RSRRuthy.doseStatusForDate(meds, doseLog, today, today);
   $('r-meds-today').innerHTML = todayDoses.length
-    ? todayDoses.map(function (d) {
+    ? (todayDoses.some(function (d) { return d.status !== 'taken'; })
+        ? '<button type="button" class="big primary" style="width:100%;margin:8px 0" data-r-dose-all="' +
+          rEsc(today) + '">' + rEsc(s.markAllTaken) + '</button>' : '') +
+      todayDoses.map(function (d) {
         return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><div>' +
           rEsc(d.time) + ' · ' + rEsc(d.name) + (d.doseText ? ' · ' + rEsc(d.doseText) : '') + ' · ' +
           rEsc(personName(d.personId)) +
@@ -4177,9 +4189,9 @@ function renderRuthy() {
     return rRow(rEsc(m.name) + (m.doseText ? ' · ' + rEsc(m.doseText) : '') + ' · ' + rEsc(m.times.join(', ')) +
       ' · ' + rEsc(rFreqLabel(m, s)) + ' · ' + rEsc(personName(m.personId)) +
       (m.category === 'contraceptive' ? ' · ' + rEsc(ft().contraceptive) : '') +
-      '<br><span' + (low ? ' style="color:#b3261e;font-weight:700"' : '') + '>' +
+      (m.stockKnown ? '<br><span' + (low ? ' style="color:#b3261e;font-weight:700"' : '') + '>' +
       rEsc(s.left(m.stock)) + ' · ' + rEsc(s.daysLeft(RSRRuthy.stockDaysLeft(m) || 0)) +
-      (low ? ' · ' + rEsc(s.lowStock) : '') + '</span>', 'meds:' + m.id);
+      (low ? ' · ' + rEsc(s.lowStock) : '') + '</span>' : ''), 'meds:' + m.id);
   }).join('');
   var lastHtml = '';
   for (var i = 0; i < 7; i++) {
@@ -4243,11 +4255,11 @@ function renderRuthy() {
   function rCalLines(date) {
     var day = dayByDate[date] || { glucose: [], bloodPressure: [], care: [], daily: [], appointments: [], period: [], scans: [], notes: [] };
     var lines = [];
-    function push(type, time, text, personId, scanLink) {
+    function push(type, time, text, personId, scanLink, dose) {
       var pid = personId || 'me';
       if (!rCalPersonMatches(pid)) return;
       lines.push({ type: type, time: time || '', personId: pid, scanLink: scanLink || null,
-        text: text + ' · ' + personName(pid) });
+        dose: dose || null, text: text + ' · ' + personName(pid) });
     }
     if (rCalShow('reminders')) {
       var wd = new Date(date + 'T12:00:00').getDay();
@@ -4271,7 +4283,8 @@ function renderRuthy() {
       RSRRuthy.doseStatusForDate(meds, doseLog, date, today).forEach(function (x) {
         push('meds', x.time, x.time + ' · ' + s.meds + ' · ' + x.name +
           (x.category === 'contraceptive' ? ' · ' + ft().contraceptive : '') + ' · ' +
-          (x.status === 'taken' ? s.taken : x.status === 'missed' ? s.missed : s.pending), x.personId);
+          (x.status === 'taken' ? s.taken : x.status === 'missed' ? s.missed : s.pending), x.personId, null,
+          { medId: x.medId, date: date, time: x.time, name: x.name, taken: x.status === 'taken' });
       });
     }
     if (rCalShow('care')) day.care.forEach(function (c) {
@@ -4329,19 +4342,34 @@ function renderRuthy() {
       }).join('') + '</div>' +
       '<div class="r-cal-grid">' + cells + '</div>';
   }
+  // Round icon after a medication entry: empty circle = not marked,
+  // green circle with a tick = taken. Clicking toggles it through the
+  // same data-r-dose handler as the medication list (stock included).
+  function rCalDoseBtn(l) {
+    if (!l.dose) return '';
+    var label = (l.dose.taken ? s.unmark : s.markTaken) + ': ' + l.dose.name + ' ' + l.dose.time;
+    return ' <button type="button" class="r-cal-dose-toggle' + (l.dose.taken ? ' taken' : '') +
+      '" data-r-dose="' + rEsc(l.dose.medId) + '|' + rEsc(l.dose.date) + '|' + rEsc(l.dose.time) +
+      '|' + (l.dose.taken ? '0' : '1') + '" aria-pressed="' + (l.dose.taken ? 'true' : 'false') +
+      '" aria-label="' + rEsc(label) + '" title="' + rEsc(label) + '">' +
+      (l.dose.taken ? '✓' : '') + '</button>';
+  }
   function rCalDayHtml(date) {
     var label = date === today ? s.today
       : date === RSRRuthy.addDays(today, 1) ? s.tomorrow
       : s.days[new Date(date + 'T12:00:00').getDay()];
     var lines = rCalLines(date);
     return '<div class="r-cal-dayhead">' + rEsc(label) + ' · ' + rEsc(date) + '</div>' +
+      (date === today && lines.some(function (l) { return l.dose && !l.dose.taken; })
+        ? '<button type="button" class="big primary" style="width:100%;margin:8px 0" data-r-dose-all="' +
+          rEsc(date) + '">' + rEsc(s.markAllTaken) + '</button>' : '') +
       (lines.length ? lines.map(function (l) {
         return '<div class="r-cal-line"><span class="r-cal-dot" style="background:' +
           R_CAL_COLORS[l.type] + '"></span><span>' + rEsc(l.text) +
           (l.scanLink ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
             rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
             '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
-          '</span></div>';
+          rCalDoseBtn(l) + '</span></div>';
       }).join('') : '<p class="hint" style="text-align:left">' +
         rEsc(ruthyCalFilters ? s.noneFiltered : s.noneYet) + '</p>');
   }
@@ -4356,7 +4384,8 @@ function renderRuthy() {
             lines.map(function (l) { return rEsc(l.text) + (l.scanLink
               ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
                 rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
-                '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : ''); }).join('<br>') + '</div>'
+                '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
+              rCalDoseBtn(l); }).join('<br>') + '</div>'
           : '';
       }).filter(Boolean);
   $('r-calendar-list').innerHTML = calDays.length
@@ -4473,7 +4502,7 @@ function renderRuthy() {
   $('r-period-end-label').textContent = ft().periodEnd;
   $('r-period-note-label').textContent = ft().periodNote;
   $('r-period-add').textContent = ft().addPeriod;
-  $('r-period-disclaimer').textContent = ft().periodDisclaimer;
+  $('r-period-disclaimer').textContent = ft().periodDisclaimer + ' ' + ft().periodIrregular;
   $('r-pill-heading').textContent = ft().pillHeading;
   $('r-pill-intro').textContent = ft().pillIntro;
   $('r-pill-name-label').textContent = ft().pillName;
@@ -4572,11 +4601,11 @@ $('r-pill-add').addEventListener('click', function () {
   var entry = RSRRuthy.normaliseMedication({
     id: rNewId('m'), name: $('r-pill-name').value, doseText: '',
     times: [$('r-pill-time').value],
-    stock: stockRaw === '' ? NaN : parseInt(stockRaw, 10),
+    stock: stockRaw === '' ? null : parseInt(stockRaw, 10),
     frequency: 'daily', category: 'contraceptive',
     personId: personSelectValue('r-period-person')
   });
-  if (!entry || stockRaw === '') { $('r-status').textContent = rt().medFormError; return; }
+  if (!entry) { $('r-status').textContent = rt().medFormError; return; }
   var list = rLoad(R_KEYS.meds); list.push(entry);
   rSave(R_KEYS.meds, list);
   $('r-pill-name').value = ''; $('r-pill-stock').value = '';
@@ -4615,16 +4644,17 @@ $('r-med-add').addEventListener('click', function () {
   var entry = RSRRuthy.normaliseMedication({
     id: rNewId('m'), name: $('r-med-name').value, doseText: $('r-med-dose').value,
     times: $('r-med-times').value.split(',').map(function (x) { return x.trim(); }),
-    stock: stockRaw === '' ? NaN : parseInt(stockRaw, 10),
+    stock: stockRaw === '' ? null : parseInt(stockRaw, 10),
     frequency: frequency, days: medDays,
     intervalDays: parseInt($('r-med-interval').value, 10),
     startDate: $('r-med-start').value || rToday(),
+    durationDays: $('r-med-duration').value === '' ? null : parseInt($('r-med-duration').value, 10),
     personId: personSelectValue('r-med-person')
   });
-  if (!entry || stockRaw === '') { $('r-status').textContent = rt().medFormError; return; }
+  if (!entry) { $('r-status').textContent = rt().medFormError; return; }
   var list = rLoad(R_KEYS.meds); list.push(entry);
   rSave(R_KEYS.meds, list);
-  $('r-med-name').value = ''; $('r-med-dose').value = ''; $('r-med-stock').value = '';
+  $('r-med-name').value = ''; $('r-med-dose').value = ''; $('r-med-stock').value = ''; $('r-med-duration').value = '';
   $('r-status').textContent = '';
   renderRuthy();
 });
@@ -4646,7 +4676,7 @@ function renderMedConfirmTable() {
   var s = rt();
   var table = $('r-med-confirm-table'); table.textContent = '';
   var head = document.createElement('tr');
-  [s.include, s.medName, s.medDose, s.medTimes, s.medStock, s.medFrequency,
+  [s.include, s.medName, s.medDose, s.medTimes, s.medStock, s.medDuration, s.medFrequency,
    s.medDays, s.medInterval, s.confidence].forEach(function (h) {
     var th = document.createElement('th'); th.textContent = h; head.appendChild(th);
   });
@@ -4665,6 +4695,9 @@ function renderMedConfirmTable() {
     cell(input('text', (m.times || []).join(', '), 'r-mc-times'));
     var stock = input('number', m.stock, 'r-mc-stock'); stock.min = '0'; stock.inputMode = 'numeric';
     cell(stock);
+    var duration = input('number', m.durationDays, 'r-mc-duration');
+    duration.min = '1'; duration.max = '3650'; duration.inputMode = 'numeric';
+    cell(duration);
     var freqSel = document.createElement('select');
     freqSel.className = 'r-mc-frequency'; freqSel.dataset.index = String(i);
     RSRRuthy.MED_FREQUENCIES.forEach(function (f) {
@@ -4854,11 +4887,15 @@ if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
   });
 }
 var medRecognition = null;
+var medVoiceFresh = false;
 $('r-med-voice-start').addEventListener('click', function () {
   var s = rt();
+  if (medRecognition) { medRecognition.stop(); return; }
+  // After a save/discard the next dictation is a new note: never
+  // append it to the previous transcript.
+  if (medVoiceFresh) { $('r-med-voice-text').value = ''; medVoiceFresh = false; }
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { $('r-med-voice-status').textContent = s.medVoiceUnsupported; return; }
-  if (medRecognition) { medRecognition.stop(); return; }
   var rec = new SR();
   rec.lang = language === 'pl' ? 'pl-PL' : language === 'ga' ? 'ga-IE' : 'en-US';
   rec.interimResults = true; rec.continuous = true;
@@ -4917,6 +4954,7 @@ $('r-med-file-take').addEventListener('change', function () {
 });
 $('r-med-discard').addEventListener('click', function () {
   pendingMeds = []; pendingAppts = []; pendingDictGlucose = []; pendingDictBp = []; renderMedConfirmTable(); $('r-med-photo-status').textContent = '';
+  $('r-med-voice-text').value = ''; medVoiceFresh = false;
 });
 $('r-med-save-confirmed').addEventListener('click', function () {
   var s = rt(); var saved = 0; var skipped = 0;
@@ -4933,15 +4971,18 @@ $('r-med-save-confirmed').addEventListener('click', function () {
       function (box) { days.push(parseInt(box.value, 10)); });
     var stockRaw = field('r-mc-stock').value;
     if ((frequency === 'weekdays' && days.length === 0) ||
-        (frequency === 'weekly' && days.length !== 1) || stockRaw === '') {
+        (frequency === 'weekly' && days.length !== 1)) {
       skipped += 1; return;
     }
     var entry = RSRRuthy.normaliseMedication({
       id: rNewId('m'), name: field('r-mc-name').value, doseText: field('r-mc-dose').value,
       times: field('r-mc-times').value.split(',').map(function (x) { return x.trim(); }),
-      stock: parseInt(stockRaw, 10), frequency: frequency, days: days,
+      stock: stockRaw === '' ? null : parseInt(stockRaw, 10), frequency: frequency, days: days,
       intervalDays: parseInt(field('r-mc-interval').value, 10),
       startDate: m.startDate || rToday(),
+      durationDays: field('r-mc-duration').value === '' ? null
+        : parseInt(field('r-mc-duration').value, 10),
+      endDate: m.endDate || '',
       personId: personSelectValue('r-med-confirm-person')
     });
     if (!entry) { skipped += 1; return; }
@@ -4998,6 +5039,11 @@ $('r-med-save-confirmed').addEventListener('click', function () {
   if (!skipped) pendingMeds = [];
   if (!apptSkipped) pendingAppts = [];
   if (!readingSkipped) { pendingDictGlucose = []; pendingDictBp = []; }
+  // Anything saved: the transcript is done, clear it so the next
+  // dictation starts a new note instead of appending to this one.
+  if (saved || apptSaved || readingSaved) {
+    $('r-med-voice-text').value = ''; medVoiceFresh = true;
+  }
   renderMedConfirmTable();
   renderRuthy();
   var parts = [];
@@ -5123,6 +5169,29 @@ $('ruthy').addEventListener('click', function (event) {
     renderRuthy();
     return;
   }
+  var doseAllBtn = event.target.closest ? event.target.closest('[data-r-dose-all]') : null;
+  if (doseAllBtn) {
+    var allDate = doseAllBtn.getAttribute('data-r-dose-all');
+    var allMeds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
+    var allLog = rLoad(R_KEYS.doses);
+    RSRRuthy.doseStatusForDate(allMeds, allLog, allDate, rToday())
+      .filter(function (d) { return d.status !== 'taken'; })
+      .forEach(function (d) {
+        var med = allMeds.filter(function (m) { return m.id === d.medId; })[0];
+        if (!med) return;
+        var updated = RSRRuthy.applyDoseToStock(med, true);
+        allMeds = allMeds.map(function (m) { return m.id === d.medId ? updated : m; });
+        allLog = allLog.filter(function (e) {
+          return !(e.medId === d.medId && e.date === d.date && e.time === d.time);
+        });
+        allLog.push({ id: rNewId('x'), medId: d.medId, date: d.date, time: d.time, taken: true,
+          personId: med.personId || 'me' });
+      });
+    rSave(R_KEYS.meds, allMeds);
+    rSave(R_KEYS.doses, allLog);
+    renderRuthy();
+    return;
+  }
   var doseBtn = event.target.closest ? event.target.closest('[data-r-dose]') : null;
   if (doseBtn) {
     var parts = doseBtn.getAttribute('data-r-dose').split('|');
@@ -5203,6 +5272,17 @@ $('ruthy').addEventListener('change', function (event) {
  * The user never has to enter Ruthy for this. */
 var quickPending = null;
 var quickRecognition = null;
+var quickFreshNote = false;
+function clearQuickTranscript() {
+  quickPending = null;
+  $('quick-text').value = '';
+  $('quick-confirm').hidden = true;
+  $('quick-confirm-body').innerHTML = '';
+  $('quick-status').textContent = '';
+  $('quick-date').value = rToday();
+  $('quick-time').value = '';
+  quickFreshNote = false;
+}
 var quickOrigin = 'home';
 var quickHomeParent = null;
 function moveQuickPanel(origin) {
@@ -5253,6 +5333,9 @@ function openQuickDictation(event, origin) {
     quickRecognition.stop(); return;
   }
   moveQuickPanel(origin || 'home');
+  // Reopening after a save starts a new note with an empty
+  // transcript, never appended to the previous one.
+  if (quickFreshNote) clearQuickTranscript();
   if (quickOrigin === 'ruthy') $('quick-type').value = 'voice';
   panel.hidden = false;
   $('quick-add-open').setAttribute('aria-expanded', 'true');
@@ -5273,9 +5356,10 @@ $('quick-consent').addEventListener('change', function () {
 });
 function startQuickDictation() {
   var s = rt();
+  if (quickRecognition) { quickRecognition.stop(); return; }
+  if (quickFreshNote) clearQuickTranscript();
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { $('quick-status').textContent = s.medVoiceUnsupported; return; }
-  if (quickRecognition) { quickRecognition.stop(); return; }
   var rec = new SR();
   rec.lang = language === 'pl' ? 'pl-PL' : language === 'ga' ? 'ga-IE' : 'en-US';
   rec.interimResults = true; rec.continuous = true;
@@ -5330,6 +5414,7 @@ function renderQuickConfirm() {
         quickField('q-m-dose', i, m.doseText, s.medDose) +
         quickField('q-m-times', i, (m.times || []).join(', '), s.medTimes) +
         quickField('q-m-stock', i, m.stock == null ? '' : m.stock, s.medStock, 'number') +
+        quickField('q-m-duration', i, m.durationDays == null ? '' : m.durationDays, s.medDuration, 'number') +
         '</div>';
     });
     quickPending.appts.forEach(function (a, i) {
@@ -5396,9 +5481,10 @@ $('quick-check').addEventListener('click', function () {
     }).then(function () { $('quick-check').disabled = false; });
 });
 $('quick-discard').addEventListener('click', function () {
-  quickPending = null; renderQuickConfirm(); $('quick-status').textContent = '';
+  clearQuickTranscript();
 });
 function quickSavedShowCalendar() {
+  quickFreshNote = true;
   $('quick-panel').hidden = true;
   $('quick-add-open').setAttribute('aria-expanded', 'false');
   renderRuthyHomePreview();
@@ -5423,8 +5509,7 @@ $('quick-save').addEventListener('click', function () {
       text: document.querySelector('.q-c-text').value });
     if (!note) { $('quick-status').textContent = s.quickError; return; }
     var notes = rLoad(R_KEYS.notes); notes.push(note); rSave(R_KEYS.notes, notes);
-    quickPending = null; $('quick-text').value = '';
-    renderQuickConfirm(); renderQuickAdd();
+    clearQuickTranscript(); renderQuickAdd();
     $('quick-status').textContent = s.quickNoteSaved;
     quickSavedShowCalendar();
     return;
@@ -5436,8 +5521,7 @@ $('quick-save').addEventListener('click', function () {
     if (!reminder) { $('quick-status').textContent = s.quickError; return; }
     var reminders = rLoad(R_KEYS.reminders); reminders.push(reminder);
     rSave(R_KEYS.reminders, reminders);
-    quickPending = null; $('quick-text').value = '';
-    renderQuickConfirm(); renderQuickAdd();
+    clearQuickTranscript(); renderQuickAdd();
     $('quick-status').textContent = s.quickReminderSaved;
     quickSavedShowCalendar();
     return;
@@ -5455,12 +5539,16 @@ $('quick-save').addEventListener('click', function () {
   var medList = rLoad(R_KEYS.meds);
   quickPending.meds.forEach(function (m, i) {
     var stockRaw = field('q-m-stock', i).value;
-    var entry = stockRaw === '' ? null : RSRRuthy.normaliseMedication({
+    var entry = RSRRuthy.normaliseMedication({
       id: rNewId('m'), personId: personId, name: field('q-m-name', i).value,
       doseText: field('q-m-dose', i).value,
       times: field('q-m-times', i).value.split(',').map(function (x) { return x.trim(); }),
-      stock: parseInt(stockRaw, 10), frequency: m.frequency, days: m.days,
-      intervalDays: m.intervalDays, startDate: m.startDate || rToday() });
+      stock: stockRaw === '' ? null : parseInt(stockRaw, 10),
+      frequency: m.frequency, days: m.days,
+      intervalDays: m.intervalDays, startDate: m.startDate || rToday(),
+      durationDays: field('q-m-duration', i).value === '' ? null
+        : parseInt(field('q-m-duration', i).value, 10),
+      endDate: m.endDate || '' });
     if (entry) { medList.push(entry); saved += 1; } else skipped += 1;
   });
   if (saved) rSave(R_KEYS.meds, medList);
@@ -5500,8 +5588,8 @@ $('quick-save').addEventListener('click', function () {
   });
   if (bpSaved) saveBp();
   var total = noteSaved + saved + apptSaved + readingSaved + bpSaved;
-  if (total && !skipped) { quickPending = null; $('quick-text').value = ''; }
-  renderQuickConfirm(); renderQuickAdd();
+  if (total) clearQuickTranscript();
+  renderQuickAdd();
   $('quick-status').textContent = total
     ? s.quickSaved + (skipped ? ' ' + s.quickError : '') : s.quickError;
   if (total) quickSavedShowCalendar(); else renderRuthyHomePreview();
