@@ -257,6 +257,47 @@
   .r-tile-profiles { background:rgba(255,159,10,.14); border-color:rgba(255,159,10,.35); color:#c93400; grid-column:2; }
   @media (max-width:380px) { .r-tiles-grid { gap:10px; } button.r-tile { border-radius:24%; }
     button.r-tile svg { width:40px; height:40px; } .r-tile-label { font-size:13px; } }
+
+  /* iOS-style theme (2026-12-23): light grey grouped background,
+     white rounded cards, soft shadows, system font. Layout, logo,
+     colours of the brand and all functions unchanged. */
+  :root { --ink:#1c1c1e; --muted:#6e6e73; --line:#e5e5ea; }
+  body { background:#f2f2f7; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+  main { padding-top:12px; }
+  .xray-frame, .ruthy-frame { background:#fff; border:0; border-radius:28px; padding:20px;
+    box-shadow:0 8px 28px rgba(0,0,0,.07); }
+  .consent { background:#f2f2f7; border:0; border-radius:18px; }
+  button.big { border-radius:16px; min-height:54px; box-shadow:0 4px 14px rgba(0,0,0,.08);
+    -webkit-tap-highlight-color:transparent; transition:transform .12s ease, opacity .12s ease; }
+  button.big:active { transform:scale(.98); }
+  button.secondary { background:#eef7f7; }
+  button.test-results { border:0; background:#fff7fa; box-shadow:none; }
+  .quick-panel { background:#fff; border:0; border-radius:24px; box-shadow:0 8px 28px rgba(0,0,0,.07); }
+  .ruthy-preview { background:#f2f2f7; border:0; border-radius:20px; }
+  .ruthy-mini-day.today { background:#007aff; }
+  select, .g-grid input, .g-grid select, .g-table input, .g-table select,
+  .report-form textarea, .report-form input[type=text], .report-form input[type=email],
+  #g-doctor-text, #bp-doctor-text, textarea, input[type=text], input[type=date],
+  input[type=time], input[type=number] { border:0; border-radius:12px; background:#f2f2f7; }
+  .verdict, .compare-diff { background:#fff; border:0; border-radius:20px; box-shadow:0 6px 20px rgba(0,0,0,.06); }
+  .g-reading-row, .history-row, .compare-card { background:#fff; border:0; border-radius:20px;
+    box-shadow:0 6px 20px rgba(0,0,0,.06); }
+  .tabs { background:#e9e9ee; border-radius:14px; padding:3px; gap:3px; }
+  .tabs button { border:0; border-radius:11px; background:transparent; min-height:44px; }
+  .tabs button.active { background:#fff; color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.12); }
+  .cal-prompt { border:0; border-radius:24px; box-shadow:0 16px 44px rgba(0,0,0,.20); }
+  .r-cal-day.today .r-cal-num { background:#007aff; }
+  .r-cal-day.selected { background:#e8f1fe; }
+  .r-cal-dayhead { color:#007aff; }
+  /* Smaller taken/not-taken circles beside medication entries. */
+  .r-cal-dose-toggle { width:24px; height:24px; font-size:14px; border-width:2px; margin:0 0 0 2px; }
+  /* Ruthy tiles as white iOS cards with coloured icon and label. */
+  button.r-tile { background:#fff; border:0; box-shadow:0 8px 24px rgba(0,0,0,.08); }
+  button.r-tile:hover { filter:none; }
+  .quick-tag-chip { border:0; background:#f2f2f7; }
+  .home-icon-btn { border:0; border-radius:16px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
+  .notices { border-top:0; }
+  @media print { body { background:#fff; } #g-doctor-text, #bp-doctor-text { background:#fff; } }
 </style>
 </head>
 <body>
