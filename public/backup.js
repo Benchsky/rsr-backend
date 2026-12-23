@@ -43,6 +43,7 @@
       date: r.date, time: r.time, valueMgDl: v,
       context: G_CONTEXTS.indexOf(r.context) !== -1 ? r.context : 'other',
     };
+    if (r.calendarVisible === false) out.calendarVisible = false;
     if (tags.length) out.tags = tags;
     var note = cleanNote(r.note);
     if (note) out.note = note;
@@ -61,6 +62,7 @@
       context: BP_CONTEXTS.indexOf(r.context) !== -1 ? r.context : 'other',
       arm: BP_ARMS.indexOf(r.arm) !== -1 ? r.arm : 'unknown',
     };
+    if (r.calendarVisible === false) out.calendarVisible = false;
     var note = cleanNote(r.note);
     if (note) out.note = note;
     return out;

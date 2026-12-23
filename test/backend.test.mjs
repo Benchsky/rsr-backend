@@ -2111,6 +2111,20 @@ test('Ruthy logic: reminders, medication stock, appointments, calendar grouping'
   const day23 = days.find((d) => d.date === '2026-12-23');
   assert.equal(day23.glucose.length, 1);
   assert.equal(day23.bloodPressure.length, 1);
+  // calendarVisible:false readings stay in the diary but out of the
+  // calendar; readings without the flag (older) stay visible.
+  const hiddenDays = ruthyLogic.groupByDay({
+    glucose: [
+      { date: '2026-12-23', time: '07:00', valueMgDl: 120, calendarVisible: false },
+      { date: '2026-12-23', time: '08:00', valueMgDl: 130, calendarVisible: true },
+      { date: '2026-12-23', time: '09:00', valueMgDl: 140 },
+    ],
+    bloodPressure: [
+      { date: '2026-12-23', time: '07:05', systolic: 120, diastolic: 80, calendarVisible: false },
+    ],
+  });
+  assert.deepEqual(hiddenDays[0].glucose.map((r) => r.valueMgDl), [130, 140]);
+  assert.equal(hiddenDays[0].bloodPressure.length, 0);
   assert.equal(day23.care.length, 1);
   assert.equal(day23.daily.length, 1);
   assert.equal(day23.doses.length, 1);
@@ -2134,8 +2148,14 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
       'Running low', 'Kończy się zapas',
       'Care checks: teeth, skin, nails', 'Kontrole: zęby, skóra, paznokcie',
       'Sleep, weight and mood', 'Sen, waga i nastrój',
+      'Calendar — today and upcoming', 'Kalendarz — dziś i nadchodzące', 'r-top-calendar',
+      'Wszystko', 'Pokaż:', 'r-calendar-filters', 'data-r-filter-check', 'ruthyCalFilters',
       '/ruthy.js', 'rsr-ruthy-medications-v1', 'rsr-ruthy-appointments-v1',
+      'Add to calendar?', 'Dodać do kalendarza?',
+      'Cuir leis an bhféilire?', 'cal-prompt', 'askAddToCalendar',
+      'calendarVisible:false',
     ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    assert.ok(html.indexOf('r-top-calendar') < html.indexOf('r-hub'), 'top calendar above hub options');
     const js = await fetch(`${base}/ruthy.js`);
     assert.equal(js.status, 200);
     assert.match(await js.text(), /RSRRuthy/);

@@ -111,8 +111,14 @@
       if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [] };
       return byDate[date];
     }
-    (src.glucose || []).forEach(function (r) { if (r && isDateString(r.date)) bucket(r.date).glucose.push(r); });
-    (src.bloodPressure || []).forEach(function (r) { if (r && isDateString(r.date)) bucket(r.date).bloodPressure.push(r); });
+    // Only readings the user agreed to show appear in the calendar;
+    // older readings without the flag stay visible.
+    (src.glucose || []).forEach(function (r) {
+      if (r && r.calendarVisible !== false && isDateString(r.date)) bucket(r.date).glucose.push(r);
+    });
+    (src.bloodPressure || []).forEach(function (r) {
+      if (r && r.calendarVisible !== false && isDateString(r.date)) bucket(r.date).bloodPressure.push(r);
+    });
     (src.care || []).forEach(function (r) {
       var c = normaliseCareCheck(r); if (c) bucket(c.date).care.push(c);
     });
