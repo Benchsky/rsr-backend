@@ -275,10 +275,17 @@
   .quick-panel { background:#fff; border:0; border-radius:24px; box-shadow:0 8px 28px rgba(0,0,0,.07); }
   .ruthy-preview { background:#f2f2f7; border:0; border-radius:20px; }
   .ruthy-mini-day.today { background:#007aff; }
-  select, .g-grid input, .g-grid select, .g-table input, .g-table select,
+  /* Light visible frame on every field, so it is clear where to type
+     (borderless grey fields blended into the grey background). */
+  select, .g-grid input:not([type=checkbox]), .g-grid select,
+  .g-table input:not([type=checkbox]), .g-table select,
   .report-form textarea, .report-form input[type=text], .report-form input[type=email],
-  #g-doctor-text, #bp-doctor-text, textarea, input[type=text], input[type=date],
-  input[type=time], input[type=number] { border:0; border-radius:12px; background:#f2f2f7; }
+  #g-doctor-text, #bp-doctor-text, textarea, input[type=text], input[type=email],
+  input[type=date], input[type=time], input[type=number]
+  { border:1px solid #d1d1d6; border-radius:12px; background:#fff; }
+  select:focus, textarea:focus, input[type=text]:focus, input[type=email]:focus,
+  input[type=date]:focus, input[type=time]:focus, input[type=number]:focus
+  { border-color:#007aff; outline:none; box-shadow:0 0 0 3px rgba(0,122,255,.18); }
   .verdict, .compare-diff { background:#fff; border:0; border-radius:20px; box-shadow:0 6px 20px rgba(0,0,0,.06); }
   .g-reading-row, .history-row, .compare-card { background:#fff; border:0; border-radius:20px;
     box-shadow:0 6px 20px rgba(0,0,0,.06); }
