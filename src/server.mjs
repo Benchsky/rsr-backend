@@ -131,7 +131,15 @@ not written to disk or logged by the RSR backend. Please do not upload
 images containing personal data, such as your name, date of birth, or
 patient identifiers.</p>
 
-<h2>Test results (blood glucose and blood pressure diaries)</h2>
+<h2>Ruthy (Routine): test results and care routines</h2>
+<p>Ruthy is the care-routine side of RSR: glucose and blood pressure diaries,
+reminders, a medication calendar (your own schedule and stock count),
+doctor appointments and examinations, care checks (teeth colour/smile, skin,
+nails) and sleep, weight and mood entries. All Ruthy entries, including
+care-check photos, are stored only in your browser or on your device, never
+on our server, and care-check photos are never uploaded. Reminders are an
+in-app list only; no push notifications are sent. Ruthy gives no diagnosis
+and no medication or dose advice.</p>
 <p>Glucose and blood pressure readings you enter or confirm are stored only in your browser or
 on your device, never on our server. If you photograph a handwritten note,
 the photo is sent the same way as a scan photo (via the RSR backend to
@@ -200,6 +208,7 @@ const PUBLIC_FILES = {
   '/glucose.js': ['glucose.js', 'text/javascript; charset=utf-8'],
   '/blood-pressure.js': ['blood-pressure.js', 'text/javascript; charset=utf-8'],
   '/backup.js': ['backup.js', 'text/javascript; charset=utf-8'],
+  '/ruthy.js': ['ruthy.js', 'text/javascript; charset=utf-8'],
 };
 const publicAssets = new Map();
 for (const [route, [file, contentType]] of Object.entries(PUBLIC_FILES)) {

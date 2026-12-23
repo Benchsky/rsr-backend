@@ -21,6 +21,8 @@ import '../public/blood-pressure.js';
 const bpLogic = globalThis.RSRBloodPressure;
 import '../public/backup.js';
 const backupLogic = globalThis.RSRBackup;
+import '../public/ruthy.js';
+const ruthyLogic = globalThis.RSRRuthy;
 
 // Minimal valid 1x1 PNG and a structurally valid minimal JPEG (SOI, APP0, SOS...EOI).
 const PNG_1X1 = Buffer.from(
@@ -1688,20 +1690,42 @@ test('web app contains backup export/import EN/PL/GA and serves backup.js', asyn
   });
 });
 
-test('home screen shows test results entry with divider EN/PL/GA, single entry', async () => {
+test('home screen shows X-Ray side and Ruthy (Routine) entry with divider EN/PL/GA, single entry', async () => {
   await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
     const html = await (await fetch(`${base}/`)).text();
     for (const phrase of ['and also', 'oraz', 'agus freisin',
-      'Test results: glucose and blood pressure',
-      'Wyniki badań: cukier i ciśnienie',
-      'Torthaí tástála: glúcós agus brú fola',
-      'Reading diary, charts, patterns and a summary for your doctor',
-      'Dziennik pomiarów, wykresy, wzorce i podsumowanie dla lekarza',
-      'Dialann léamha, cairteacha, patrúin agus achoimre do do dhochtúir',
+      'Ruthy (Routine): glucose, blood pressure and care routines', 'X-Ray — medical images',
+      'Ruthy (Routine — rutyna): cukier, ciśnienie i rutyny pielęgnacyjne', 'X-Ray — zdjęcia medyczne',
+      'Ruthy (Routine — gnáthamh): glúcós, brú fola agus gnáthaimh chúraim', 'X-Ray — íomhánna leighis',
+      'Diary, reminders, medication calendar, appointments and care checks',
+      'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne',
+      'Dialann, meabhrúcháin, féilire cógais, coinní agus seiceálacha cúraim',
       'also-divider', 'test-results-subtitle']) {
       assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
     }
     assert.equal((html.match(/id="open-glucose"/g) || []).length, 1);
+    // Teal frame around X-Ray section; pink '& Ruthy' smaller than '-ray',
+    // second line under X-ray shifted right under '-ray', appearing after it.
+    assert.match(html, /\.xray-frame \{[^}]*border:1\.5px solid #0ea6aa/);
+    assert.ok(html.includes('<div class="logo-line">'));
+    assert.ok(html.indexOf('class="ray"') < html.indexOf('class="ruthy-logo"'));
+    assert.ok(html.includes('<span class="ruthy-logo">&amp; Ruthy</span>'));
+    assert.match(html, /\.ruthy-logo \{[^}]*font-size:clamp\(24px,6vw,32px\)/); // smaller than '-ray' (44px)
+    assert.match(html, /\.ruthy-logo \{[^}]*margin-top:-24px/);
+    assert.match(html, /\.ruthy-logo \{[^}]*color:#f28bb4/);
+    assert.match(html, /\.ruthy-logo \{[^}]*text-align:center/);
+    assert.match(html, /@keyframes rsr-ruthy-logo \{[\s\S]*?transform:translate\(64px,0\)/); // shifted right, under '-ray'
+    assert.match(html, /@keyframes rsr-ruthy-logo \{\s+0%,44% \{ opacity:0/);
+    assert.ok(html.includes('/icon-row-pink.png'));
+    // Stacked layout (not side by side): logo/title, X-Ray heading, consent,
+    // choose/take photo, divider, Ruthy button below, then history/report.
+    const order = ['RSR Radiology Screen Reader', 'class="xray-frame"', 'id="xray-side"', 'id="consent"',
+      'id="choose"', 'id="take"', 'id="also-divider"', 'id="open-glucose"',
+      'id="open-history"', 'id="open-report"'];
+    const positions = order.map((marker) => html.indexOf(marker));
+    assert.ok(positions.every((pos) => pos >= 0), 'home order marker missing');
+    assert.deepEqual([...positions].sort((a, b) => a - b), positions,
+      'home sections must be stacked in order with Ruthy below the photo buttons');
     // Approved blood-drop icon (pink drop, teal pulse) left of the label,
     // decorative; language switching updates only the label span.
     assert.ok(html.includes('M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z'));
@@ -2028,5 +2052,96 @@ test('compare previous results on web: history link on result, local differences
     for (const claim of ['cured', 'improved', 'worsened', 'wyleczon', 'poprawiło się', 'pogorszyło się']) {
       assert.ok(!block.toLowerCase().includes(claim), `compare block must not claim: ${claim}`);
     }
+  });
+});
+
+test('Ruthy logic: reminders, medication stock, appointments, calendar grouping', () => {
+  const reminder = ruthyLogic.normaliseReminder(
+    { kind: 'medication', label: 'Morning tablet', time: '08:00', days: [1, 3, 3, 9] });
+  assert.deepEqual(reminder.days, [1, 3]);
+  assert.equal(ruthyLogic.normaliseReminder({ label: '', time: '08:00' }), null);
+  assert.equal(ruthyLogic.remindersForDay([reminder], 1).length, 1);
+  assert.equal(ruthyLogic.remindersForDay([reminder], 2).length, 0);
+  assert.equal(ruthyLogic.remindersForDay(
+    [{ kind: 'water', label: 'Water', time: '10:00', days: [] }], 2).length, 1);
+
+  const med = ruthyLogic.normaliseMedication(
+    { name: 'Tablet A', doseText: '1 tablet', times: ['20:00', '08:00', '08:00'], stock: 9 });
+  assert.deepEqual(med.times, ['08:00', '20:00']);
+  assert.equal(ruthyLogic.stockDaysLeft(med), 4);
+  assert.equal(ruthyLogic.isLowStock(med), true);
+  assert.equal(ruthyLogic.isLowStock({ ...med, stock: 60 }), false);
+  assert.equal(ruthyLogic.applyDoseToStock(med, true).stock, 8);
+  assert.equal(ruthyLogic.applyDoseToStock({ ...med, stock: 0 }, true).stock, 0);
+  assert.equal(ruthyLogic.applyDoseToStock(med, false).stock, 10);
+  const status = ruthyLogic.doseStatusForDate([med],
+    [{ medId: med.id, date: '2026-12-22', time: '08:00', taken: true }],
+    '2026-12-22', '2026-12-23');
+  assert.deepEqual(status.map((d) => d.status), ['taken', 'missed']);
+  assert.deepEqual(
+    ruthyLogic.doseStatusForDate([med], [], '2026-12-23', '2026-12-23')
+      .map((d) => d.status), ['pending', 'pending']);
+
+  const appt = ruthyLogic.normaliseAppointment(
+    { date: '2026-12-30', time: '10:30', title: 'Dr Smith', doctorType: 'diabetologist', place: 'Clinic' });
+  assert.equal(appt.kind, 'visit');
+  const exam = ruthyLogic.normaliseAppointment(
+    { date: '2026-12-29', title: 'Chest scan', doctorType: 'xray' });
+  assert.equal(exam.kind, 'examination');
+  assert.equal(ruthyLogic.appointmentKind('blood_test'), 'examination');
+  assert.equal(ruthyLogic.appointmentKind('gp'), 'visit');
+  assert.deepEqual(
+    ruthyLogic.upcomingAppointments([appt, exam,
+      { date: '2026-12-01', title: 'Old', doctorType: 'gp' }], '2026-12-23')
+      .map((a) => a.date), ['2026-12-29', '2026-12-30']);
+
+  const care = ruthyLogic.normaliseCareCheck(
+    { date: '2026-12-23', type: 'teeth', note: 'whiter', photo: 'data:image/jpeg;base64,x' });
+  assert.equal(care.type, 'teeth');
+  const daily = ruthyLogic.normaliseDailyEntry(
+    { date: '2026-12-23', sleepHours: 7.5, weightKg: 80, mood: 4 });
+  assert.equal(daily.mood, 4);
+  const days = ruthyLogic.groupByDay({
+    glucose: [{ date: '2026-12-23', time: '07:00', valueMgDl: 120 }],
+    bloodPressure: [{ date: '2026-12-23', time: '07:05', systolic: 120, diastolic: 80 }],
+    care: [care], daily: [daily], appointments: [exam],
+    doses: [{ medId: med.id, date: '2026-12-23', time: '08:00', taken: true }],
+  });
+  assert.equal(days[0].date, '2026-12-29');
+  const day23 = days.find((d) => d.date === '2026-12-23');
+  assert.equal(day23.glucose.length, 1);
+  assert.equal(day23.bloodPressure.length, 1);
+  assert.equal(day23.care.length, 1);
+  assert.equal(day23.daily.length, 1);
+  assert.equal(day23.doses.length, 1);
+});
+
+test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', async () => {
+  await withServer({}, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'X-Ray — medical images', 'X-Ray — zdjęcia medyczne', 'X-Ray — íomhánna leighis',
+      'Ruthy (Routine): glucose, blood pressure and care routines',
+      'Ruthy (Routine — rutyna): cukier, ciśnienie i rutyny pielęgnacyjne',
+      'Medication calendar', 'Kalendarz leków', 'Féilire cógais',
+      'Doctor appointments', 'Wizyty lekarskie', 'Coinní dochtúra',
+      'GP / family doctor', 'Lekarz rodzinny / GP', 'Diabetologist', 'Diabetolog',
+      'X-ray', 'RTG', 'Mammogram', 'Mammografia', 'Blood test', 'Badanie krwi',
+      'Examination', 'Badanie', 'Doctor visit', 'Wizyta lekarska',
+      'does not send push notifications yet',
+      'nie wysyła jeszcze powiadomień',
+      'no dose advice', 'bez porad o dawkach',
+      'Running low', 'Kończy się zapas',
+      'Care checks: teeth, skin, nails', 'Kontrole: zęby, skóra, paznokcie',
+      'Sleep, weight and mood', 'Sen, waga i nastrój',
+      '/ruthy.js', 'rsr-ruthy-medications-v1', 'rsr-ruthy-appointments-v1',
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    const js = await fetch(`${base}/ruthy.js`);
+    assert.equal(js.status, 200);
+    assert.match(await js.text(), /RSRRuthy/);
+    const privacy = await (await fetch(`${base}/privacy`)).text();
+    assert.match(privacy, /Ruthy \(Routine\)/);
+    assert.match(privacy, /care-check photos are never uploaded/);
+    assert.match(privacy, /no push notifications are sent/);
   });
 });

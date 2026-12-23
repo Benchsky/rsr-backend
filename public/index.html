@@ -14,8 +14,9 @@
   .topbar { display:flex; justify-content:flex-end; align-items:center; gap:8px; min-height:40px; }
   .topbar label { font-size:14px; color:var(--muted); }
   select { font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); }
-  .logo-row { height:224px; display:flex; align-items:center; justify-content:center; overflow:visible; }
-  .logo-wrap { display:flex; align-items:center; justify-content:center; }
+  .logo-row { height:234px; display:flex; align-items:center; justify-content:center; overflow:visible; }
+  .logo-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .logo-line { display:flex; align-items:center; justify-content:center; }
   .logo { width:144px; height:144px; border-radius:32px; animation:rsr-spin 16s ease-in-out infinite; }
   .ray { font-family:'Comic Sans MS','Chalkboard SE',cursive; font-size:44px; font-weight:700; letter-spacing:-1px; color:#000; margin-left:6px;
          opacity:0; max-width:0; overflow:hidden; white-space:nowrap; animation:rsr-ray 16s ease-in-out infinite; }
@@ -29,10 +30,27 @@
     42%,64% { opacity:1; max-width:130px; }
     78%,100% { opacity:0; max-width:0; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .logo, .ray { animation:none; }
-    .ray { display:none; }
+  /* '& Ruthy' (approved preview 2026-12-23): smaller than '-ray', pink,
+     second line under X-ray, shifted right so it sits under '-ray',
+     close/higher but clear of the X. Appears only after '-ray' (fully
+     in by 42% of the cycle). Line height is always reserved so
+     nothing below jumps. */
+  .ruthy-logo { display:block; text-align:center; font-family:'Comic Sans MS','Chalkboard SE',cursive;
+         font-size:clamp(24px,6vw,32px); font-weight:700; color:#f28bb4; line-height:36px; height:36px; margin-top:-24px;
+         opacity:0; white-space:nowrap; animation:rsr-ruthy-logo 16s ease-in-out infinite; }
+  @keyframes rsr-ruthy-logo {
+    0%,44% { opacity:0; transform:translate(64px,6px); }
+    54%,66% { opacity:1; transform:translate(64px,0); }
+    74%,100% { opacity:0; transform:translate(64px,6px); }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .logo-row { height:180px; }
+    .logo, .ray, .ruthy-logo { animation:none; }
+    .ray, .ruthy-logo { display:none; }
+  }
+  .xray-frame { border:1.5px solid #0ea6aa; border-radius:24px; padding:18px; margin-top:4px; }
+  .xray-frame .scan-type { margin-top:0; text-align:center; }
+  .xray-frame .consent { margin-bottom:14px; }
   .icon-row { display:block; width:min(300px,80vw); height:auto; margin:2px auto 14px; }
   h1 { text-align:center; font-size:clamp(20px,5.4vw,27px); font-weight:600; color:#000; margin:0 0 22px; white-space:nowrap; }
   .consent { display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:0 0 18px; font-size:15px; line-height:1.45; cursor:pointer; }
@@ -146,13 +164,18 @@
   <section id="home">
     <div class="logo-row" aria-hidden="true">
       <div class="logo-wrap">
-        <img class="logo" src="/logo-cross.png" alt="">
-        <span class="ray">-ray</span>
+        <div class="logo-line">
+          <img class="logo" src="/logo-cross.png" alt="">
+          <span class="ray">-ray</span>
+        </div>
+        <span class="ruthy-logo">&amp; Ruthy</span>
       </div>
     </div>
     <img class="icon-row" src="/icon-row-pink.png" alt="" aria-hidden="true">
     <h1>RSR Radiology Screen Reader</h1>
 
+    <div class="xray-frame">
+    <h2 class="scan-type" id="xray-side">X-Ray — medical images</h2>
     <label class="consent" for="consent">
       <input type="checkbox" id="consent">
       <span>
@@ -165,9 +188,10 @@
       <button type="button" class="big primary" id="choose" disabled>Choose a photo</button>
       <button type="button" class="big secondary" id="take" disabled>Take a photo</button>
     </div>
+    </div>
     <div class="also-divider" id="also-divider">and also</div>
-    <button type="button" class="big test-results" id="open-glucose"><svg viewBox="0 0 72 72" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z" stroke="#f28bb4"/><path d="M25 45 h8 l3-7 4 12 3-5 h6" stroke="#0ea6aa"/></svg><span id="open-glucose-label">Test results: glucose and blood pressure</span></button>
-    <p class="test-results-subtitle" id="test-results-subtitle">Reading diary, charts, patterns and a summary for your doctor</p>
+    <button type="button" class="big test-results" id="open-glucose"><svg viewBox="0 0 72 72" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z" stroke="#f28bb4"/><path d="M25 45 h8 l3-7 4 12 3-5 h6" stroke="#0ea6aa"/></svg><span id="open-glucose-label">Ruthy (Routine): glucose, blood pressure and care routines</span></button>
+    <p class="test-results-subtitle" id="test-results-subtitle">Diary, reminders, medication calendar, appointments and care checks</p>
     <input type="file" id="file-choose" accept="image/jpeg,image/png,image/webp" hidden>
     <input type="file" id="file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
 
@@ -491,16 +515,130 @@
       <p id="bp-disclaimer"></p>
     </div>
   </section>
+
+  <section id="ruthy" hidden>
+    <button type="button" class="big secondary" id="r-back"></button>
+    <h2 class="scan-type" id="r-title">Ruthy (Routine)</h2>
+    <p class="hint" id="r-intro"></p>
+    <div class="actions" id="r-hub">
+      <button type="button" class="big test-results" id="r-open-diary"></button>
+      <button type="button" class="big test-results" id="r-open-reminders"></button>
+      <button type="button" class="big test-results" id="r-open-meds"></button>
+      <button type="button" class="big test-results" id="r-open-appts"></button>
+      <button type="button" class="big test-results" id="r-open-calendar"></button>
+      <button type="button" class="big test-results" id="r-open-care"></button>
+      <button type="button" class="big test-results" id="r-open-daily"></button>
+    </div>
+
+    <div id="r-panel-reminders" hidden>
+      <h3 id="r-reminders-heading"></h3>
+      <p class="hint" id="r-reminders-intro" style="text-align:left"></p>
+      <h3 id="r-today-heading"></h3>
+      <div id="r-today-list"></div>
+      <div class="g-grid">
+        <label><span id="r-rem-label-label"></span><input type="text" id="r-rem-label" maxlength="80"></label>
+        <label><span id="r-rem-time-label"></span><input type="time" id="r-rem-time" value="08:00"></label>
+        <label><span id="r-rem-kind-label"></span><select id="r-rem-kind"></select></label>
+      </div>
+      <p class="hint" id="r-rem-days-heading" style="margin:12px 0 6px"></p>
+      <div id="r-rem-days" style="display:flex;flex-wrap:wrap;gap:8px 16px"></div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" class="big primary" id="r-rem-add"></button>
+      </div>
+      <div id="r-reminders-list" style="margin-top:14px"></div>
+    </div>
+
+    <div id="r-panel-meds" hidden>
+      <h3 id="r-meds-heading"></h3>
+      <p class="hint" id="r-meds-intro" style="text-align:left"></p>
+      <h3 id="r-meds-today-heading"></h3>
+      <div id="r-meds-today"></div>
+      <div class="g-grid">
+        <label><span id="r-med-name-label"></span><input type="text" id="r-med-name" maxlength="80"></label>
+        <label><span id="r-med-dose-label"></span><input type="text" id="r-med-dose" maxlength="80"></label>
+        <label><span id="r-med-times-label"></span><input type="text" id="r-med-times" value="08:00"></label>
+        <label><span id="r-med-stock-label"></span><input type="number" id="r-med-stock" inputmode="numeric" min="0"></label>
+      </div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" class="big primary" id="r-med-add"></button>
+      </div>
+      <div id="r-meds-list" style="margin-top:14px"></div>
+      <h3 id="r-meds-last-heading"></h3>
+      <div id="r-meds-last"></div>
+    </div>
+
+    <div id="r-panel-appts" hidden>
+      <h3 id="r-appts-heading"></h3>
+      <p class="hint" id="r-appts-intro" style="text-align:left"></p>
+      <h3 id="r-upcoming-heading"></h3>
+      <div id="r-appts-list"></div>
+      <div class="g-grid">
+        <label><span id="r-appt-date-label"></span><input type="date" id="r-appt-date"></label>
+        <label><span id="r-appt-time-label"></span><input type="time" id="r-appt-time"></label>
+        <label><span id="r-appt-type-label"></span><select id="r-appt-type"></select></label>
+        <label><span id="r-appt-title-label"></span><input type="text" id="r-appt-title" maxlength="100"></label>
+        <label><span id="r-appt-place-label"></span><input type="text" id="r-appt-place" maxlength="120"></label>
+        <label><span id="r-appt-note-label"></span><input type="text" id="r-appt-note" maxlength="300"></label>
+      </div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" class="big primary" id="r-appt-add"></button>
+      </div>
+    </div>
+
+    <div id="r-panel-calendar" hidden>
+      <h3 id="r-calendar-heading"></h3>
+      <p class="hint" id="r-calendar-intro" style="text-align:left"></p>
+      <div id="r-calendar-list"></div>
+    </div>
+
+    <div id="r-panel-care" hidden>
+      <h3 id="r-care-heading"></h3>
+      <p class="hint" id="r-care-intro" style="text-align:left"></p>
+      <div class="g-grid">
+        <label><span id="r-care-type-label"></span><select id="r-care-type"></select></label>
+        <label><span id="r-care-date-label"></span><input type="date" id="r-care-date"></label>
+        <label><span id="r-care-note-label"></span><input type="text" id="r-care-note" maxlength="300"></label>
+        <label><span id="r-care-photo-label"></span><input type="file" id="r-care-photo" accept="image/jpeg,image/png,image/webp"></label>
+      </div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" class="big primary" id="r-care-add"></button>
+      </div>
+      <div id="r-care-list" style="margin-top:14px"></div>
+    </div>
+
+    <div id="r-panel-daily" hidden>
+      <h3 id="r-daily-heading"></h3>
+      <p class="hint" id="r-daily-intro" style="text-align:left"></p>
+      <div class="g-grid">
+        <label><span id="r-daily-date-label"></span><input type="date" id="r-daily-date"></label>
+        <label><span id="r-sleep-label"></span><input type="number" id="r-sleep" inputmode="decimal" step="any" min="0"></label>
+        <label><span id="r-weight-label"></span><input type="number" id="r-weight" inputmode="decimal" step="any" min="0"></label>
+        <label><span id="r-mood-label"></span><input type="number" id="r-mood" inputmode="numeric" min="1" max="5"></label>
+        <label><span id="r-daily-note-label"></span><input type="text" id="r-daily-note" maxlength="300"></label>
+      </div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" class="big primary" id="r-daily-add"></button>
+      </div>
+      <div id="r-daily-list" style="margin-top:14px"></div>
+    </div>
+
+    <p class="hint" id="r-status" role="status"></p>
+    <div class="notices">
+      <p id="r-privacy"></p>
+      <p id="r-disclaimer"></p>
+    </div>
+  </section>
 </main>
 
 <script src="/glucose.js"></script>
 <script src="/blood-pressure.js"></script>
 <script src="/backup.js"></script>
+<script src="/ruthy.js"></script>
 <script>
 'use strict';
 var STRINGS = {
   en: {
-    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Test results: glucose and blood pressure', testResultsSubtitle:'Reading diary, charts, patterns and a summary for your doctor',
+    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy (Routine): glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', xraySide:'X-Ray — medical images',
     consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
     privacyPolicyLink:'Privacy Policy',
     hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound, liver CT, liver ultrasound, pancreas CT or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
@@ -535,7 +673,7 @@ var STRINGS = {
         locale:'en-US'
   },
   pl: {
-    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Wyniki badań: cukier i ciśnienie', testResultsSubtitle:'Dziennik pomiarów, wykresy, wzorce i podsumowanie dla lekarza',
+    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy (Routine — rutyna): cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', xraySide:'X-Ray — zdjęcia medyczne',
     consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu utworzenia edukacyjnego opisu. Nie wgram danych osobowych. To nie jest diagnoza.',
     privacyPolicyLink:'Polityka prywatności',
     hint:'RTG klatki piersiowej, MRI mózgu, TK nerek, mammografia piersi, USG, TK wątroby, USG wątroby, TK trzustki lub inne zdjęcie medyczne (np. RTG kości lub zęba, badanie oka, endoskopia, zdjęcie skóry) — typ jest wykrywany automatycznie.',
@@ -570,7 +708,7 @@ var STRINGS = {
         locale:'pl-PL'
   },
   ga: {
-    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf', also:'agus freisin', testResultsHome:'Torthaí tástála: glúcós agus brú fola', testResultsSubtitle:'Dialann léamha, cairteacha, patrúin agus achoimre do do dhochtúir',
+    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf', also:'agus freisin', testResultsHome:'Ruthy (Routine — gnáthamh): glúcós, brú fola agus gnáthaimh chúraim', testResultsSubtitle:'Dialann, meabhrúcháin, féilire cógais, coinní agus seiceálacha cúraim', xraySide:'X-Ray — íomhánna leighis',
     consentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun tuairisc oideachais a ghiniúint. Ní uaslódálfaidh mé sonraí pearsanta. Ní diagnóis é seo.',
     privacyPolicyLink:'Polasaí Príobháideachais',
     hint:'X-gha cliabhraigh, MRI inchinne, CT duáin, mamagram cíche, ultrafhuaim, CT ae, ultrafhuaim ae, CT briseáin nó íomhá leighis eile (m.sh. X-gha cnámh nó fiacla, scan súl, ionscópacht, grianghraf den chraiceann) — braitear an cineál go huathoibríoch.',
@@ -637,6 +775,8 @@ function applyLanguage() {
   $('marked-places').textContent = s.markedPlaces;
   $('also-divider').textContent = s.also;
   $('open-glucose-label').textContent = s.testResultsHome;
+  $('xray-side').textContent = s.xraySide;
+  if (typeof renderRuthy === 'function' && !$('ruthy').hidden) renderRuthy();
   $('test-results-subtitle').textContent = s.testResultsSubtitle;
   $('history-back').textContent = s.reportBack;
   $('history-title').textContent = s.history;
@@ -674,7 +814,7 @@ function applyLanguage() {
 }
 
 function show(section) {
-  ['home','loading','result','glucose','blood-pressure','report','history','compare'].forEach(function(id){ $(id).hidden = id !== section; });
+  ['home','loading','result','ruthy','glucose','blood-pressure','report','history','compare'].forEach(function(id){ $(id).hidden = id !== section; });
   window.scrollTo(0, 0);
 }
 
@@ -1917,7 +2057,7 @@ function extractGlucose(file) {
       ? t().dailyLimit : s.extractFailed(err.message);
   }).then(function() { setGlucoseConsentEnabled(); });
 }
-$('open-glucose').addEventListener('click', function() {
+function openDiary() {
   stopSpeaking();
   var now = new Date();
   if (!$('g-date').value) $('g-date').value = now.toISOString().slice(0, 10);
@@ -1926,8 +2066,9 @@ $('open-glucose').addEventListener('click', function() {
   $('g-consent').checked = $('consent').checked;
   renderGlucose();
   show('glucose');
-});
-$('g-back').addEventListener('click', function() { show('home'); });
+}
+$('open-glucose').addEventListener('click', function() { stopSpeaking(); renderRuthy(); show('ruthy'); });
+$('g-back').addEventListener('click', function() { renderRuthy(); show('ruthy'); });
 $('g-consent').addEventListener('change', function() {
   $('consent').checked = $('g-consent').checked;
   setConsentEnabled(); setGlucoseConsentEnabled();
@@ -2579,9 +2720,9 @@ function openBp() {
 }
 $('tab-g-bp').addEventListener('click', openBp);
 $('tab-bp-bp').addEventListener('click', openBp);
-$('tab-bp-glucose').addEventListener('click', function() { $('open-glucose').click(); });
+$('tab-bp-glucose').addEventListener('click', openDiary);
 $('tab-g-glucose').addEventListener('click', function() { renderGlucose(); show('glucose'); });
-$('bp-back').addEventListener('click', function() { show('home'); });
+$('bp-back').addEventListener('click', function() { renderRuthy(); show('ruthy'); });
 $('bp-consent').addEventListener('change', function() {
   $('consent').checked = $('bp-consent').checked;
   setConsentEnabled(); setBpConsentEnabled();
@@ -2917,6 +3058,522 @@ $('report-send').addEventListener('click', function() {
   reader.onerror = function() { $('report-status').textContent = s.reportFailed; };
   reader.readAsDataURL(file);
 });
+
+/* ---- Ruthy (Routine): care routines, local only ---- */
+var RUTHY_STRINGS = {
+  en: {
+    back:'‹ Back to X-Ray', title:'Ruthy (Routine)',
+    intro:'Your care routines in one place: glucose and blood pressure, reminders, medication calendar, appointments, a calendar of your readings, care checks and daily sleep, weight and mood. Everything stays in this browser.',
+    diary:'Glucose and blood pressure diary', reminders:'Reminders', meds:'Medication calendar',
+    appts:'Doctor appointments', calendar:'Calendar of readings',
+    care:'Care checks: teeth, skin, nails', daily:'Sleep, weight and mood',
+    remindersIntro:'A simple in-app list for now — Ruthy does not send push notifications yet, so check this list yourself. It does not advise on medication or doses; follow your doctor.',
+    today:'Today', noneToday:'No reminders for today.', noneYet:'Nothing saved yet.',
+    remLabel:'Name, e.g. morning tablet', remTime:'Time', remKind:'Type', remDays:'Days (none ticked = every day)',
+    kinds:{medication:'Medication',measurement:'Measurement',water:'Water',gynaecologist:'Gynaecologist', urologist:'Urologist', orthopaedist:'Orthopaedist', ent:'ENT (ear, nose, throat)', psychiatrist_psychologist:'Psychiatrist / psychologist', dietitian:'Dietitian', xray:'X-ray', ct:'CT scan', mri:'MRI', ultrasound:'Ultrasound', mammogram:'Mammogram', blood_test:'Blood test', vaccination:'Vaccination', other:'Other'},
+    days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], everyDay:'every day',
+    addReminder:'Add reminder', formError:'Please fill in the required fields correctly.',
+    delete:'Delete',
+    medsIntro:'Your own medication schedule and stock. Ruthy only counts what you enter and mark — no dose advice and no medical recommendations. Follow your doctor and the leaflet.',
+    medName:'Medication name', medDose:'Dose, in your words, e.g. 1 tablet',
+    medTimes:'Times, e.g. 08:00, 20:00', medStock:'Tablets / doses you have',
+    addMed:'Add medication',
+    medFormError:'Please fill in a name, at least one valid time (HH:MM) and how many you have.',
+    left:function(n){return n+' left';},
+    daysLeft:function(n){return 'about '+n+(n===1?' day':' days')+' left';},
+    lowStock:'Running low — time to arrange more.',
+    taken:'Taken', missed:'Missed', pending:'Not marked yet',
+    markTaken:'Mark taken', unmark:'Undo', lastDays:'Last 7 days',
+    apptsIntro:'Your upcoming doctor appointments, kept only in this browser.',
+    upcoming:'Upcoming appointments', addAppt:'Add appointment',
+    apptDate:'Date', apptTime:'Time (optional)', apptType:'Doctor type',
+    apptTitle:'Title / doctor, e.g. Dr Smith, diabetes clinic',
+    apptPlace:'Place (optional)', note:'Note (optional)',
+    doctorTypes:{gp:'GP / family doctor',diabetologist:'Diabetologist',cardiologist:'Cardiologist',dermatologist:'Dermatologist',dentist:'Dentist',ophthalmologist:'Ophthalmologist (eye doctor)',radiologist:'Radiologist',endocrinologist:'Endocrinologist',neurologist:'Neurologist',physiotherapist:'Physiotherapist',gynaecologist:'Gynaecologist', urologist:'Urologist', orthopaedist:'Orthopaedist', ent:'ENT (ear, nose, throat)', psychiatrist_psychologist:'Psychiatrist / psychologist', dietitian:'Dietitian', xray:'X-ray', ct:'CT scan', mri:'MRI', ultrasound:'Ultrasound', mammogram:'Mammogram', blood_test:'Blood test', vaccination:'Vaccination', other:'Other'},
+    apptKinds:{ examination: 'Examination', visit: 'Doctor visit' },
+    calendarIntro:'Your glucose and blood-pressure readings, medication, appointments, care checks and daily entries, day by day.',
+    calendarEmpty:'No readings yet. Add glucose or blood-pressure readings in the diary and they will appear here.',
+    glucose:'Glucose', bp:'Blood pressure',
+    careIntro:'A local diary of how your teeth colour and smile, skin and nails look over time. Educational and cosmetic only — not a diagnosis. A photo stays in this browser and is never uploaded.',
+    careType:'Check type', careTypes:{teeth:'Teeth colour / smile',skin:'Skin',nails:'Nails'},
+    date:'Date', carePhoto:'Photo (optional, stays in this browser)', addCare:'Add care check',
+    dailyIntro:'A quick daily entry: sleep, weight and mood. For your own overview and to discuss with your doctor — not a diagnosis.',
+    sleep:'Sleep (hours)', weight:'Weight (kg)', mood:'Mood 1–5', addDaily:'Add daily entry',
+    privacy:'Privacy: Ruthy entries, reminders, medication, appointments and care-check photos are stored only in this browser (localStorage) and are not sent anywhere.',
+    disclaimer:'Educational prototype only — not a diagnosis and no medication or dose advice.'
+  },
+  pl: {
+    back:'‹ Wróć do X-Ray', title:'Ruthy (Routine — rutyna)',
+    intro:'Twoje rutyny pielęgnacyjne w jednym miejscu: cukier i ciśnienie, przypomnienia, kalendarz leków, wizyty, kalendarz pomiarów, kontrole pielęgnacyjne oraz sen, waga i nastrój. Wszystko zostaje w tej przeglądarce.',
+    diary:'Dziennik cukru i ciśnienia krwi', reminders:'Przypomnienia', meds:'Kalendarz leków',
+    appts:'Wizyty lekarskie', calendar:'Kalendarz pomiarów',
+    care:'Kontrole: zęby, skóra, paznokcie', daily:'Sen, waga i nastrój',
+    remindersIntro:'Na razie prosta lista w aplikacji — Ruthy nie wysyła jeszcze powiadomień, więc zaglądaj tu sam. Nie doradza w sprawie leków ani dawek; stosuj się do zaleceń lekarza.',
+    today:'Dziś', noneToday:'Brak przypomnień na dziś.', noneYet:'Nic jeszcze nie zapisano.',
+    remLabel:'Nazwa, np. poranna tabletka', remTime:'Godzina', remKind:'Rodzaj', remDays:'Dni (nic niezaznaczone = codziennie)',
+    kinds:{medication:'Leki',measurement:'Pomiar',water:'Woda',other:'Inne'},
+    days:['ndz','pon','wt','śr','czw','pt','sob'], everyDay:'codziennie',
+    addReminder:'Dodaj przypomnienie', formError:'Uzupełnij wymagane pola prawidłowo.',
+    delete:'Usuń',
+    medsIntro:'Twój własny plan leków i zapas. Ruthy tylko liczy to, co wpiszesz i odhaczysz — bez porad o dawkach i bez zaleceń medycznych. Stosuj się do lekarza i ulotki.',
+    medName:'Nazwa leku', medDose:'Dawka, Twoimi słowami, np. 1 tabletka',
+    medTimes:'Godziny, np. 08:00, 20:00', medStock:'Ile masz tabletek / dawek',
+    addMed:'Dodaj lek',
+    medFormError:'Uzupełnij nazwę, co najmniej jedną prawidłową godzinę (GG:MM) i ile masz zapasu.',
+    left:function(n){return 'zostało: '+n;},
+    daysLeft:function(n){return 'około '+n+(n===1?' dzień':' dni')+' zapasu';},
+    lowStock:'Kończy się zapas — czas zorganizować więcej.',
+    taken:'Przyjęte', missed:'Pominięte', pending:'Jeszcze nieodhaczone',
+    markTaken:'Odhacz jako przyjęte', unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
+    apptsIntro:'Twoje nadchodzące wizyty lekarskie, przechowywane tylko w tej przeglądarce.',
+    upcoming:'Nadchodzące wizyty', addAppt:'Dodaj wizytę',
+    apptDate:'Data', apptTime:'Godzina (opcjonalnie)', apptType:'Rodzaj lekarza',
+    apptTitle:'Tytuł / lekarz, np. dr Kowalski, poradnia diabetologiczna',
+    apptPlace:'Miejsce (opcjonalnie)', note:'Notatka (opcjonalnie)',
+    doctorTypes:{gp:'Lekarz rodzinny / GP',diabetologist:'Diabetolog',cardiologist:'Kardiolog',dermatologist:'Dermatolog',dentist:'Dentysta',ophthalmologist:'Okulista',radiologist:'Radiolog',endocrinologist:'Endokrynolog',neurologist:'Neurolog',physiotherapist:'Fizjoterapeuta',gynaecologist:'Ginekolog', urologist:'Urolog', orthopaedist:'Ortopeda', ent:'Laryngolog (ENT)', psychiatrist_psychologist:'Psychiatra / psycholog', dietitian:'Dietetyk', xray:'RTG', ct:'TK (tomografia)', mri:'MRI (rezonans)', ultrasound:'USG', mammogram:'Mammografia', blood_test:'Badanie krwi', vaccination:'Szczepienie', other:'Inny'},
+    apptKinds:{ examination: 'Badanie', visit: 'Wizyta lekarska' },
+    calendarIntro:'Twoje pomiary cukru i ciśnienia, leki, wizyty, kontrole pielęgnacyjne i wpisy dzienne, dzień po dniu.',
+    calendarEmpty:'Brak pomiarów. Dodaj pomiary cukru lub ciśnienia w dzienniku, a pojawią się tutaj.',
+    glucose:'Cukier', bp:'Ciśnienie krwi',
+    careIntro:'Lokalny dziennik wyglądu koloru zębów i uśmiechu, skóry i paznokci w czasie. Tylko edukacyjnie i kosmetycznie — to nie diagnoza. Zdjęcie zostaje w tej przeglądarce i nigdy nie jest wysyłane.',
+    careType:'Rodzaj kontroli', careTypes:{teeth:'Kolor zębów / uśmiech',skin:'Skóra',nails:'Paznokcie'},
+    date:'Data', carePhoto:'Zdjęcie (opcjonalnie, zostaje w tej przeglądarce)', addCare:'Dodaj kontrolę',
+    dailyIntro:'Szybki wpis dzienny: sen, waga i nastrój. Dla własnego przeglądu i do omówienia z lekarzem — to nie diagnoza.',
+    sleep:'Sen (godziny)', weight:'Waga (kg)', mood:'Nastrój 1–5', addDaily:'Dodaj wpis dzienny',
+    privacy:'Prywatność: wpisy Ruthy, przypomnienia, leki, wizyty i zdjęcia kontroli są przechowywane tylko w tej przeglądarce (localStorage) i nigdzie nie są wysyłane.',
+    disclaimer:'Tylko prototyp edukacyjny — to nie diagnoza i nie porada o lekach ani dawkach.'
+  },
+  ga: {
+    back:'‹ Ar ais chuig X-Ray', title:'Ruthy (Routine — gnáthamh)',
+    intro:'Do ghnáthaimh chúraim in aon áit amháin: glúcós agus brú fola, meabhrúcháin, féilire cógais, coinní, féilire de do léamha, seiceálacha cúraim agus codladh, meáchan agus giúmar laethúil. Fanann gach rud sa bhrabhsálaí seo.',
+    diary:'Dialann glúcóis agus brú fola', reminders:'Meabhrúcháin', meds:'Féilire cógais',
+    appts:'Coinní dochtúra', calendar:'Féilire léamha',
+    care:'Seiceálacha: fiacla, craiceann, ingne', daily:'Codladh, meáchan agus giúmar',
+    remindersIntro:'Liosta simplí san aip go fóill — ní sheolann Ruthy fógraí fós, mar sin seiceáil an liosta seo tú féin. Ní thugann sí comhairle faoi chógas ná dáileoga; lean do dhochtúir.',
+    today:'Inniu', noneToday:'Níl aon mheabhrúchán ann inniu.', noneYet:'Níl aon rud sábháilte go fóill.',
+    remLabel:'Ainm, m.sh. táibléad maidine', remTime:'Am', remKind:'Cineál', remDays:'Laethanta (gan tic = gach lá)',
+    kinds:{medication:'Cógas',measurement:'Tomhas',water:'Uisce',gynaecologist:'Gínéiceolaí', urologist:'Úireolaí', orthopaedist:'Ortapéideach', ent:'ENT (cluas, srón, scornach)', psychiatrist_psychologist:'Síciatraí / síceolaí', dietitian:'Diaitéiteach', xray:'X-gha', ct:'Scan CT', mri:'MRI', ultrasound:'Ultrafhuaim', mammogram:'Mamagram', blood_test:'Tástáil fola', vaccination:'Vacsaíniú', other:'Eile'},
+    days:['Domh','Luan','Máirt','Céad','Déard','Aoine','Sath'], everyDay:'gach lá',
+    addReminder:'Cuir meabhrúchán leis', formError:'Líon na réimsí riachtanacha i gceart, le do thoil.',
+    delete:'Scrios',
+    medsIntro:'Do sceideal cógais agus do stoc féin. Ní dhéanann Ruthy ach a gcuireann tú isteach agus a mharcálann tú a chomhaireamh — gan comhairle dáileoige agus gan moltaí leighis. Lean do dhochtúir agus an bhileog.',
+    medName:'Ainm an chógais', medDose:'Dáileog, i do fhocail féin, m.sh. 1 táibléad',
+    medTimes:'Amanna, m.sh. 08:00, 20:00', medStock:'Táibléid / dáileoga atá agat',
+    addMed:'Cuir cógas leis',
+    medFormError:'Líon ainm, am bailí amháin ar a laghad (UU:NN) agus cé mhéad atá agat, le do thoil.',
+    left:function(n){return n+' fágtha';},
+    daysLeft:function(n){return 'thart ar '+n+' lá fágtha';},
+    lowStock:'Ag rith íseal — am chun níos mó a shocrú.',
+    taken:'Tógtha', missed:'Caillte', pending:'Gan mharcáil fós',
+    markTaken:'Marcáil mar thógtha', unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
+    apptsIntro:'Do choinní dochtúra atá le teacht, coinnithe sa bhrabhsálaí seo amháin.',
+    upcoming:'Coinní atá le teacht', addAppt:'Cuir coinne leis',
+    apptDate:'Dáta', apptTime:'Am (roghnach)', apptType:'Cineál dochtúra',
+    apptTitle:'Teideal / dochtúir, m.sh. Dr Smith, clinic diaibéiteas',
+    apptPlace:'Áit (roghnach)', note:'Nóta (roghnach)',
+    doctorTypes:{gp:'GP / dochtúir teaghlaigh',diabetologist:'Diaibéiteolaí',cardiologist:'Cardeolaí',dermatologist:'Deirmeolaí',dentist:'Fiaclóir',ophthalmologist:'Oftailmeolaí (dochtúir súl)',radiologist:'Raideolaí',endocrinologist:'Inchríneolaí',neurologist:'Néareolaí',physiotherapist:'Fisiteiripeoir',gynaecologist:'Gínéiceolaí', urologist:'Úireolaí', orthopaedist:'Ortapéideach', ent:'ENT (cluas, srón, scornach)', psychiatrist_psychologist:'Síciatraí / síceolaí', dietitian:'Diaitéiteach', xray:'X-gha', ct:'Scan CT', mri:'MRI', ultrasound:'Ultrafhuaim', mammogram:'Mamagram', blood_test:'Tástáil fola', vaccination:'Vacsaíniú', other:'Eile'},
+    apptKinds:{ examination: 'Scrúdú', visit: 'Cuairt dochtúra' },
+    calendarIntro:'Do léamha glúcóis agus brú fola, cógas, coinní, seiceálacha cúraim agus iontrálacha laethúla, lá i ndiaidh lae.',
+    calendarEmpty:'Níl aon léamha go fóill. Cuir léamha glúcóis nó brú fola leis sa dialann agus beidh siad le feiceáil anseo.',
+    glucose:'Glúcós', bp:'Brú fola',
+    careIntro:'Dialann áitiúil ar dhath do chuid fiacla agus do mheangadh, do chraiceann agus d’ingne le himeacht ama. Oideachasúil agus cosmaideach amháin — ní diagnóis í. Fanann grianghraf sa bhrabhsálaí seo agus ní sheoltar riamh é.',
+    careType:'Cineál seiceála', careTypes:{teeth:'Dath fiacla / meangadh',skin:'Craiceann',nails:'Ingne'},
+    date:'Dáta', carePhoto:'Grianghraf (roghnach, fanann sa bhrabhsálaí seo)', addCare:'Cuir seiceáil leis',
+    dailyIntro:'Iontráil laethúil thapa: codladh, meáchan agus giúmar. Chun forbhreathnú a dhéanamh duit féin agus a phlé le do dhochtúir — ní diagnóis í.',
+    sleep:'Codladh (uair an chloig)', weight:'Meáchan (kg)', mood:'Giúmar 1–5', addDaily:'Cuir iontráil laethúil leis',
+    privacy:'Príobháideachas: stóráiltear iontrálacha Ruthy, meabhrúcháin, cógas, coinní agus grianghraif seiceála sa bhrabhsálaí seo amháin (localStorage) agus ní sheoltar áit ar bith iad.',
+    disclaimer:'Fréamhshamhail oideachasúil amháin — ní diagnóis í agus ní comhairle chógais ná dáileoige í.'
+  }
+};
+function rt() { return RUTHY_STRINGS[language]; }
+var R_KEYS = {
+  reminders:'rsr-ruthy-reminders-v1', meds:'rsr-ruthy-medications-v1',
+  doses:'rsr-ruthy-dose-log-v1', appts:'rsr-ruthy-appointments-v1',
+  care:'rsr-ruthy-care-v1', daily:'rsr-ruthy-daily-v1'
+};
+function rLoad(key) {
+  try { var v = JSON.parse(window.localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
+function rSave(key, list) {
+  try { window.localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* quota */ }
+}
+var ruthyPanel = 'hub';
+function rToday() { return new Date().toISOString().slice(0, 10); }
+function rNewId(p) { return p + Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
+function rEsc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function rRow(html, deleteId) {
+  return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><div>' + html + '</div>' +
+    (deleteId ? '<button type="button" class="history-delete" data-r-delete="' + rEsc(deleteId) + '">' + rEsc(rt().delete) + '</button>' : '') + '</div>';
+}
+function renderRuthy() {
+  var s = rt();
+  $('r-back').textContent = s.back;
+  $('r-title').textContent = s.title;
+  $('r-intro').textContent = s.intro;
+  $('r-open-diary').textContent = s.diary;
+  $('r-open-reminders').textContent = s.reminders;
+  $('r-open-meds').textContent = s.meds;
+  $('r-open-appts').textContent = s.appts;
+  $('r-open-calendar').textContent = s.calendar;
+  $('r-open-care').textContent = s.care;
+  $('r-open-daily').textContent = s.daily;
+  $('r-privacy').textContent = s.privacy;
+  $('r-disclaimer').textContent = s.disclaimer;
+  ['reminders','meds','appts','calendar','care','daily'].forEach(function (name) {
+    $('r-panel-' + name).hidden = ruthyPanel !== name;
+  });
+  $('r-hub').hidden = ruthyPanel !== 'hub';
+
+  // Reminders
+  $('r-reminders-heading').textContent = s.reminders;
+  $('r-reminders-intro').textContent = s.remindersIntro;
+  $('r-today-heading').textContent = s.today;
+  $('r-rem-label-label').textContent = s.remLabel;
+  $('r-rem-time-label').textContent = s.remTime;
+  $('r-rem-kind-label').textContent = s.remKind;
+  $('r-rem-days-heading').textContent = s.remDays;
+  $('r-rem-add').textContent = s.addReminder;
+  var kindSel = $('r-rem-kind');
+  if (!kindSel.options.length) {
+    RSRRuthy.REMINDER_KINDS.forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; kindSel.appendChild(o);
+    });
+  }
+  Array.prototype.forEach.call(kindSel.options, function (o) { o.textContent = s.kinds[o.value]; });
+  var daysWrap = $('r-rem-days');
+  if (!daysWrap.children.length) {
+    s.days.forEach(function (label, i) {
+      var lab = document.createElement('label');
+      lab.innerHTML = '<input type="checkbox" value="' + i + '"> <span></span>';
+      daysWrap.appendChild(lab);
+    });
+  }
+  Array.prototype.forEach.call(daysWrap.children, function (lab, i) {
+    lab.querySelector('span').textContent = s.days[i];
+  });
+  var reminders = RSRRuthy.sortedReminders(rLoad(R_KEYS.reminders));
+  var todays = RSRRuthy.remindersForDay(reminders, new Date().getDay());
+  $('r-today-list').innerHTML = todays.length
+    ? todays.map(function (r) { return rRow(rEsc(r.time) + ' · ' + rEsc(s.kinds[r.kind]) + ' · ' + rEsc(r.label)); }).join('')
+    : '<p class="hint" style="text-align:left">' + rEsc(s.noneToday) + '</p>';
+  $('r-reminders-list').innerHTML = reminders.length
+    ? reminders.map(function (r) {
+        return rRow(rEsc(r.time) + ' · ' + rEsc(s.kinds[r.kind]) + ' · ' + rEsc(r.label) + ' · ' +
+          rEsc(r.days.length === 0 ? s.everyDay : r.days.map(function (d) { return s.days[d]; }).join(', ')),
+          'reminders:' + r.id);
+      }).join('')
+    : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
+
+  // Medication calendar
+  $('r-meds-heading').textContent = s.meds;
+  $('r-meds-intro').textContent = s.medsIntro;
+  $('r-meds-today-heading').textContent = s.today;
+  $('r-med-name-label').textContent = s.medName;
+  $('r-med-dose-label').textContent = s.medDose;
+  $('r-med-times-label').textContent = s.medTimes;
+  $('r-med-stock-label').textContent = s.medStock;
+  $('r-med-add').textContent = s.addMed;
+  $('r-meds-last-heading').textContent = s.lastDays;
+  var meds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
+  var doseLog = rLoad(R_KEYS.doses);
+  var today = rToday();
+  var todayDoses = RSRRuthy.doseStatusForDate(meds, doseLog, today, today);
+  $('r-meds-today').innerHTML = todayDoses.length
+    ? todayDoses.map(function (d) {
+        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><div>' +
+          rEsc(d.time) + ' · ' + rEsc(d.name) + (d.doseText ? ' · ' + rEsc(d.doseText) : '') + ' · ' +
+          rEsc(d.status === 'taken' ? s.taken : s.pending) + '</div>' +
+          '<button type="button" class="history-delete" style="color:var(--teal-dark)" data-r-dose="' +
+          rEsc(d.medId) + '|' + rEsc(d.date) + '|' + rEsc(d.time) + '|' + (d.status === 'taken' ? '0' : '1') + '">' +
+          rEsc(d.status === 'taken' ? s.unmark : s.markTaken) + '</button></div>';
+      }).join('')
+    : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
+  $('r-meds-list').innerHTML = meds.map(function (m) {
+    var low = RSRRuthy.isLowStock(m);
+    return rRow(rEsc(m.name) + (m.doseText ? ' · ' + rEsc(m.doseText) : '') + ' · ' + rEsc(m.times.join(', ')) +
+      '<br><span' + (low ? ' style="color:#b3261e;font-weight:700"' : '') + '>' +
+      rEsc(s.left(m.stock)) + ' · ' + rEsc(s.daysLeft(RSRRuthy.stockDaysLeft(m) || 0)) +
+      (low ? ' · ' + rEsc(s.lowStock) : '') + '</span>', 'meds:' + m.id);
+  }).join('');
+  var lastHtml = '';
+  for (var i = 0; i < 7; i++) {
+    var dt = new Date(); dt.setDate(dt.getDate() - i);
+    var date = dt.toISOString().slice(0, 10);
+    var entries = RSRRuthy.doseStatusForDate(meds, doseLog, date, today);
+    if (!entries.length) continue;
+    lastHtml += '<div class="verdict"><strong>' + rEsc(date) + '</strong><br>' +
+      entries.map(function (d) {
+        return rEsc(d.time) + ' · ' + rEsc(d.name) + ' · ' +
+          rEsc(d.status === 'taken' ? s.taken : d.status === 'missed' ? s.missed : s.pending);
+      }).join('<br>') + '</div>';
+  }
+  $('r-meds-last').innerHTML = lastHtml;
+
+  // Appointments
+  $('r-appts-heading').textContent = s.appts;
+  $('r-appts-intro').textContent = s.apptsIntro;
+  $('r-upcoming-heading').textContent = s.upcoming;
+  $('r-appt-date-label').textContent = s.apptDate;
+  $('r-appt-time-label').textContent = s.apptTime;
+  $('r-appt-type-label').textContent = s.apptType;
+  $('r-appt-title-label').textContent = s.apptTitle;
+  $('r-appt-place-label').textContent = s.apptPlace;
+  $('r-appt-note-label').textContent = s.note;
+  $('r-appt-add').textContent = s.addAppt;
+  if (!$('r-appt-date').value) $('r-appt-date').value = today;
+  var typeSel = $('r-appt-type');
+  if (!typeSel.options.length) {
+    RSRRuthy.DOCTOR_TYPES.forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; typeSel.appendChild(o);
+    });
+  }
+  Array.prototype.forEach.call(typeSel.options, function (o) { o.textContent = s.doctorTypes[o.value]; });
+  var appts = RSRRuthy.upcomingAppointments(rLoad(R_KEYS.appts), today);
+  $('r-appts-list').innerHTML = appts.length
+    ? appts.map(function (a) {
+        return rRow(rEsc(a.date) + (a.time ? ' ' + rEsc(a.time) : '') + ' · ' +
+          rEsc(s.apptKinds[a.kind]) + ' · ' + rEsc(s.doctorTypes[a.doctorType]) + ' · ' + rEsc(a.title) +
+          (a.place ? ' · ' + rEsc(a.place) : '') + (a.note ? ' · ' + rEsc(a.note) : ''),
+          'appts:' + a.id);
+      }).join('')
+    : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
+
+  // Calendar
+  $('r-calendar-heading').textContent = s.calendar;
+  $('r-calendar-intro').textContent = s.calendarIntro;
+  var medNameOf = {};
+  meds.forEach(function (m) { medNameOf[m.id] = m.name; });
+  var days = RSRRuthy.groupByDay({
+    glucose: rLoad(G_READINGS_KEY), bloodPressure: rLoad(BP_READINGS_KEY),
+    care: rLoad(R_KEYS.care), daily: rLoad(R_KEYS.daily),
+    doses: doseLog, appointments: rLoad(R_KEYS.appts)
+  });
+  $('r-calendar-list').innerHTML = days.length
+    ? days.map(function (day) {
+        var lines = [];
+        day.appointments.forEach(function (a) {
+          lines.push(s.apptKinds[a.kind] + (a.time ? ' ' + a.time : '') + ' · ' + s.doctorTypes[a.doctorType] +
+            ' · ' + a.title + (a.place ? ' · ' + a.place : '') + (a.note ? ' · ' + a.note : ''));
+        });
+        day.glucose.forEach(function (r) {
+          lines.push(s.glucose + ' ' + (r.time || '') + ' · ' + Math.round(r.valueMgDl) + ' mg/dl');
+        });
+        day.bloodPressure.forEach(function (r) {
+          lines.push(s.bp + ' ' + (r.time || '') + ' · ' + r.systolic + '/' + r.diastolic +
+            (r.pulse ? ' · ' + r.pulse : ''));
+        });
+        day.doses.forEach(function (x) {
+          lines.push(s.meds + ' ' + x.time + ' · ' + (medNameOf[x.medId] || '') + ' · ' +
+            (x.taken ? s.taken : s.missed));
+        });
+        day.care.forEach(function (c) {
+          lines.push(s.careTypes[c.type] + (c.note ? ' · ' + c.note : ''));
+        });
+        day.daily.forEach(function (d) {
+          lines.push([d.sleepHours !== null ? s.sleep + ': ' + d.sleepHours : '',
+            d.weightKg !== null ? s.weight + ': ' + d.weightKg : '',
+            d.mood !== null ? s.mood + ': ' + d.mood : '', d.note].filter(Boolean).join(' · '));
+        });
+        return '<div class="verdict"><strong>' + rEsc(day.date) + '</strong><br>' +
+          lines.map(rEsc).join('<br>') + '</div>';
+      }).join('')
+    : '<p class="hint" style="text-align:left">' + rEsc(s.calendarEmpty) + '</p>';
+
+  // Care checks
+  $('r-care-heading').textContent = s.care;
+  $('r-care-intro').textContent = s.careIntro;
+  $('r-care-type-label').textContent = s.careType;
+  $('r-care-date-label').textContent = s.date;
+  $('r-care-note-label').textContent = s.note;
+  $('r-care-photo-label').textContent = s.carePhoto;
+  $('r-care-add').textContent = s.addCare;
+  if (!$('r-care-date').value) $('r-care-date').value = today;
+  var careSel = $('r-care-type');
+  if (!careSel.options.length) {
+    RSRRuthy.CARE_TYPES.forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; careSel.appendChild(o);
+    });
+  }
+  Array.prototype.forEach.call(careSel.options, function (o) { o.textContent = s.careTypes[o.value]; });
+  var care = rLoad(R_KEYS.care).map(RSRRuthy.normaliseCareCheck).filter(Boolean)
+    .sort(function (a, b) { return b.date.localeCompare(a.date); });
+  $('r-care-list').innerHTML = care.length
+    ? care.map(function (c) {
+        return rRow(rEsc(c.date) + ' · ' + rEsc(s.careTypes[c.type]) + (c.note ? ' · ' + rEsc(c.note) : '') +
+          (c.photo ? '<br><img src="' + c.photo + '" alt="" style="width:180px;height:180px;object-fit:cover;border-radius:16px;margin-top:8px">' : ''),
+          'care:' + c.id);
+      }).join('')
+    : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
+
+  // Daily
+  $('r-daily-heading').textContent = s.daily;
+  $('r-daily-intro').textContent = s.dailyIntro;
+  $('r-daily-date-label').textContent = s.date;
+  $('r-sleep-label').textContent = s.sleep;
+  $('r-weight-label').textContent = s.weight;
+  $('r-mood-label').textContent = s.mood;
+  $('r-daily-note-label').textContent = s.note;
+  $('r-daily-add').textContent = s.addDaily;
+  if (!$('r-daily-date').value) $('r-daily-date').value = today;
+  var daily = rLoad(R_KEYS.daily).map(RSRRuthy.normaliseDailyEntry).filter(Boolean)
+    .sort(function (a, b) { return b.date.localeCompare(a.date); });
+  $('r-daily-list').innerHTML = daily.length
+    ? daily.map(function (d) {
+        return rRow(rEsc(d.date) + ' · ' + rEsc([
+          d.sleepHours !== null ? s.sleep + ': ' + d.sleepHours : '',
+          d.weightKg !== null ? s.weight + ': ' + d.weightKg : '',
+          d.mood !== null ? s.mood + ': ' + d.mood : '', d.note
+        ].filter(Boolean).join(' · ')), 'daily:' + d.id);
+      }).join('')
+    : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
+}
+function rShowPanel(name) {
+  ruthyPanel = name;
+  $('r-status').textContent = '';
+  renderRuthy();
+  window.scrollTo(0, 0);
+}
+$('r-back').addEventListener('click', function () {
+  if (ruthyPanel !== 'hub') { rShowPanel('hub'); return; }
+  show('home');
+});
+$('r-open-diary').addEventListener('click', openDiary);
+$('r-open-reminders').addEventListener('click', function () { rShowPanel('reminders'); });
+$('r-open-meds').addEventListener('click', function () { rShowPanel('meds'); });
+$('r-open-appts').addEventListener('click', function () { rShowPanel('appts'); });
+$('r-open-calendar').addEventListener('click', function () { rShowPanel('calendar'); });
+$('r-open-care').addEventListener('click', function () { rShowPanel('care'); });
+$('r-open-daily').addEventListener('click', function () { rShowPanel('daily'); });
+
+$('r-rem-add').addEventListener('click', function () {
+  var days = [];
+  Array.prototype.forEach.call($('r-rem-days').querySelectorAll('input:checked'), function (box) {
+    days.push(parseInt(box.value, 10));
+  });
+  var entry = RSRRuthy.normaliseReminder({
+    id: rNewId('r'), kind: $('r-rem-kind').value,
+    label: $('r-rem-label').value, time: $('r-rem-time').value, days: days
+  });
+  if (!entry) { $('r-status').textContent = rt().formError; return; }
+  var list = rLoad(R_KEYS.reminders); list.push(entry);
+  rSave(R_KEYS.reminders, list);
+  $('r-rem-label').value = ''; $('r-status').textContent = '';
+  renderRuthy();
+});
+$('r-med-add').addEventListener('click', function () {
+  var stockRaw = $('r-med-stock').value;
+  var entry = RSRRuthy.normaliseMedication({
+    id: rNewId('m'), name: $('r-med-name').value, doseText: $('r-med-dose').value,
+    times: $('r-med-times').value.split(',').map(function (x) { return x.trim(); }),
+    stock: stockRaw === '' ? NaN : parseInt(stockRaw, 10)
+  });
+  if (!entry || stockRaw === '') { $('r-status').textContent = rt().medFormError; return; }
+  var list = rLoad(R_KEYS.meds); list.push(entry);
+  rSave(R_KEYS.meds, list);
+  $('r-med-name').value = ''; $('r-med-dose').value = ''; $('r-med-stock').value = '';
+  $('r-status').textContent = '';
+  renderRuthy();
+});
+$('r-appt-add').addEventListener('click', function () {
+  var entry = RSRRuthy.normaliseAppointment({
+    id: rNewId('a'), date: $('r-appt-date').value, time: $('r-appt-time').value,
+    title: $('r-appt-title').value, doctorType: $('r-appt-type').value,
+    place: $('r-appt-place').value, note: $('r-appt-note').value
+  });
+  if (!entry) { $('r-status').textContent = rt().formError; return; }
+  var list = rLoad(R_KEYS.appts); list.push(entry);
+  rSave(R_KEYS.appts, list);
+  $('r-appt-title').value = ''; $('r-appt-place').value = ''; $('r-appt-note').value = '';
+  $('r-status').textContent = '';
+  renderRuthy();
+});
+$('r-care-add').addEventListener('click', function () {
+  var file = $('r-care-photo').files && $('r-care-photo').files[0];
+  function saveCare(photo) {
+    var entry = RSRRuthy.normaliseCareCheck({
+      id: rNewId('c'), date: $('r-care-date').value, type: $('r-care-type').value,
+      note: $('r-care-note').value, photo: photo
+    });
+    if (!entry) { $('r-status').textContent = rt().formError; return; }
+    var list = rLoad(R_KEYS.care); list.push(entry);
+    rSave(R_KEYS.care, list);
+    $('r-care-note').value = ''; $('r-care-photo').value = '';
+    $('r-status').textContent = '';
+    renderRuthy();
+  }
+  if (!file) { saveCare(null); return; }
+  // Photo is downscaled and kept only in this browser; never uploaded.
+  var reader = new FileReader();
+  reader.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, 512 / Math.max(img.width, img.height));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      saveCare(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = function () { saveCare(null); };
+    img.src = String(reader.result);
+  };
+  reader.onerror = function () { saveCare(null); };
+  reader.readAsDataURL(file);
+});
+$('r-daily-add').addEventListener('click', function () {
+  function num(id) {
+    var v = $(id).value;
+    return v === '' ? null : parseFloat(String(v).replace(',', '.'));
+  }
+  var entry = RSRRuthy.normaliseDailyEntry({
+    id: rNewId('d'), date: $('r-daily-date').value,
+    sleepHours: num('r-sleep'), weightKg: num('r-weight'),
+    mood: num('r-mood'), note: $('r-daily-note').value
+  });
+  if (!entry || (entry.sleepHours === null && entry.weightKg === null && entry.mood === null)) {
+    $('r-status').textContent = rt().formError; return;
+  }
+  var list = rLoad(R_KEYS.daily); list.push(entry);
+  rSave(R_KEYS.daily, list);
+  $('r-sleep').value = ''; $('r-weight').value = ''; $('r-mood').value = ''; $('r-daily-note').value = '';
+  $('r-status').textContent = '';
+  renderRuthy();
+});
+$('ruthy').addEventListener('click', function (event) {
+  var doseBtn = event.target.closest ? event.target.closest('[data-r-dose]') : null;
+  if (doseBtn) {
+    var parts = doseBtn.getAttribute('data-r-dose').split('|');
+    var medId = parts[0], date = parts[1], time = parts[2], taken = parts[3] === '1';
+    var meds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
+    var med = meds.filter(function (m) { return m.id === medId; })[0];
+    if (!med) return;
+    var updated = RSRRuthy.applyDoseToStock(med, taken);
+    rSave(R_KEYS.meds, meds.map(function (m) { return m.id === medId ? updated : m; }));
+    var log = rLoad(R_KEYS.doses).filter(function (e) {
+      return !(e.medId === medId && e.date === date && e.time === time);
+    });
+    log.push({ id: rNewId('x'), medId: medId, date: date, time: time, taken: taken });
+    rSave(R_KEYS.doses, log);
+    renderRuthy();
+    return;
+  }
+  var delBtn = event.target.closest ? event.target.closest('[data-r-delete]') : null;
+  if (delBtn) {
+    var spec = delBtn.getAttribute('data-r-delete');
+    var idx = spec.indexOf(':');
+    var key = R_KEYS[spec.slice(0, idx)];
+    var id = spec.slice(idx + 1);
+    if (!key) return;
+    rSave(key, rLoad(key).filter(function (e) { return e.id !== id; }));
+    renderRuthy();
+  }
+});
+
 </script>
 </body>
 </html>
