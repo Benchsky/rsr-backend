@@ -139,7 +139,9 @@ patient identifiers.</p>
 reminders, a medication calendar (your own schedule and stock count),
 doctor appointments and examinations, care checks (teeth colour/smile, skin,
 nails), sleep, weight and mood entries, family profiles (so entries can be
-kept for each family member) and period diary entries. All Ruthy entries,
+kept for each family member), period diary entries and scan results you
+choose to add to the calendar (the image-kind heading and summary only —
+the photo itself is not stored in the calendar entry). All Ruthy entries,
 including family profiles, period data and care-check photos, are stored
 only in your browser or on your device, never
 on our server, and care-check photos are never uploaded. Reminders are an

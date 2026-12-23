@@ -2444,3 +2444,54 @@ test('Ruthy web: family profiles, period, pill EN/PL/GA, privacy', async () => {
     assert.match(privacy, /period data/);
   });
 });
+
+test('top-left logo icon returns home on result and Ruthy panels EN/PL/GA', async () => {
+  await withServer({}, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'id="result-home"', 'id="loading-home"', 'id="r-home"',
+      'id="g-home"', 'id="bp-home"',
+      'class="home-icon-btn" id="result-home"',
+      'class="home-icon-btn" id="r-home"',
+      '<img src="/logo-cross.png" alt="" aria-hidden="true">',
+      "setAttribute('aria-label', s.backHome)",
+      'Back to home', 'Wróć do strony głównej', 'Ar ais chuig an leathanach baile',
+      'Back to Ruthy', 'Wróć do Ruthy', 'Ar ais chuig Ruthy',
+      "$('result-home').addEventListener('click', goHome)",
+      "$('r-home').addEventListener('click'",
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+  });
+});
+
+test('scan result add-to-calendar: normaliseScan, groupByDay, backup, prompt phrases', async () => {
+  const entry = ruthyLogic.normaliseScan({
+    id: 's1', date: '2026-12-23', time: '16:44', heading: 'Chest X-ray',
+    summary: 'Summary text', scanType: 'chest_xray', personId: 'son1',
+    photo: 'data:image/jpeg;base64,AAAA',
+  });
+  assert.equal(entry.heading, 'Chest X-ray');
+  assert.equal(entry.personId, 'son1');
+  assert.equal('photo' in entry, false); // photo never stored in calendar entry
+  assert.equal(ruthyLogic.normaliseScan({ date: '2026-12-23' }), null);
+  assert.equal(ruthyLogic.normaliseScan({ date: 'nope', heading: 'X' }), null);
+  const backup = backupLogic.buildBackup({ scans: [entry] });
+  assert.equal(backup.scans[0].heading, 'Chest X-ray');
+  assert.equal('photo' in backup.scans[0], false);
+  const parsed = backupLogic.parseBackup(JSON.stringify(backup));
+  assert.equal(parsed.backup.scans[0].personId, 'son1');
+  const days = ruthyLogic.groupByDay({ scans: [entry] });
+  assert.equal(days.length, 1);
+  assert.equal(days[0].scans[0].heading, 'Chest X-ray');
+  await withServer({}, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'id="scan-cal-prompt"', 'id="scan-cal-person"', 'id="scan-cal-yes"', 'id="scan-cal-no"',
+      'Add to calendar?', 'Dodać do kalendarza?', 'Cuir leis an bhféilire?',
+      'rsr-ruthy-scans-v1', "rCalShow('scan')", 'Zdjęcia medyczne',
+      "verdict !== 'not_a_scan'",
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    const privacy = await (await fetch(`${base}/privacy`)).text();
+    assert.match(privacy, /scan results you/);
+    assert.match(privacy, /photo itself is not stored in the calendar entry/);
+  });
+});

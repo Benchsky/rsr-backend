@@ -90,6 +90,28 @@
     return { entries: entries, skipped: skipped };
   }
 
+  // Scan calendar entries: heading + summary only, never a photo.
+  function cleanScanEntry(r, i) {
+    if (!isObj(r) || !validDate(r.date)) return null;
+    var heading = typeof r.heading === 'string' ? r.heading.trim().slice(0, 120) : '';
+    if (!heading) return null;
+    return {
+      id: cleanId(r.id, 'imported-scan-' + i + '-' + r.date),
+      personId: cleanPersonId(r.personId) || 'me',
+      date: r.date, time: validTime(r.time) ? r.time : '',
+      heading: heading,
+      summary: typeof r.summary === 'string' ? r.summary.trim().slice(0, 600) : '',
+      scanType: typeof r.scanType === 'string' ? r.scanType.trim().slice(0, 40) : '',
+    };
+  }
+  function cleanScans(list) {
+    var entries = []; var skipped = 0;
+    (Array.isArray(list) ? list.slice(0, MAX_READINGS) : []).forEach(function (r, i) {
+      var c = cleanScanEntry(r, i);
+      if (c) entries.push(c); else skipped += 1;
+    });
+    return { entries: entries, skipped: skipped };
+  }
   function cleanGlucoseReading(r, i) {
     if (!isObj(r) || !validDate(r.date) || !validTime(r.time)) return null;
     var v = num(r.valueMgDl);
@@ -169,6 +191,7 @@
       bloodPressure: { readings: bp.readings, settings: cleanBpSettings(data.bpSettings) },
       profiles: cleanProfiles(data.profiles).profiles,
       period: cleanPeriod(data.period || data.periods).entries,
+      scans: cleanScans(data.scans).entries,
     };
   }
 
@@ -187,9 +210,10 @@
     var bp = cleanList(obj.bloodPressure.readings, cleanBpReading);
     var profiles = cleanProfiles(obj.profiles);
     var period = cleanPeriod(obj.period || obj.periods);
+    var scans = cleanScans(obj.scans);
     return {
       ok: true,
-      skipped: g.skipped + bp.skipped + profiles.skipped + period.skipped,
+      skipped: g.skipped + bp.skipped + profiles.skipped + period.skipped + scans.skipped,
       backup: {
         app: APP, version: VERSION,
         exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : null,
@@ -197,6 +221,7 @@
         bloodPressure: { readings: bp.readings, settings: cleanBpSettings(obj.bloodPressure.settings) },
         profiles: profiles.profiles,
         period: period.entries,
+        scans: scans.entries,
       },
     };
   }
@@ -245,10 +270,15 @@
       .forEach(function (e) { periodById[e.id] = e; });
     var period = Object.keys(periodById).map(function (id) { return periodById[id]; })
       .sort(function (a, b) { return a.startDate < b.startDate ? -1 : 1; });
+    var scanById = {};
+    cleanScans(current.scans).entries.forEach(function (e) { scanById[e.id] = e; });
+    cleanScans(backup.scans).entries.forEach(function (e) { scanById[e.id] = e; });
+    var scans = Object.keys(scanById).map(function (id) { return scanById[id]; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     return {
       glucoseReadings: g.readings, bpReadings: bp.readings,
       glucoseSettings: backup.glucose.settings, bpSettings: backup.bloodPressure.settings,
-      profiles: profiles, period: period,
+      profiles: profiles, period: period, scans: scans,
       added: g.added + bp.added, duplicates: g.duplicates + bp.duplicates,
     };
   }

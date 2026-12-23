@@ -13,6 +13,12 @@
   main { max-width:640px; margin:0 auto; padding:16px 20px 56px; }
   .topbar { display:flex; justify-content:flex-end; align-items:center; gap:8px; min-height:40px; }
   .topbar label { font-size:14px; color:var(--muted); }
+  .panel-top { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  .panel-top button.big { flex:1; }
+  .home-icon-btn { width:46px; height:46px; flex:none; display:inline-flex; align-items:center; justify-content:center;
+    border:1.5px solid var(--teal); border-radius:14px; background:#fff; cursor:pointer; padding:0; }
+  .home-icon-btn img { width:34px; height:34px; display:block; }
+  .home-icon-btn:focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
   select { font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); }
   .logo-row { height:234px; display:flex; align-items:center; justify-content:center; overflow:visible; }
   .logo-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; }
@@ -232,10 +238,12 @@
   </section>
 
   <section id="loading" hidden>
+    <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
   </section>
 
   <section id="result" hidden>
+    <div class="panel-top"><button type="button" class="home-icon-btn" id="result-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <h2 class="scan-type" id="result-type"></h2>
     <div class="image-box" id="image-box">
       <img id="result-image" alt="">
@@ -253,6 +261,16 @@
         <div id="details-body"></div>
       </details>
     </div>
+    <div id="scan-cal-prompt" hidden style="border:2px solid #f28bb4;border-radius:16px;padding:14px;margin:16px 0;text-align:left">
+      <strong id="scan-cal-ask"></strong>
+      <label style="display:flex;gap:9px;align-items:center;margin:10px 0;font-weight:700"><span id="scan-cal-person-label"></span>
+        <select id="scan-cal-person"></select></label>
+      <div style="display:flex;gap:10px">
+        <button type="button" class="big primary" id="scan-cal-yes" style="flex:1"></button>
+        <button type="button" class="big secondary" id="scan-cal-no" style="flex:1"></button>
+      </div>
+    </div>
+    <p class="hint" id="scan-cal-status" role="status"></p>
     <div class="result-actions">
       <button type="button" class="big secondary" id="read-aloud">Read aloud</button>
       <button type="button" class="big primary" id="new-scan">New scan</button>
@@ -318,7 +336,7 @@
     </div>
   </section>
   <section id="glucose" hidden>
-    <button type="button" class="big secondary" id="g-back"></button>
+    <div class="panel-top"><button type="button" class="home-icon-btn" id="g-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button><button type="button" class="big secondary" id="g-back"></button></div>
     <h2 class="scan-type" id="g-title"></h2>
     <div class="tabs" role="tablist">
       <button type="button" id="tab-g-glucose" class="active"></button>
@@ -433,7 +451,7 @@
     </div>
   </section>
   <section id="blood-pressure" hidden>
-    <button type="button" class="big secondary" id="bp-back"></button>
+    <div class="panel-top"><button type="button" class="home-icon-btn" id="bp-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button><button type="button" class="big secondary" id="bp-back"></button></div>
     <h2 class="scan-type" id="bp-title"></h2>
     <div class="tabs" role="tablist">
       <button type="button" id="tab-bp-glucose"></button>
@@ -546,7 +564,7 @@
   </section>
 
   <section id="ruthy" hidden>
-    <button type="button" class="big secondary" id="r-back"></button>
+    <div class="panel-top"><button type="button" class="home-icon-btn" id="r-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button><button type="button" class="big secondary" id="r-back" hidden></button></div>
     <h2 class="scan-type" id="r-title">Ruthy (Routine)</h2>
     <p class="hint" id="r-intro"></p>
     <div id="r-top-calendar"></div>
@@ -796,7 +814,7 @@ var STRINGS = {
     reportNeedDescription:'Please describe the problem first.', reportNeedConsent:'Please tick the consent box for the attached photo, or remove the photo.',
     reportTooLarge:'The photo is larger than 5 MB. Please choose a smaller photo.',
     reportNotConfigured:'Problem reports are not switched on yet. Please try again later.',
-    reportFailed:'Your report could not be sent. Please try again later.', reportBack:'‹ Back',
+    reportFailed:'Your report could not be sent. Please try again later.', reportBack:'‹ Back', backHome:'Back to home', calAsk:'Add to calendar?', calYes:'Yes', calNo:'No', calAdded:'Added to the calendar.',
         locale:'en-US'
   },
   pl: {
@@ -831,7 +849,7 @@ var STRINGS = {
     reportNeedDescription:'Najpierw opisz usterkę.', reportNeedConsent:'Zaznacz zgodę na załączone zdjęcie albo usuń zdjęcie.',
     reportTooLarge:'Zdjęcie jest większe niż 5 MB. Wybierz mniejsze zdjęcie.',
     reportNotConfigured:'Zgłoszenia usterek nie są jeszcze włączone. Spróbuj ponownie później.',
-    reportFailed:'Nie udało się wysłać zgłoszenia. Spróbuj ponownie później.', reportBack:'‹ Wróć',
+    reportFailed:'Nie udało się wysłać zgłoszenia. Spróbuj ponownie później.', reportBack:'‹ Wróć', backHome:'Wróć do strony głównej', calAsk:'Dodać do kalendarza?', calYes:'Tak', calNo:'Nie', calAdded:'Dodano do kalendarza.',
         locale:'pl-PL'
   },
   ga: {
@@ -866,7 +884,7 @@ var STRINGS = {
     reportNeedDescription:'Déan cur síos ar an bhfadhb ar dtús, le do thoil.', reportNeedConsent:'Cuir tic sa bhosca toilithe don ghrianghraf ceangailte, nó bain an grianghraf.',
     reportTooLarge:'Tá an grianghraf níos mó ná 5 MB. Roghnaigh grianghraf níos lú, le do thoil.',
     reportNotConfigured:'Níl tuairiscí fadhbanna curtha ar siúl go fóill. Bain triail eile as níos déanaí, le do thoil.',
-    reportFailed:'Níorbh fhéidir do thuairisc a sheoladh. Bain triail eile as níos déanaí, le do thoil.', reportBack:'‹ Ar ais',
+    reportFailed:'Níorbh fhéidir do thuairisc a sheoladh. Bain triail eile as níos déanaí, le do thoil.', reportBack:'‹ Ar ais', backHome:'Ar ais chuig an leathanach baile', calAsk:'Cuir leis an bhféilire?', calYes:'Sea', calNo:'Ní hea', calAdded:'Curtha leis an bhféilire.',
         locale:'ga-IE'
   }
 };
@@ -877,6 +895,7 @@ try {
   if (saved === 'en' || saved === 'pl' || saved === 'ga') language = saved;
 } catch (e) { /* storage unavailable */ }
 var lastResult = null;
+var pendingScanCal = null; // scan result awaiting Add-to-calendar answer
 var speaking = false;
 
 function $(id) { return document.getElementById(id); }
@@ -1063,6 +1082,7 @@ function applyLanguage() {
   $('privacy-notice').textContent = s.privacyNotice;
   $('privacy-notice-2').textContent = s.privacyNotice;
   $('new-scan').textContent = s.newScan;
+  ['result-home','loading-home','g-home','bp-home','r-home'].forEach(function(id){ $(id).setAttribute('aria-label', s.backHome); $(id).title = s.backHome; });
   $('read-aloud').textContent = speaking ? s.stopReading : s.readAloud;
   $('marked-places').textContent = s.markedPlaces;
   $('also-divider').textContent = s.also;
@@ -1103,6 +1123,7 @@ function applyLanguage() {
   if (typeof renderBackup === 'function') renderBackup();
   $('details-summary').textContent = s.details;
   if (lastResult) renderResult(lastResult);
+  renderScanCalPrompt();
 }
 
 function show(section) {
@@ -1154,10 +1175,50 @@ function postJson(path, body) {
   });
 }
 
+/* Add-to-calendar prompt after a scan result: short question, person
+   selector (user first), Yes saves heading + summary only (never the
+   photo) to the Ruthy calendar; No saves nothing there. */
+function renderScanCalPrompt() {
+  var box = $('scan-cal-prompt');
+  if (!pendingScanCal) { box.hidden = true; return; }
+  $('scan-cal-ask').textContent = t().calAsk;
+  $('scan-cal-person-label').textContent = ft().person + ':';
+  fillPersonSelect($('scan-cal-person'), pendingScanCal.personId || 'me');
+  $('scan-cal-yes').textContent = t().calYes;
+  $('scan-cal-no').textContent = t().calNo;
+  box.hidden = false;
+}
+function answerScanCal(yes) {
+  if (!pendingScanCal) return;
+  if (yes) {
+    var now = new Date();
+    var entry = window.RSRRuthy.normaliseScan({
+      id: 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      date: now.toISOString().slice(0, 10),
+      time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'),
+      heading: pendingScanCal.heading, summary: pendingScanCal.summary,
+      scanType: pendingScanCal.scanType,
+      personId: personSelectValue('scan-cal-person'),
+    });
+    if (entry) {
+      var list = [];
+      try { list = JSON.parse(window.localStorage.getItem('rsr-ruthy-scans-v1') || '[]'); } catch (e) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      list.push(entry);
+      try { window.localStorage.setItem('rsr-ruthy-scans-v1', JSON.stringify(list)); } catch (e) { /* quota */ }
+    }
+    $('scan-cal-status').textContent = t().calAdded;
+  }
+  pendingScanCal = null;
+  renderScanCalPrompt();
+}
 function analyse(file) {
   if (!file) return;
   stopSpeaking();
   lastResult = null;
+  pendingScanCal = null;
+  $('scan-cal-status').textContent = '';
+  renderScanCalPrompt();
   show('loading');
   $('loading-text').textContent = t().detecting;
   var mimeType = (file.type === 'image/png' || file.type === 'image/webp') ? file.type : 'image/jpeg';
@@ -1180,6 +1241,14 @@ function analyse(file) {
     lastResult = result;
     saveToHistory(result);
     renderResult(result);
+    if (result.description && result.description.verdict !== 'not_a_scan') {
+      pendingScanCal = {
+        heading: $('result-type').textContent,
+        summary: result.description.summary || '',
+        scanType: result.scanType, personId: 'me',
+      };
+    }
+    renderScanCalPrompt();
     show('result');
   }).catch(function(err) {
     lastResult = { error: err };
@@ -1290,7 +1359,14 @@ $('choose').addEventListener('click', function(){ $('file-choose').click(); });
 $('take').addEventListener('click', function(){ $('file-take').click(); });
 $('file-choose').addEventListener('change', function(){ analyse($('file-choose').files[0]); $('file-choose').value=''; });
 $('file-take').addEventListener('change', function(){ analyse($('file-take').files[0]); $('file-take').value=''; });
-$('new-scan').addEventListener('click', function(){ stopSpeaking(); lastResult = null; show('home'); });
+$('new-scan').addEventListener('click', function(){ stopSpeaking(); lastResult = null; pendingScanCal = null; renderScanCalPrompt(); show('home'); });
+$('scan-cal-yes').addEventListener('click', function(){ answerScanCal(true); });
+$('scan-cal-no').addEventListener('click', function(){ answerScanCal(false); });
+function goHome() { stopSpeaking(); lastResult = null; pendingScanCal = null; renderScanCalPrompt(); show('home'); }
+$('result-home').addEventListener('click', goHome);
+$('loading-home').addEventListener('click', goHome);
+$('g-home').addEventListener('click', goHome);
+$('bp-home').addEventListener('click', goHome);
 $('read-aloud').addEventListener('click', function() {
   if (speaking) { stopSpeaking(); return; }
   if (!lastResult || lastResult.error || !window.speechSynthesis) return;
@@ -1679,7 +1755,7 @@ $('history-clear').addEventListener('click', function() {
 /* ---- Test results: blood glucose diary (separate module) ---- */
 var GSTRINGS = {
   en: {
-    title:'Test results', back:'‹ Back to scan',
+    title:'Test results', back:'‹ Back to Ruthy',
     intro:'Keep a simple diary of blood glucose readings, see them on a chart and prepare a summary to show your doctor. Educational only — not a diagnosis and no dose advice.',
     addHeading:'Add a reading', date:'Date', time:'Time', value:'Value', unit:'Unit', context:'When', note:'Note (optional)',
     contexts:{fasting:'Fasting / morning',before_meal:'Before a meal',after_meal:'After a meal',evening:'Evening',other:'Other'},
@@ -1729,7 +1805,7 @@ var GSTRINGS = {
     confidence:'reading confidence'
   },
   pl: {
-    title:'Wyniki badań', back:'‹ Wróć do zdjęcia',
+    title:'Wyniki badań', back:'‹ Wróć do Ruthy',
     intro:'Prosty dzienniczek pomiarów cukru we krwi: wykres i podsumowanie do pokazania lekarzowi. Tylko edukacyjnie — to nie diagnoza i nie porada o dawkach.',
     addHeading:'Dodaj pomiar', date:'Data', time:'Godzina', value:'Wartość', unit:'Jednostka', context:'Kiedy', note:'Notatka (opcjonalnie)',
     contexts:{fasting:'Na czczo / rano',before_meal:'Przed posiłkiem',after_meal:'Po posiłku',evening:'Wieczorem',other:'Inne'},
@@ -1778,7 +1854,7 @@ var GSTRINGS = {
     confidence:'pewność odczytu'
   },
   ga: {
-    title:'Torthaí tástála', back:'‹ Ar ais chuig an scan',
+    title:'Torthaí tástála', back:'‹ Ar ais chuig Ruthy',
     intro:'Dialann shimplí de léamha glúcóis fola, cairt, agus achoimre le taispeáint do do dhochtúir. Oideachas amháin — ní diagnóis é agus níl comhairle dáileoige ann.',
     addHeading:'Cuir léamh leis', date:'Dáta', time:'Am', value:'Luach', unit:'Aonad', context:'Cathain', note:'Nóta (roghnach)',
     contexts:{fasting:'Ar troscadh / ar maidin',before_meal:'Roimh bhéile',after_meal:'Tar éis béile',evening:'Tráthnóna',other:'Eile'},
@@ -2499,7 +2575,7 @@ $('g-read-aloud').addEventListener('click', function() {
 /* ---- Test results: blood pressure diary (same module, second tab) ---- */
 var BPSTRINGS = {
   en: {
-    tabGlucose:'Glucose', tabBp:'Blood pressure', title:'Test results', back:'‹ Back to scan',
+    tabGlucose:'Glucose', tabBp:'Blood pressure', title:'Test results', back:'‹ Back to Ruthy',
     intro:'Keep a simple diary of blood pressure readings, see them on a chart and prepare a summary to show your doctor. Educational only — not a diagnosis and no medication advice.',
     addHeading:'Add a reading', date:'Date', time:'Time', systolic:'Systolic (upper)', diastolic:'Diastolic (lower)',
     pulse:'Pulse (optional)', context:'When', arm:'Arm', note:'Note (optional)',
@@ -2550,7 +2626,7 @@ var BPSTRINGS = {
     confidence:'reading confidence'
   },
   pl: {
-    tabGlucose:'Cukier', tabBp:'Ciśnienie krwi', title:'Wyniki badań', back:'‹ Wróć do zdjęcia',
+    tabGlucose:'Cukier', tabBp:'Ciśnienie krwi', title:'Wyniki badań', back:'‹ Wróć do Ruthy',
     intro:'Prosty dzienniczek pomiarów ciśnienia krwi: wykres i podsumowanie do pokazania lekarzowi. Tylko edukacyjnie — to nie diagnoza i nie porada o lekach.',
     addHeading:'Dodaj pomiar', date:'Data', time:'Godzina', systolic:'Skurczowe (górne)', diastolic:'Rozkurczowe (dolne)',
     pulse:'Tętno (opcjonalnie)', context:'Kiedy', arm:'Ręka', note:'Notatka (opcjonalnie)',
@@ -2601,7 +2677,7 @@ var BPSTRINGS = {
     confidence:'pewność odczytu'
   },
   ga: {
-    tabGlucose:'Glúcós', tabBp:'Brú fola', title:'Torthaí tástála', back:'‹ Ar ais chuig an scan',
+    tabGlucose:'Glúcós', tabBp:'Brú fola', title:'Torthaí tástála', back:'‹ Ar ais chuig Ruthy',
     intro:'Dialann shimplí de léamha brú fola, cairt, agus achoimre le taispeáint do do dhochtúir. Oideachas amháin — ní diagnóis é agus níl comhairle cógais ann.',
     addHeading:'Cuir léamh leis', date:'Dáta', time:'Am', systolic:'Siostólach (uas)', diastolic:'Diastólach (íos)',
     pulse:'Cuisle (roghnach)', context:'Cathain', arm:'Lámh', note:'Nóta (roghnach)',
@@ -3221,13 +3297,17 @@ function backupStatus(prefix, msg) { $(prefix + '-backup-status').textContent = 
 function currentBackupData() {
   return { glucoseReadings: glucoseReadings, bpReadings: bpReadings,
     glucoseSettings: glucoseSettings, bpSettings: bpSettings,
-    profiles: loadProfiles(), period: loadPeriodEntries() };
+    profiles: loadProfiles(), period: loadPeriodEntries(),
+    scans: (function(){ try { var v = JSON.parse(window.localStorage.getItem('rsr-ruthy-scans-v1') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })() };
 }
 function applyBackupData(data) {
   glucoseReadings = data.glucoseReadings; bpReadings = data.bpReadings;
   glucoseSettings = data.glucoseSettings; bpSettings = data.bpSettings;
   if (Array.isArray(data.profiles) && data.profiles.length) saveProfiles(data.profiles);
   if (Array.isArray(data.period) && data.period.length) savePeriodEntries(data.period);
+  if (Array.isArray(data.scans) && data.scans.length) {
+    try { window.localStorage.setItem('rsr-ruthy-scans-v1', JSON.stringify(data.scans)); } catch (e) { /* quota */ }
+  }
   saveGlucose(); saveBp(); renderGlucose(); renderBp();
   if (typeof renderRuthy === 'function') renderRuthy();
 }
@@ -3308,6 +3388,7 @@ function renderBackup() {
       bpSettings: pendingBackup.bloodPressure.settings,
       profiles: pendingBackup.profiles,
       period: pendingBackup.period,
+      scans: pendingBackup.scans,
     });
     pendingBackup = null;
     $(p + '-import-preview').hidden = true;
@@ -3413,7 +3494,7 @@ $('report-send').addEventListener('click', function() {
 /* ---- Ruthy (Routine): care routines, local only ---- */
 var RUTHY_STRINGS = {
   en: {
-    back:'‹ Back to X-Ray', title:'Ruthy (Routine)',
+    back:'‹ Back to X-Ray', backHub:'‹ Back to Ruthy', title:'Ruthy (Routine)',
     intro:'Your care routines in one place: glucose and blood pressure, reminders, medication calendar, appointments, a calendar of your readings, care checks and daily sleep, weight and mood. Everything stays in this browser.',
     diary:'Glucose and blood pressure diary', reminders:'Reminders', meds:'Medication calendar',
     appts:'Doctor appointments', calendar:'Calendar of readings',
@@ -3462,7 +3543,7 @@ var RUTHY_STRINGS = {
     calendarIntro:'Your glucose and blood-pressure readings, medication, appointments, care checks and daily entries, day by day.',
     calendarEmpty:'No readings yet. Add glucose or blood-pressure readings in the diary and they will appear here.',
     filterShow:'Show:', filterAll:'All', noneFiltered:'Nothing to show for the selected filters.',
-    filters:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointments & examinations',care:'Care checks',daily:'Sleep, weight & mood',reminders:'Reminders',period:'Period'},
+    filters:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointments & examinations',care:'Care checks',daily:'Sleep, weight & mood',reminders:'Reminders',period:'Period',scan:'Scans'},
     glucose:'Glucose', bp:'Blood pressure',
     careIntro:'A local diary of how your teeth colour and smile, skin and nails look over time. Educational and cosmetic only — not a diagnosis. A photo stays in this browser and is never uploaded.',
     careType:'Check type', careTypes:{teeth:'Teeth colour / smile',skin:'Skin',nails:'Nails'},
@@ -3473,7 +3554,7 @@ var RUTHY_STRINGS = {
     disclaimer:'Educational prototype only — not a diagnosis and no medication or dose advice.'
   },
   pl: {
-    back:'‹ Wróć do X-Ray', title:'Ruthy (Routine — rutyna)',
+    back:'‹ Wróć do X-Ray', backHub:'‹ Wróć do Ruthy', title:'Ruthy (Routine — rutyna)',
     intro:'Twoje rutyny pielęgnacyjne w jednym miejscu: cukier i ciśnienie, przypomnienia, kalendarz leków, wizyty, kalendarz pomiarów, kontrole pielęgnacyjne oraz sen, waga i nastrój. Wszystko zostaje w tej przeglądarce.',
     diary:'Dziennik cukru i ciśnienia krwi', reminders:'Przypomnienia', meds:'Kalendarz leków',
     appts:'Wizyty lekarskie', calendar:'Kalendarz pomiarów',
@@ -3522,7 +3603,7 @@ var RUTHY_STRINGS = {
     calendarIntro:'Twoje pomiary cukru i ciśnienia, leki, wizyty, kontrole pielęgnacyjne i wpisy dzienne, dzień po dniu.',
     calendarEmpty:'Brak pomiarów. Dodaj pomiary cukru lub ciśnienia w dzienniku, a pojawią się tutaj.',
     filterShow:'Pokaż:', filterAll:'Wszystko', noneFiltered:'Brak wpisów dla wybranych filtrów.',
-    filters:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Leki',appointments:'Wizyty i badania',care:'Kontrole pielęgnacyjne',daily:'Sen, waga i nastrój',reminders:'Przypomnienia',period:'Miesiączka'},
+    filters:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Leki',appointments:'Wizyty i badania',care:'Kontrole pielęgnacyjne',daily:'Sen, waga i nastrój',reminders:'Przypomnienia',period:'Miesiączka',scan:'Zdjęcia medyczne'},
     glucose:'Cukier', bp:'Ciśnienie krwi',
     careIntro:'Lokalny dziennik wyglądu koloru zębów i uśmiechu, skóry i paznokci w czasie. Tylko edukacyjnie i kosmetycznie — to nie diagnoza. Zdjęcie zostaje w tej przeglądarce i nigdy nie jest wysyłane.',
     careType:'Rodzaj kontroli', careTypes:{teeth:'Kolor zębów / uśmiech',skin:'Skóra',nails:'Paznokcie'},
@@ -3533,7 +3614,7 @@ var RUTHY_STRINGS = {
     disclaimer:'Tylko prototyp edukacyjny — to nie diagnoza i nie porada o lekach ani dawkach.'
   },
   ga: {
-    back:'‹ Ar ais chuig X-Ray', title:'Ruthy (Routine — gnáthamh)',
+    back:'‹ Ar ais chuig X-Ray', backHub:'‹ Ar ais chuig Ruthy', title:'Ruthy (Routine — gnáthamh)',
     intro:'Do ghnáthaimh chúraim in aon áit amháin: glúcós agus brú fola, meabhrúcháin, féilire cógais, coinní, féilire de do léamha, seiceálacha cúraim agus codladh, meáchan agus giúmar laethúil. Fanann gach rud sa bhrabhsálaí seo.',
     diary:'Dialann glúcóis agus brú fola', reminders:'Meabhrúcháin', meds:'Féilire cógais',
     appts:'Coinní dochtúra', calendar:'Féilire léamha',
@@ -3582,7 +3663,7 @@ var RUTHY_STRINGS = {
     calendarIntro:'Do léamha glúcóis agus brú fola, cógas, coinní, seiceálacha cúraim agus iontrálacha laethúla, lá i ndiaidh lae.',
     calendarEmpty:'Níl aon léamha go fóill. Cuir léamha glúcóis nó brú fola leis sa dialann agus beidh siad le feiceáil anseo.',
     filterShow:'Taispeáin:', filterAll:'Gach rud', noneFiltered:'Níl aon rud le taispeáint do na scagairí roghnaithe.',
-    filters:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinní & scrúduithe',care:'Seiceálacha cúraim',daily:'Codladh, meáchan & giúmar',reminders:'Meabhrúcháin',period:'Míosta'},
+    filters:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinní & scrúduithe',care:'Seiceálacha cúraim',daily:'Codladh, meáchan & giúmar',reminders:'Meabhrúcháin',period:'Míosta',scan:'Scantaí'},
     glucose:'Glúcós', bp:'Brú fola',
     careIntro:'Dialann áitiúil ar dhath do chuid fiacla agus do mheangadh, do chraiceann agus d’ingne le himeacht ama. Oideachasúil agus cosmaideach amháin — ní diagnóis í. Fanann grianghraf sa bhrabhsálaí seo agus ní sheoltar riamh é.',
     careType:'Cineál seiceála', careTypes:{teeth:'Dath fiacla / meangadh',skin:'Craiceann',nails:'Ingne'},
@@ -3598,7 +3679,7 @@ var R_KEYS = {
   reminders:'rsr-ruthy-reminders-v1', meds:'rsr-ruthy-medications-v1',
   doses:'rsr-ruthy-dose-log-v1', appts:'rsr-ruthy-appointments-v1',
   care:'rsr-ruthy-care-v1', daily:'rsr-ruthy-daily-v1',
-  profiles:'rsr-ruthy-profiles-v1', period:'rsr-ruthy-period-v1'
+  profiles:'rsr-ruthy-profiles-v1', period:'rsr-ruthy-period-v1', scans:'rsr-ruthy-scans-v1'
 };
 function rLoad(key) {
   try { var v = JSON.parse(window.localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
@@ -3609,7 +3690,7 @@ function rSave(key, list) {
 }
 var ruthyPanel = 'hub';
 // Calendar filters: null = All (default); otherwise list of selected types.
-var R_CAL_TYPES = ['glucose','bp','period','meds','appointments','care','daily','reminders'];
+var R_CAL_TYPES = ['glucose','bp','scan','period','meds','appointments','care','daily','reminders'];
 var ruthyCalPerson = 'all'; // 'all' = whole family, otherwise a personId
 var ruthyCalFilters = null;
 var ruthyCalFilterOpen = false;
@@ -3618,7 +3699,7 @@ var ruthyCalMonth = rToday().slice(0, 7);
 var ruthyCalSelected = rToday();
 var R_CAL_COLORS = { glucose:'#e91e63', bp:'#1976d2', meds:'#2e7d32',
   appointments:'#f9a825', care:'#8e24aa', daily:'#00838f', reminders:'#fb8c00',
-  period:'#b71c1c' };
+  period:'#b71c1c', scan:'#0ea6aa' };
 function rCalShow(type) { return !ruthyCalFilters || ruthyCalFilters.indexOf(type) >= 0; }
 function rCalChips(s) {
   // Expandable dropdown: All, or ticked types only.
@@ -3667,7 +3748,8 @@ function rFreqLabel(m, s) {
 }
 function renderRuthy() {
   var s = rt();
-  $('r-back').textContent = s.back;
+  $('r-back').textContent = s.backHub;
+  $('r-back').hidden = ruthyPanel === 'hub';
   $('r-title').textContent = s.title;
   $('r-intro').textContent = s.intro;
   $('r-open-diary').textContent = s.diary;
@@ -3863,7 +3945,7 @@ function renderRuthy() {
     glucose: rLoad(G_READINGS_KEY), bloodPressure: rLoad(BP_READINGS_KEY),
     care: rLoad(R_KEYS.care), daily: rLoad(R_KEYS.daily),
     doses: doseLog, appointments: rLoad(R_KEYS.appts),
-    period: rLoad(R_KEYS.period)
+    period: rLoad(R_KEYS.period), scans: rLoad(R_KEYS.scans)
   });
   var dayByDate = {};
   days.forEach(function (d) { dayByDate[d.date] = d; });
@@ -3871,7 +3953,7 @@ function renderRuthy() {
   // medication schedule repeat, so they appear on their days even when
   // nothing was saved for that date.
   function rCalLines(date) {
-    var day = dayByDate[date] || { glucose: [], bloodPressure: [], care: [], daily: [], appointments: [], period: [] };
+    var day = dayByDate[date] || { glucose: [], bloodPressure: [], care: [], daily: [], appointments: [], period: [], scans: [] };
     var lines = [];
     function push(type, time, text, personId) {
       var pid = personId || 'me';
@@ -3911,6 +3993,10 @@ function renderRuthy() {
       push('daily', '', [d.sleepHours !== null ? s.sleep + ': ' + d.sleepHours : '',
         d.weightKg !== null ? s.weight + ': ' + d.weightKg : '',
         d.mood !== null ? s.mood + ': ' + d.mood : '', d.note].filter(Boolean).join(' · '), d.personId);
+    });
+    if (rCalShow('scan')) (day.scans || []).forEach(function (entry) {
+      push('scan', entry.time, (entry.time ? entry.time + ' · ' : '') + entry.heading +
+        (entry.summary ? ' · ' + entry.summary : ''), entry.personId);
     });
     if (rCalShow('period')) (day.period || []).forEach(function (entry) {
       push('period', '', ft().period + (entry.note ? ' · ' + entry.note : ''), entry.personId);
@@ -4125,6 +4211,10 @@ function rShowPanel(name) {
 }
 $('r-back').addEventListener('click', function () {
   if (ruthyPanel !== 'hub') { rShowPanel('hub'); return; }
+  show('home');
+});
+$('r-home').addEventListener('click', function () {
+  ruthyPanel = 'hub';
   show('home');
 });
 $('r-open-diary').addEventListener('click', openDiary);

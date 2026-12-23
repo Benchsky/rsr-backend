@@ -126,6 +126,23 @@
     var n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'));
     return isFinite(n) && n >= min && n <= max ? n : null;
   }
+  // Scan result saved to the calendar at the user's request: date,
+  // image-kind heading and summary only. The photo itself is never
+  // stored in the calendar entry.
+  function normaliseScan(input) {
+    if (!input || typeof input !== 'object' || !isDateString(input.date)) return null;
+    var heading = cleanText(input.heading, 120);
+    if (!heading) return null;
+    return {
+      id: cleanText(input.id, 64) || ('s' + Date.now()),
+      date: input.date,
+      time: isTimeString(input.time) ? input.time : '',
+      heading: heading,
+      summary: cleanText(input.summary, 600),
+      scanType: cleanText(input.scanType, 40),
+      personId: cleanPersonId(input.personId),
+    };
+  }
   function normaliseDailyEntry(input) {
     if (!input || typeof input !== 'object' || !isDateString(input.date)) return null;
     var mood = numOrNull(input.mood, 1, 5);
@@ -161,7 +178,7 @@
     var src = input || {};
     var byDate = {};
     function bucket(date) {
-      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], period: [] };
+      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], period: [], scans: [] };
       return byDate[date];
     }
     // Only readings the user agreed to show appear in the calendar;
@@ -191,6 +208,9 @@
     });
     (src.daily || []).forEach(function (r) {
       var d = normaliseDailyEntry(r); if (d) bucket(d.date).daily.push(d);
+    });
+    (src.scans || []).forEach(function (r) {
+      var sc = normaliseScan(r); if (sc) bucket(sc.date).scans.push(sc);
     });
     // Period entries appear on every day they cover (capped in
     // periodDays), so calendar dots and day lists include them.
@@ -472,6 +492,7 @@
     normaliseReminder: normaliseReminder,
     normaliseCareCheck: normaliseCareCheck,
     normaliseDailyEntry: normaliseDailyEntry,
+    normaliseScan: normaliseScan,
     sortedReminders: sortedReminders,
     remindersForDay: remindersForDay,
     groupByDay: groupByDay,
