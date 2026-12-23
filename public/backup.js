@@ -131,6 +131,28 @@
     });
     return { entries: entries, skipped: skipped };
   }
+  // Diet meal notes: date, optional time, meal type, free text.
+  var MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack', 'other'];
+  function cleanMealEntry(r, i) {
+    if (!isObj(r) || !validDate(r.date)) return null;
+    var text = typeof r.text === 'string' ? r.text.trim().slice(0, 300) : '';
+    if (!text) return null;
+    return {
+      id: cleanId(r.id, 'imported-meal-' + i + '-' + r.date),
+      personId: cleanPersonId(r.personId) || 'me',
+      date: r.date, time: validTime(r.time) ? r.time : '',
+      mealType: MEAL_TYPES.indexOf(r.mealType) !== -1 ? r.mealType : 'other',
+      text: text,
+    };
+  }
+  function cleanMeals(list) {
+    var entries = []; var skipped = 0;
+    (Array.isArray(list) ? list.slice(0, MAX_READINGS) : []).forEach(function (r, i) {
+      var c = cleanMealEntry(r, i);
+      if (c) entries.push(c); else skipped += 1;
+    });
+    return { entries: entries, skipped: skipped };
+  }
   function cleanGlucoseReading(r, i) {
     if (!isObj(r) || !validDate(r.date) || !validTime(r.time)) return null;
     var v = num(r.valueMgDl);
@@ -212,6 +234,7 @@
       period: cleanPeriod(data.period || data.periods).entries,
       scans: cleanScans(data.scans).entries,
       notes: cleanNotes(data.notes).entries,
+      meals: cleanMeals(data.meals).entries,
     };
   }
 
@@ -232,9 +255,10 @@
     var period = cleanPeriod(obj.period || obj.periods);
     var scans = cleanScans(obj.scans);
     var notes = cleanNotes(obj.notes);
+    var meals = cleanMeals(obj.meals);
     return {
       ok: true,
-      skipped: g.skipped + bp.skipped + profiles.skipped + period.skipped + scans.skipped + notes.skipped,
+      skipped: g.skipped + bp.skipped + profiles.skipped + period.skipped + scans.skipped + notes.skipped + meals.skipped,
       backup: {
         app: APP, version: VERSION,
         exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : null,
@@ -244,6 +268,7 @@
         period: period.entries,
         scans: scans.entries,
         notes: notes.entries,
+        meals: meals.entries,
       },
     };
   }
@@ -302,10 +327,15 @@
     cleanNotes(backup.notes).entries.forEach(function (e) { noteById[e.id] = e; });
     var notes = Object.keys(noteById).map(function (id) { return noteById[id]; })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var mealById = {};
+    cleanMeals(current.meals).entries.forEach(function (e) { mealById[e.id] = e; });
+    cleanMeals(backup.meals).entries.forEach(function (e) { mealById[e.id] = e; });
+    var meals = Object.keys(mealById).map(function (id) { return mealById[id]; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     return {
       glucoseReadings: g.readings, bpReadings: bp.readings,
       glucoseSettings: backup.glucose.settings, bpSettings: backup.bloodPressure.settings,
-      profiles: profiles, period: period, scans: scans, notes: notes,
+      profiles: profiles, period: period, scans: scans, notes: notes, meals: meals,
       added: g.added + bp.added, duplicates: g.duplicates + bp.duplicates,
     };
   }

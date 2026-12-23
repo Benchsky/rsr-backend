@@ -2328,6 +2328,30 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
       'calendarVisible:false',
     ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
     assert.ok(html.indexOf('r-top-calendar') < html.indexOf('r-hub'), 'top calendar above hub options');
+    // iOS-style hub tiles: 3-column grid, coloured tile + icon + label.
+    for (const tile of ['r-tile-diary','r-tile-reminders','r-tile-meds','r-tile-appts',
+      'r-tile-calendar','r-tile-care','r-tile-daily','r-tile-diet','r-tile-period','r-tile-profiles',
+      'r-tile-label', 'grid-template-columns:repeat(3,1fr)']) {
+      assert.ok(html.includes(tile), `missing hub tile: ${tile}`);
+    }
+    assert.equal((html.match(/class="r-tile /g) || []).length, 10);
+    assert.ok(html.includes("querySelector('.r-tile-label')"));
+    // Wizyty tile: simple clear stethoscope (earpieces, U-tube, chestpiece).
+    assert.ok(html.includes('M10 4v4M22 4v4'));
+    assert.ok(html.includes('M16 30a12 12 0 0 0 24 0v-6'));
+    assert.ok(html.includes('<circle cx="40" cy="20" r="4"/>'));
+    // Diet tile + panel, meal notes in the calendar.
+    for (const phrase of ['id="r-open-diet"', 'id="r-panel-diet"', 'id="r-diet-add"',
+      "diet:'Diet'", "diet:'Dieta'", "diet:'Aiste bia'",
+      'Śniadanie', 'Breakfast', 'Bricfeasta', 'rsr-ruthy-meals-v1',
+      "rCalShow('diet')", 'normaliseMeal', 'MEAL_TYPES']) {
+      assert.ok(html.includes(phrase), `missing diet phrase: ${phrase}`);
+    }
+    // The first tile covers both readings, so its label says so plainly.
+    for (const label of ["diary:'Glucose and blood pressure'",
+      "diary:'Cukier i ciśnienie krwi'", "diary:'Glúcós agus brú fola'"]) {
+      assert.ok(html.includes(label), `missing tile label: ${label}`);
+    }
     const js = await fetch(`${base}/ruthy.js`);
     assert.equal(js.status, 200);
     assert.match(await js.text(), /RSRRuthy/);
@@ -2707,6 +2731,23 @@ test('quick add from home: note normalise/group/preview/backup, phrases', async 
   assert.equal(parsed.backup.notes[0].personId, 'son1');
   const merged = backupLogic.mergeBackup({ notes: [] }, parsed.backup);
   assert.equal(merged.notes.length, 1);
+  // Diet meal notes: normalise/group/preview/backup round-trip.
+  const meal = ruthyLogic.normaliseMeal({
+    id: 'f1', date: '2026-12-23', time: '08:15', mealType: 'breakfast',
+    text: 'Oatmeal with apple', personId: 'son1',
+  });
+  assert.equal(meal.mealType, 'breakfast');
+  assert.equal(ruthyLogic.normaliseMeal({ date: '2026-12-23', text: '  ' }), null);
+  assert.equal(ruthyLogic.normaliseMeal({ date: '2026-12-23', text: 'Soup', mealType: 'bogus' }).mealType, 'other');
+  assert.equal(ruthyLogic.groupByDay({ meals: [meal] })[0].meals[0].text, 'Oatmeal with apple');
+  const mealPreview = ruthyLogic.homePreview({ meals: [meal] }, '2026-12-23');
+  assert.equal(mealPreview.today[0].type, 'diet');
+  assert.ok(mealPreview.dots['2026-12-23'].includes('diet'));
+  const mealBackup = backupLogic.buildBackup({ meals: [meal] });
+  assert.equal(mealBackup.meals[0].text, 'Oatmeal with apple');
+  const mealParsed = backupLogic.parseBackup(JSON.stringify(mealBackup));
+  assert.equal(mealParsed.backup.meals[0].mealType, 'breakfast');
+  assert.equal(backupLogic.mergeBackup({ meals: [] }, mealParsed.backup).meals.length, 1);
   await withServer({}, async (base) => {
     const html = await (await fetch(`${base}/`)).text();
     for (const phrase of [

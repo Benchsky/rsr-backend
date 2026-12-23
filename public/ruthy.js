@@ -19,6 +19,7 @@
   var MED_CATEGORIES = ['medication', 'contraceptive'];
   var MED_FREQUENCIES = ['daily', 'weekdays', 'weekly', 'every_other_day', 'every_n_days'];
   var CARE_TYPES = ['teeth', 'skin', 'nails'];
+  var MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack', 'other'];
   var DOCTOR_TYPES = ['gp', 'diabetologist', 'cardiologist', 'dermatologist',
     'dentist', 'ophthalmologist', 'radiologist', 'endocrinologist',
     'neurologist', 'physiotherapist', 'gynaecologist', 'urologist',
@@ -158,6 +159,21 @@
       personId: cleanPersonId(input.personId),
     };
   }
+  // Diet: simple meal notes in the calendar (what and when). No diet
+  // advice of any kind; local only under 'rsr-ruthy-meals-v1'.
+  function normaliseMeal(input) {
+    if (!input || typeof input !== 'object' || !isDateString(input.date)) return null;
+    var text = cleanText(input.text, 300);
+    if (!text) return null;
+    return {
+      id: cleanText(input.id, 64) || ('f' + Date.now()),
+      date: input.date,
+      time: isTimeString(input.time) ? input.time : '',
+      mealType: MEAL_TYPES.indexOf(input.mealType) >= 0 ? input.mealType : 'other',
+      text: text,
+      personId: cleanPersonId(input.personId),
+    };
+  }
   function normaliseDailyEntry(input) {
     if (!input || typeof input !== 'object' || !isDateString(input.date)) return null;
     var mood = numOrNull(input.mood, 1, 5);
@@ -193,7 +209,7 @@
     var src = input || {};
     var byDate = {};
     function bucket(date) {
-      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], period: [], scans: [], notes: [] };
+      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], period: [], scans: [], notes: [], meals: [] };
       return byDate[date];
     }
     // Only readings the user agreed to show appear in the calendar;
@@ -229,6 +245,9 @@
     });
     (src.notes || []).forEach(function (r) {
       var n = normaliseNote(r); if (n) bucket(n.date).notes.push(n);
+    });
+    (src.meals || []).forEach(function (r) {
+      var m = normaliseMeal(r); if (m) bucket(m.date).meals.push(m);
     });
     // Period entries appear on every day they cover (capped in
     // periodDays), so calendar dots and day lists include them.
@@ -540,6 +559,7 @@
         if (day.period.length) add('period');
         if (day.scans.length) add('scan');
         if (day.notes && day.notes.length) add('notes');
+        if (day.meals && day.meals.length) add('diet');
       }
       if (doseStatusForDate(meds, doses, date, today).length) add('meds');
       var wd = new Date(date + 'T12:00:00Z').getUTCDay();
@@ -567,6 +587,9 @@
       });
       (day.notes || []).forEach(function (n) {
         items.push({ type: 'notes', time: n.time, label: n.text, personId: n.personId });
+      });
+      (day.meals || []).forEach(function (m) {
+        items.push({ type: 'diet', time: m.time, label: m.text, personId: m.personId, mealType: m.mealType });
       });
     }
     items.sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')) || String(a.label || '').localeCompare(String(b.label || '')); });
@@ -604,6 +627,7 @@
     periodDays: periodDays,
     cycleEstimate: cycleEstimate,
     CARE_TYPES: CARE_TYPES,
+    MEAL_TYPES: MEAL_TYPES,
     DOCTOR_TYPES: DOCTOR_TYPES,
     EXAMINATION_TYPES: EXAMINATION_TYPES,
     appointmentKind: appointmentKind,
@@ -614,6 +638,7 @@
     normaliseDailyEntry: normaliseDailyEntry,
     normaliseScan: normaliseScan,
     normaliseNote: normaliseNote,
+    normaliseMeal: normaliseMeal,
     sortedReminders: sortedReminders,
     remindersForDay: remindersForDay,
     groupByDay: groupByDay,
