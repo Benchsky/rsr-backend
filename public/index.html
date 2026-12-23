@@ -227,20 +227,20 @@
   .r-cal-line { display:flex; gap:10px; align-items:flex-start; padding:5px 0; font-size:15.5px; line-height:1.45; }
   .r-cal-line .r-cal-dot { margin-top:7px; }
   /* Medication switch on the right of the entry: grey = not taken,
-     teal = taken. The round knob slides across and spins (przekręca
-     się) when clicked; the entry text keeps its length. */
-  .r-cal-dose-toggle { flex:none; width:52px; height:32px; margin:0 0 0 auto; padding:0;
+     teal = taken. Height matches the entry text line (15.5px font,
+     1.45 line-height = ~22px). The round knob slides across and
+     spins (przekręca się) when clicked; no checkmark, and the entry
+     text keeps its length. */
+  .r-cal-dose-toggle { flex:none; width:38px; height:22px; margin:0 0 0 auto; padding:0;
     border-radius:999px; border:0; background:#e5e5ea; position:relative; cursor:pointer;
     -webkit-tap-highlight-color:transparent; transition:background .3s ease; }
-  .r-cal-dose-toggle .r-switch-knob { position:absolute; top:3px; left:3px; width:26px; height:26px;
+  .r-cal-dose-toggle .r-switch-knob { position:absolute; top:3px; left:3px; width:16px; height:16px;
     border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.18);
-    display:flex; align-items:center; justify-content:center;
-    color:var(--teal-dark); font-size:14px; font-weight:700; line-height:1;
     transition:left .38s ease, transform .38s ease; }
-  .r-cal-dose-toggle .r-switch-knob::before { content:''; position:absolute; top:3px; left:50%;
-    width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:#c7c7cc; }
+  .r-cal-dose-toggle .r-switch-knob::before { content:''; position:absolute; top:2px; left:50%;
+    width:3px; height:3px; margin-left:-1.5px; border-radius:50%; background:#c7c7cc; }
   .r-cal-dose-toggle.taken { background:var(--teal); }
-  .r-cal-dose-toggle.taken .r-switch-knob { left:23px; transform:rotate(360deg); }
+  .r-cal-dose-toggle.taken .r-switch-knob { left:19px; transform:rotate(360deg); }
   .r-cal-dose-toggle.taken .r-switch-knob::before { background:var(--teal); }
   .r-cal-dose-toggle:active .r-switch-knob { transform:scale(.92); }
   .r-cal-dose-toggle.taken:active .r-switch-knob { transform:rotate(360deg) scale(.92); }
@@ -4507,7 +4507,7 @@ function renderRuthy() {
       '" data-r-dose="' + rEsc(l.dose.medId) + '|' + rEsc(l.dose.date) + '|' + rEsc(l.dose.time) +
       '|' + (l.dose.taken ? '0' : '1') + '" aria-checked="' + (l.dose.taken ? 'true' : 'false') +
       '" aria-label="' + rEsc(label) + '" title="' + rEsc(label) + '">' +
-      '<span class="r-switch-knob" aria-hidden="true">' + (l.dose.taken ? '✓' : '') + '</span></button>';
+      '<span class="r-switch-knob" aria-hidden="true"></span></button>';
   }
   function rCalDayHtml(date) {
     var label = date === today ? s.today
@@ -5405,8 +5405,6 @@ $('ruthy').addEventListener('click', function (event) {
       // Let the knob slide across and spin before re-rendering.
       doseBtn.classList.toggle('taken', taken);
       doseBtn.setAttribute('aria-checked', taken ? 'true' : 'false');
-      var knob = doseBtn.querySelector('.r-switch-knob');
-      if (knob) knob.textContent = taken ? '✓' : '';
       setTimeout(renderRuthy, 400);
     } else renderRuthy();
     return;
