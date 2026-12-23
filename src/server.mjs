@@ -24,7 +24,7 @@ import {
   validateBloodPressureExtract,
   validateGlucoseExtract,
   validateMedicationsExtract,
-  validateMedicationsTextRequest,
+  validateMedicationsTextRequest, applyExtractionFocus,
 } from './validation.mjs';
 
 /**
@@ -464,11 +464,11 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           return;
         }
         const result = await callVisionValidated(vision, {
-          prompt: buildMedicationsTextPrompt(textBody.text, textBody.language),
+          prompt: buildMedicationsTextPrompt(textBody.text, textBody.language, undefined, textBody.focus),
           imageBuffer: null, mimeType: null,
           repairHint: 'Medications and appointments arrays only, same shape as medication extraction plus appointments (title, date YYYY-MM-DD or null, time HH:MM or null, doctorType enum, place, note, confidence), glucoseReadings (value, unit mg/dl or mmol/l, context, tags, date/time or null, confidence) and bpReadings (systolic, diastolic, pulse or null, context, arm, date/time or null, confidence); no personal data, never invent doses, times, quantities, dates or appointments.',
         }, (raw) => validateMedicationsExtract(raw));
-        status = 200; sendJson(res, 200, result, cors); return;
+        status = 200; sendJson(res, 200, applyExtractionFocus(result, textBody.focus), cors); return;
       }
       const body = validateClientRequest(rawBody, isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : isMedications ? 'medications' : 'describe');
       const imageBuffer = decodeAndStripImage(body.imageBase64, body.mimeType, config.maxImageBytes);

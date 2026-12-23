@@ -80,6 +80,15 @@
   .quick-add-caption { cursor:pointer; margin-top:8px; font-size:16px; font-weight:700; text-align:center; }
   .quick-panel { margin-top:14px; border:1.5px solid #f28bb4; border-radius:18px; padding:14px; text-align:left; }
   .quick-panel textarea { width:100%; box-sizing:border-box; }
+  /* Quick-note tag chips (iOS-style): pick what the note is about so only
+     that category is analysed — e.g. medications only. */
+  .quick-tag-row { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 2px; }
+  .quick-tag-chip { display:inline-flex; align-items:center; gap:7px; font:inherit;
+    font-size:14.5px; font-weight:600; padding:7px 13px; border-radius:999px;
+    border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .quick-tag-chip .r-filter-tag { width:11px; height:11px; }
+  .quick-tag-chip[aria-pressed="true"] { border-color:#0ea6aa; background:#e6f7f7;
+    box-shadow:inset 0 0 0 1px #0ea6aa; }
   .test-results-subtitle { color:var(--muted); font-size:13.5px; line-height:1.5; text-align:center; margin:10px 4px 0; }
   /* Ruthy frame on home, comparable to the X-Ray frame, with a quick
      calendar preview (mini month + today + next) filling it. */
@@ -207,6 +216,12 @@
   .r-cal-day.today .r-cal-num { background:#1a73e8; color:#fff; font-weight:700; }
   .r-cal-dots { display:flex; gap:3px; height:7px; margin-top:2px; }
   .r-cal-dot { width:6px; height:6px; border-radius:50%; display:inline-block; flex:none; }
+  /* iOS-style coloured tag dot beside each calendar filter label,
+     same colour as that type's dots/entries in the calendar. */
+  .r-filter-tag { width:12px; height:12px; border-radius:50%; display:inline-block; flex:none;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.10); }
+  .r-filter-tag-all { background:conic-gradient(#e91e63 0 25%, #1976d2 0 50%,
+    #2e7d32 0 75%, #f9a825 0 100%); }
   .r-cal-dayhead { color:#1a73e8; font-size:15px; font-weight:700; text-transform:uppercase;
     letter-spacing:.4px; margin:18px 0 6px; }
   .r-cal-line { display:flex; gap:10px; align-items:flex-start; padding:5px 0; font-size:15.5px; line-height:1.45; }
@@ -303,6 +318,11 @@
         <label><span id="quick-person-label"></span><select id="quick-person"></select></label>
         <label><span id="quick-date-label"></span><input type="date" id="quick-date"></label>
         <label><span id="quick-time-label"></span><input type="time" id="quick-time"></label>
+      </div>
+      <div id="quick-tag-wrap">
+        <span id="quick-tag-label" style="font-weight:600"></span>
+        <div class="quick-tag-row" id="quick-tag-row" role="group"></div>
+        <p class="hint" id="quick-tag-hint" style="text-align:left;margin:2px 0 6px"></p>
       </div>
       <label><span id="quick-text-label"></span>
         <textarea id="quick-text" rows="3" maxlength="4000"></textarea></label>
@@ -3819,8 +3839,9 @@ var RUTHY_STRINGS = {
     medConsentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to read the medications. I will not upload personal data such as my name.',
     medPhotoChoose:'Choose a photo', medPhotoTake:'Take a photo',
     medVoice:'Dictate the recommendations', medVoiceIntro:'Read the doctor recommendations aloud or type them — medications, appointments and readings, e.g. “I have a doctor visit on 20 January”. Only the text is sent for reading, with your consent above; check it before sending and do not say your name. Confirmed medications, appointments and readings go into the calendar. You can also say e.g. “glucose 120 fasting, blood pressure 130 over 85”.', medVoiceStart:'Start dictating', medVoiceStop:'Stop', medVoiceParse:'Read medications and appointments from text', medVoicePlaceholder:'e.g. Metformin 500 mg every day, 60 tablets. I have a doctor visit on 20 January', medVoiceUnsupported:'Voice dictation is not available in this browser — type or paste the text instead.', medVoiceListening:'Listening… speak now.', medVoiceEmpty:'Please dictate or type the recommendations first.', apptConfirm:'Check the appointments', glucoseConfirm:'Check the glucose readings', bpConfirm:'Check the blood-pressure readings', readingsSavedToCalendar:function(n){return n+' reading(s) added to the diary and calendar.';}, readingsConfirmError:'Some readings were not saved: each needs a valid value, date and time.', apptSavedToCalendar:function(n){return n+' appointment(s) added to the Ruthy calendar.';}, apptConfirmError:'Some appointments were not saved: each needs a title and a date.', voiceChoice:'Ruthy voice', voiceChoiceIntro:'Choose the voice Ruthy uses for reading aloud in this language. The list comes from your device; your choice is saved in this browser.', voiceDefault:'Default voice', voicePreview:'▶ Preview voice', voiceSample:'Hello, I am Ruthy. I will read your results aloud.', voiceNone:'No voices for this language on this device — the default voice will be used.',
-    quickDictate:'Add to calendar', quickTitle:'Quick add to calendar', quickIntro:'Tap the microphone and say what the doctor told you — the full transcript is saved as a calendar note (including “stop if…”), and medications, appointments and readings found in it are shown for checking. Or add a note, reminder, medication, appointment or reading straight from the home screen — dictate or type it, check it, then confirm. Notes and reminders stay on this device; medication, appointments and readings are read by AI only with your consent.',
+    quickDictate:'Add to calendar', quickTitle:'Quick add to calendar', quickIntro:'Tap the microphone and say what the doctor told you — the full transcript is saved as a calendar note (including “stop if…” and “another appointment that day”), and medications, appointments and readings found in it are shown for checking. Or add a note, reminder, medication, appointment or reading straight from the home screen — dictate or type it, check it, then confirm. Notes and reminders stay on this device; medication, appointments and readings are read by AI only with your consent.',
     quickType:'Type', quickTypes:{voice:'Voice note (doctor recommendations)',note:'Quick note',reminder:'Reminder',med:'Medication',appointment:'Appointment',reading:'Glucose / blood-pressure reading'},
+    quickTag:'Tag — what is this note about?', quickTags:{all:'Everything',medications:'Medications',appointments:'Appointment',readings:'Readings'}, quickTagHint:'Pick a tag and only that will be analysed, e.g. medications only.',
     quickDate:'Date', quickTime:'Time (optional)', quickText:'Note / dictate here',
     quickPlaceholder:'e.g. Buy test strips tomorrow. Or: Metformin 500 mg every day, 60 tablets. Doctor visit 20 January. Glucose 120 fasting',
     quickCheck:'Check', quickConfirm:'Check before adding', quickSave:'Confirm and add to calendar',
@@ -3891,8 +3912,9 @@ var RUTHY_STRINGS = {
     medConsentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu odczytania leków. Nie wgram danych osobowych, np. imienia i nazwiska.',
     medPhotoChoose:'Wybierz zdjęcie', medPhotoTake:'Zrób zdjęcie',
     medVoice:'Podyktuj zalecenia', medVoiceIntro:'Przeczytaj zalecenia lekarza na głos albo wpisz je — leki, wizyty i pomiary, np. „mam wizytę u lekarza 20 stycznia”. Wysyłany jest tylko tekst, za zgodą powyżej; sprawdź go przed wysłaniem i nie podawaj nazwiska. Potwierdzone leki, wizyty i pomiary trafią do kalendarza. Możesz też powiedzieć np. „cukier 120 na czczo, ciśnienie 130 na 85”.', medVoiceStart:'Zacznij dyktować', medVoiceStop:'Stop', medVoiceParse:'Odczytaj leki i wizyty z tekstu', medVoicePlaceholder:'np. Metformina 500 mg codziennie, 60 tabletek. Mam wizytę u lekarza 20 stycznia', medVoiceUnsupported:'Dyktowanie głosowe nie jest dostępne w tej przeglądarce — wpisz lub wklej tekst.', medVoiceListening:'Słucham… mów teraz.', medVoiceEmpty:'Najpierw podyktuj lub wpisz zalecenia.', apptConfirm:'Sprawdź wizyty', glucoseConfirm:'Sprawdź pomiary cukru', bpConfirm:'Sprawdź pomiary ciśnienia', readingsSavedToCalendar:function(n){return 'Dodano do dziennika i kalendarza: '+n+' pomiar(y/ów).';}, readingsConfirmError:'Część pomiarów nie została zapisana: każdy potrzebuje prawidłowej wartości, daty i godziny.', apptSavedToCalendar:function(n){return 'Dodano do kalendarza Ruthy: '+n+' wizyt(a/y).';}, apptConfirmError:'Część wizyt nie została zapisana: każda potrzebuje tytułu i daty.', voiceChoice:'Głos Ruthy', voiceChoiceIntro:'Wybierz głos, którym Ruthy czyta na głos w tym języku. Lista pochodzi z Twojego urządzenia; wybór zapisuje się w tej przeglądarce.', voiceDefault:'Głos domyślny', voicePreview:'▶ Posłuchaj głosu', voiceSample:'Cześć, jestem Ruthy. Przeczytam Ci wyniki na głos.', voiceNone:'Brak głosów dla tego języka na tym urządzeniu — użyty zostanie głos domyślny.',
-    quickDictate:'Dodaj do kalendarza', quickTitle:'Szybka notatka do kalendarza', quickIntro:'Dotknij mikrofonu i powiedz, co powiedział lekarz — cała transkrypcja zapisze się jako notatka w kalendarzu (także „przestać, jeśli…”), a znalezione leki, wizyty i pomiary pokażą się do sprawdzenia. Możesz też dodać notatkę, przypomnienie, lek, wizytę lub pomiar prosto ze strony głównej — podyktuj lub wpisz, sprawdź i potwierdź. Notatki i przypomnienia zostają na tym urządzeniu; leki, wizyty i pomiary odczytuje AI tylko za Twoją zgodą.',
+    quickDictate:'Dodaj do kalendarza', quickTitle:'Szybka notatka do kalendarza', quickIntro:'Dotknij mikrofonu i powiedz, co powiedział lekarz — cała transkrypcja zapisze się jako notatka w kalendarzu (także „przestać, jeśli…” oraz „kolejna wizyta tego dnia”), a znalezione leki, wizyty i pomiary pokażą się do sprawdzenia. Możesz też dodać notatkę, przypomnienie, lek, wizytę lub pomiar prosto ze strony głównej — podyktuj lub wpisz, sprawdź i potwierdź. Notatki i przypomnienia zostają na tym urządzeniu; leki, wizyty i pomiary odczytuje AI tylko za Twoją zgodą.',
     quickType:'Rodzaj', quickTypes:{voice:'Notatka głosowa (zalecenia lekarza)',note:'Szybka notatka',reminder:'Przypomnienie',med:'Lek',appointment:'Wizyta',reading:'Pomiar cukru / ciśnienia'},
+    quickTag:'Tag — czego dotyczy notatka?', quickTags:{all:'Wszystko',medications:'Leki',appointments:'Wizyta',readings:'Pomiary'}, quickTagHint:'Wybierz tag, a analizowane będzie tylko to, np. same leki.',
     quickDate:'Data', quickTime:'Godzina (opcjonalnie)', quickText:'Notatka / dyktuj tutaj',
     quickPlaceholder:'np. Kupić paski jutro. Albo: Metformina 500 mg codziennie, 60 tabletek. Wizyta u lekarza 20 stycznia. Cukier 120 na czczo',
     quickCheck:'Sprawdź', quickConfirm:'Sprawdź przed dodaniem', quickSave:'Potwierdź i dodaj do kalendarza',
@@ -3963,8 +3985,9 @@ var RUTHY_STRINGS = {
     medConsentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun na cógais a léamh. Ní uaslódálfaidh mé sonraí pearsanta amhail m’ainm.',
     medPhotoChoose:'Roghnaigh grianghraf', medPhotoTake:'Tóg grianghraf',
     medVoice:'Deachtaigh na moltaí', medVoiceIntro:'Léigh moltaí an dochtúra os ard nó clóscríobh iad — cógais, coinní agus léamha, m.sh. “tá coinne dochtúra agam ar 20 Eanáir”. Ní sheoltar ach an téacs, le do thoiliú thuas; seiceáil é roimh sheoladh agus ná habair d’ainm. Téann cógais, coinní agus léamha deimhnithe isteach san fhéilire. Is féidir leat a rá freisin m.sh. “glúcós 120 ar troscadh, brú fola 130 ar 85”.', medVoiceStart:'Tosaigh ag deachtú', medVoiceStop:'Stop', medVoiceParse:'Léigh cógais agus coinní ón téacs', medVoicePlaceholder:'m.sh. Metformin 500 mg gach lá, 60 táibléad. Tá coinne dochtúra agam ar 20 Eanáir', medVoiceUnsupported:'Níl deachtú gutha ar fáil sa bhrabhsálaí seo — clóscríobh nó greamaigh an téacs.', medVoiceListening:'Ag éisteacht… labhair anois.', medVoiceEmpty:'Deachtaigh nó clóscríobh na moltaí ar dtús.', apptConfirm:'Seiceáil na coinní', glucoseConfirm:'Seiceáil na léamha glúcóis', bpConfirm:'Seiceáil na léamha brú fola', readingsSavedToCalendar:function(n){return 'Cuireadh '+n+' léamh leis an dialann agus leis an bhféilire.';}, readingsConfirmError:'Níor sábháladh roinnt léamha: teastaíonn luach, dáta agus am bailí ó gach ceann.', apptSavedToCalendar:function(n){return 'Cuireadh '+n+' coinne le féilire Ruthy.';}, apptConfirmError:'Níor sábháladh roinnt coinní: teastaíonn teideal agus dáta ó gach ceann.', voiceChoice:'Guth Ruthy', voiceChoiceIntro:'Roghnaigh an guth a úsáideann Ruthy chun léamh os ard sa teanga seo. Tagann an liosta ó do ghléas; sábháiltear do rogha sa bhrabhsálaí seo.', voiceDefault:'Guth réamhshocraithe', voicePreview:'▶ Éist leis an nguth', voiceSample:'Dia duit, is mise Ruthy. Léifidh mé do thorthaí os ard.', voiceNone:'Níl guthanna don teanga seo ar an ngléas seo — úsáidfear an guth réamhshocraithe.',
-    quickDictate:'Cuir leis an bhféilire', quickTitle:'Cuir go tapa leis an bhféilire', quickIntro:'Tapáil an micreafón agus abair cad a dúirt an dochtúir — sábhálfar an tras-scríbhinn iomlán mar nóta féilire (lena n-áirítear “stop má…”), agus taispeánfar cógais, coinní agus léamha a aimsítear inti le seiceáil. Nó cuir nóta, meabhrúchán, cógas, coinne nó léamh díreach ón leathanach baile — deachtaigh nó clóscríobh é, seiceáil é, ansin deimhnigh. Fanann nótaí agus meabhrúcháin ar an ngléas seo; ní léann AI cógais, coinní agus léamha ach le do thoiliú.',
+    quickDictate:'Cuir leis an bhféilire', quickTitle:'Cuir go tapa leis an bhféilire', quickIntro:'Tapáil an micreafón agus abair cad a dúirt an dochtúir — sábhálfar an tras-scríbhinn iomlán mar nóta féilire (lena n-áirítear “stop má…” agus “coinne eile an lá sin”), agus taispeánfar cógais, coinní agus léamha a aimsítear inti le seiceáil. Nó cuir nóta, meabhrúchán, cógas, coinne nó léamh díreach ón leathanach baile — deachtaigh nó clóscríobh é, seiceáil é, ansin deimhnigh. Fanann nótaí agus meabhrúcháin ar an ngléas seo; ní léann AI cógais, coinní agus léamha ach le do thoiliú.',
     quickType:'Cineál', quickTypes:{voice:'Nóta gutha (moltaí dochtúra)',note:'Nóta tapa',reminder:'Meabhrúchán',med:'Cógas',appointment:'Coinne',reading:'Léamh glúcóis / brú fola'},
+    quickTag:'Clib — cad faoi an nóta seo?', quickTags:{all:'Gach rud',medications:'Cógais',appointments:'Coinne',readings:'Léamha'}, quickTagHint:'Roghnaigh clib agus ní dhéanfar anailís ach ar sin, m.sh. cógais amháin.',
     quickDate:'Dáta', quickTime:'Am (roghnach)', quickText:'Nóta / deachtaigh anseo',
     quickPlaceholder:'m.sh. Ceannaigh stiallacha amárach. Nó: Metformin 500 mg gach lá, 60 táibléad. Coinne dochtúra 20 Eanáir. Glúcós 120 ar troscadh',
     quickCheck:'Seiceáil', quickConfirm:'Seiceáil roimh chur leis', quickSave:'Deimhnigh agus cuir leis an bhféilire',
@@ -4048,6 +4071,10 @@ function rCalChips(s) {
     return '<label style="display:flex;gap:9px;align-items:center;padding:7px 4px;cursor:pointer' +
       (bold ? ';font-weight:700;border-bottom:1px solid var(--line)' : '') + '">' +
       '<input type="checkbox" data-r-filter-check="' + value + '"' + (checked ? ' checked' : '') + '> ' +
+      (value === 'all'
+        ? '<span class="r-filter-tag r-filter-tag-all" aria-hidden="true"></span>'
+        : '<span class="r-filter-tag" aria-hidden="true" style="background:' +
+          R_CAL_COLORS[value] + '"></span>') +
       rEsc(label) + '</label>';
   }
   var profiles = loadProfiles();
@@ -5374,6 +5401,8 @@ $('ruthy').addEventListener('change', function (event) {
  * read by AI only with consent, editable confirmation, then calendar.
  * The user never has to enter Ruthy for this. */
 var quickPending = null;
+var quickTag = 'all'; // tag limiting extraction: all/medications/appointments/readings
+var QUICK_TAG_COLORS = { medications:'#2e7d32', appointments:'#f9a825', readings:'#e91e63' };
 var quickRecognition = null;
 var quickFreshNote = false;
 function clearQuickTranscript() {
@@ -5407,6 +5436,18 @@ function renderQuickAdd() {
   Array.prototype.forEach.call($('quick-type').options, function (o) {
     o.textContent = s.quickTypes[o.value];
   });
+  $('quick-tag-wrap').hidden = !quickNeedsAi();
+  $('quick-tag-label').textContent = s.quickTag;
+  $('quick-tag-hint').textContent = s.quickTagHint;
+  $('quick-tag-row').innerHTML = ['all', 'medications', 'appointments', 'readings']
+    .map(function (tag) {
+      var dot = tag === 'all'
+        ? '<span class="r-filter-tag r-filter-tag-all" aria-hidden="true"></span>'
+        : '<span class="r-filter-tag" aria-hidden="true" style="background:' +
+          QUICK_TAG_COLORS[tag] + '"></span>';
+      return '<button type="button" class="quick-tag-chip" data-quick-tag="' + tag +
+        '" aria-pressed="' + (quickTag === tag) + '">' + dot + rEsc(s.quickTags[tag]) + '</button>';
+    }).join('');
   $('quick-person-label').textContent = ft().person;
   fillPersonSelect($('quick-person'), $('quick-person').value);
   $('quick-date-label').textContent = s.quickDate;
@@ -5449,6 +5490,17 @@ function openQuickDictation(event, origin) {
 $('quick-add-open').addEventListener('click', openQuickDictation);
 $('quick-add-label').addEventListener('click', openQuickDictation);
 $('quick-type').addEventListener('change', function () {
+  quickPending = null; $('quick-confirm').hidden = true;
+  $('quick-status').textContent = '';
+  // Choosing a single-category type also sets the matching tag.
+  var typeTag = { med:'medications', appointment:'appointments', reading:'readings' };
+  if (typeTag[$('quick-type').value]) quickTag = typeTag[$('quick-type').value];
+  renderQuickAdd();
+});
+$('quick-tag-row').addEventListener('click', function (event) {
+  var btn = event.target.closest ? event.target.closest('[data-quick-tag]') : null;
+  if (!btn) return;
+  quickTag = btn.getAttribute('data-quick-tag');
   quickPending = null; $('quick-confirm').hidden = true;
   $('quick-status').textContent = '';
   renderQuickAdd();
@@ -5563,15 +5615,21 @@ $('quick-check').addEventListener('click', function () {
   }
   $('quick-status').textContent = s.medReading;
   $('quick-check').disabled = true;
-  postJson('/v1/extract-medications', { text: text, language: language, consent: true })
+  postJson('/v1/extract-medications',
+    { text: text, language: language, consent: true, focus: quickTag })
     .then(function (result) {
+      // Tag chosen: keep only that category, whatever came back.
       quickPending = { kind: 'parsed',
         transcript: type === 'voice' ? text : null,
         date: $('quick-date').value || rToday(), time: $('quick-time').value || '',
-        meds: (result && result.medications) || [],
-        appts: (result && result.appointments) || [],
-        glucose: (result && result.glucoseReadings) || [],
-        bp: (result && result.bpReadings) || [] };
+        meds: quickTag === 'all' || quickTag === 'medications'
+          ? (result && result.medications) || [] : [],
+        appts: quickTag === 'all' || quickTag === 'appointments'
+          ? (result && result.appointments) || [] : [],
+        glucose: quickTag === 'all' || quickTag === 'readings'
+          ? (result && result.glucoseReadings) || [] : [],
+        bp: quickTag === 'all' || quickTag === 'readings'
+          ? (result && result.bpReadings) || [] : [] };
       var found = quickPending.meds.length + quickPending.appts.length +
         quickPending.glucose.length + quickPending.bp.length;
       $('quick-status').textContent = found ? '' : s.medNoFound;

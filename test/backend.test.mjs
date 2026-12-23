@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { decodeAndStripImage } from '../src/image.mjs';
 import {
   buildBloodPressureExtractPrompt, buildDescribePrompt, buildGlucoseExtractPrompt,
-  buildMedicationsExtractPrompt,
+  buildMedicationsExtractPrompt, buildMedicationsTextPrompt,
   createVisionProvider,
 } from '../src/provider.mjs';
 import { configFromEnv, createServer } from '../src/server.mjs';
@@ -15,7 +15,8 @@ import {
 import {
   HttpError, truncateText, validateClientRequest, validateDescription,
   validateBloodPressureExtract, validateDetectResult, validateGlucoseExtract,
-  validateMedicationsExtract,
+  validateMedicationsExtract, validateMedicationsTextRequest,
+  applyExtractionFocus,
 } from '../src/validation.mjs';
 import '../public/glucose.js';
 const glucoseLogic = globalThis.RSRGlucose;
@@ -2336,6 +2337,19 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
     }
     assert.equal((html.match(/class="r-tile /g) || []).length, 10);
     assert.ok(html.includes("querySelector('.r-tile-label')"));
+    // Calendar filters: iOS-style coloured tag dot beside each label,
+    // coloured from the same R_CAL_COLORS map as the calendar dots.
+    for (const phrase of ['r-filter-tag', 'r-filter-tag-all', 'conic-gradient',
+      "'<span class=\"r-filter-tag\" aria-hidden=\"true\" style=\"background:'",
+      'R_CAL_COLORS[value]']) {
+      assert.ok(html.includes(phrase), `missing filter tag: ${phrase}`);
+    }
+    // Dictation help: examples include “stop if…” and another appointment that day.
+    for (const phrase of ['przestać, jeśli…', 'kolejna wizyta tego dnia',
+      'stop if…', 'another appointment that day',
+      'stop má…', 'coinne eile an lá sin']) {
+      assert.ok(html.includes(phrase), `missing dictation example: ${phrase}`);
+    }
     // Wizyty tile: simple clear stethoscope (earpieces, U-tube, chestpiece).
     assert.ok(html.includes('M10 4v4M22 4v4'));
     assert.ok(html.includes('M16 30a12 12 0 0 0 24 0v-6'));
@@ -2704,6 +2718,81 @@ test('dictated appointments and readings; Ruthy voice choice phrases', async () 
       'rsr-ruthy-voice-v1', 'pendingDictGlucose', 'pendingDictBp',
       'calendarVisible: true']) {
       assert.ok(html.includes(phrase), `missing: ${phrase}`);
+    }
+  });
+});
+
+test('quick-note tag limits extraction: Leki/Wizyta/Pomiary/Wszystko', async () => {
+  // Prompt carries the chosen tag rule.
+  assert.match(buildMedicationsTextPrompt('Apap rano', 'pl', '2026-12-23', 'medications'),
+    /TAG CHOSEN BY THE USER: medications only/);
+  assert.match(buildMedicationsTextPrompt('Wizyta jutro', 'pl', '2026-12-23', 'appointments'),
+    /appointments only/);
+  assert.match(buildMedicationsTextPrompt('Cukier 120', 'pl', '2026-12-23', 'readings'),
+    /readings only/);
+  assert.match(buildMedicationsTextPrompt('Apap rano', 'pl', '2026-12-23'),
+    /TAG CHOSEN BY THE USER: everything/);
+  // Request validation: focus defaults to all, unknown tag rejected.
+  assert.equal(validateMedicationsTextRequest(
+    { text: 'Apap rano', language: 'pl', consent: true }).focus, 'all');
+  assert.throws(() => validateMedicationsTextRequest(
+    { text: 'Apap rano', language: 'pl', consent: true, focus: 'diet' }), /focus must be one of/);
+  const full = { medications: [{ name: 'Apap' }], appointments: [{ title: 'Wizyta' }],
+    glucoseReadings: [{ value: 120 }], bpReadings: [{ systolic: 130 }] };
+  assert.deepEqual(applyExtractionFocus(full, 'medications'),
+    { medications: full.medications, appointments: [], glucoseReadings: [], bpReadings: [] });
+  assert.deepEqual(applyExtractionFocus(full, 'readings').medications, []);
+  assert.equal(applyExtractionFocus(full, 'all'), full);
+
+  let seen = null;
+  const provider = stubProvider(async (args) => {
+    seen = args;
+    return {
+      medications: [{ name: 'Apap', doseText: '1 tabletka rano', times: ['08:00'],
+        frequency: 'daily', days: [], intervalDays: 1, startDate: null,
+        stock: 20, confidence: 'high' }],
+      appointments: [{ title: 'Wizyta u lekarza', date: '2027-01-20', time: null,
+        doctorType: 'gp', place: '', note: '', confidence: 'high' }],
+      glucoseReadings: [{ date: null, time: null, value: 120, unit: 'mg/dl',
+        context: 'fasting', tags: [], confidence: 'high' }],
+      bpReadings: [{ date: null, time: null, systolic: 130, diastolic: 85,
+        pulse: 70, context: 'morning', arm: 'unknown', confidence: 'high' }],
+    };
+  });
+  await withServer({ provider }, async (base) => {
+    // Tag "Leki": even if the model returns everything, only meds survive.
+    let res = await post(base, '/v1/extract-medications', {
+      text: 'Apap rano, wizyta 20 stycznia, cukier 120', language: 'pl',
+      consent: true, focus: 'medications',
+    });
+    assert.equal(res.status, 200);
+    let body = await res.json();
+    assert.equal(body.medications[0].name, 'Apap');
+    assert.deepEqual(body.appointments, []);
+    assert.deepEqual(body.glucoseReadings, []);
+    assert.deepEqual(body.bpReadings, []);
+    assert.match(seen.prompt, /medications only/);
+    // Tag "Pomiary": only glucose/BP survive.
+    res = await post(base, '/v1/extract-medications', {
+      text: 'Cukier 120 na czczo, ciśnienie 130 na 85', language: 'pl',
+      consent: true, focus: 'readings',
+    });
+    body = await res.json();
+    assert.deepEqual(body.medications, []);
+    assert.deepEqual(body.appointments, []);
+    assert.equal(body.glucoseReadings[0].valueMgDl, 120);
+    assert.equal(body.bpReadings[0].systolic, 130);
+    // Unknown tag is rejected before any analysis.
+    res = await post(base, '/v1/extract-medications', {
+      text: 'Apap rano', language: 'pl', consent: true, focus: 'diet',
+    });
+    assert.equal(res.status, 400);
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of ['quick-tag-row', 'data-quick-tag', 'quickTag',
+      'Tag — czego dotyczy notatka?', 'Wszystko', 'Leki', 'Wizyta', 'Pomiary',
+      'analizowane będzie tylko to, np. same leki', 'focus: quickTag',
+      'Everything', 'Medications', 'Readings']) {
+      assert.ok(html.includes(phrase), `missing quick tag: ${phrase}`);
     }
   });
 });

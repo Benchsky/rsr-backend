@@ -627,9 +627,25 @@ export function validateMedicationsExtract(value) {
 }
 
 /** Validate the client request envelope (image bytes are checked separately). */
+// Quick-note tag chosen by the user: limit extraction to one category
+// (medications / appointments / readings) or analyse everything ('all'),
+// so adding only medications does not analyse the whole note for the rest.
+export const EXTRACTION_FOCUSES = ['all', 'medications', 'appointments', 'readings'];
+
+/** Enforce the chosen tag on an extraction result, whatever the model returned. */
+export function applyExtractionFocus(result, focus = 'all') {
+  if (focus === 'all') return result;
+  return {
+    medications: focus === 'medications' ? result.medications : [],
+    appointments: focus === 'appointments' ? result.appointments : [],
+    glucoseReadings: focus === 'readings' ? result.glucoseReadings : [],
+    bpReadings: focus === 'readings' ? result.bpReadings : [],
+  };
+}
+
 export function validateMedicationsTextRequest(body) {
   if (!isRecord(body)) throw new HttpError(400, 'invalid_request', 'Request body must be a JSON object.');
-  const extra = Object.keys(body).filter((k) => !['text', 'language', 'consent'].includes(k));
+  const extra = Object.keys(body).filter((k) => !['text', 'language', 'consent', 'focus'].includes(k));
   if (extra.length) throw new HttpError(400, 'invalid_request', `Unexpected field(s): ${extra.join(', ')}.`);
   if (body.consent !== true) throw new HttpError(400, 'consent_required', 'AI consent is required to send dictated text for reading.');
   if (typeof body.text !== 'string' || body.text.trim().length < 3 || body.text.length > 4000) {
@@ -637,7 +653,11 @@ export function validateMedicationsTextRequest(body) {
   }
   if (body.language === undefined) body.language = 'en';
   if (!LANGUAGES.includes(body.language)) throw new HttpError(400, 'invalid_request', `language must be one of: ${LANGUAGES.join(', ')}.`);
-  return { text: body.text.trim(), language: body.language };
+  if (body.focus === undefined) body.focus = 'all';
+  if (!EXTRACTION_FOCUSES.includes(body.focus)) {
+    throw new HttpError(400, 'invalid_request', `focus must be one of: ${EXTRACTION_FOCUSES.join(', ')}.`);
+  }
+  return { text: body.text.trim(), language: body.language, focus: body.focus };
 }
 
 export function validateClientRequest(body, kind) {
