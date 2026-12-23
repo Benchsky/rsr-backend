@@ -233,16 +233,16 @@
 
   /* Ruthy hub: iOS-style app tiles — clear 3-column grid, coloured
      rounded tiles, white icon above a short readable label. */
-  .r-tiles-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px; }
+  .r-tiles-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:18px auto 0; max-width:560px; }
   .r-tiles-grid .quick-add-wrap { grid-column:1 / -1; margin:0 auto 2px; }
-  button.r-tile { border:0; border-radius:26px; min-height:118px; padding:16px 8px 12px;
+  button.r-tile { border:0; border-radius:24%; aspect-ratio:1/1; width:100%; padding:14px 8px 12px;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px;
     color:#fff; cursor:pointer; font:inherit; box-shadow:0 6px 16px rgba(0,0,0,.12);
     -webkit-tap-highlight-color:transparent; transition:transform .12s ease, filter .12s ease; }
   button.r-tile:hover { filter:brightness(1.05); }
   button.r-tile:active { transform:scale(.96); }
   button.r-tile:focus-visible { outline:3px solid var(--teal-dark); outline-offset:3px; }
-  button.r-tile svg { width:42px; height:42px; flex:none; }
+  button.r-tile svg { width:48px; height:48px; flex:none; }
   .r-tile-label { font-size:14.5px; font-weight:700; line-height:1.25; text-align:center; }
   .r-tile-diary { background:linear-gradient(160deg,#ff6482,#e91e63); }
   .r-tile-reminders { background:linear-gradient(160deg,#ffb340,#f28c13); }
@@ -253,9 +253,9 @@
   .r-tile-daily { background:linear-gradient(160deg,#7d7bf2,#4a48c9); }
   .r-tile-diet { background:linear-gradient(160deg,#8bc34a,#558b2f); }
   .r-tile-period { background:linear-gradient(160deg,#ff8fb3,#ef4f86); }
-  .r-tile-profiles { background:linear-gradient(160deg,#ffb35c,#f07d18); }
-  @media (max-width:380px) { .r-tiles-grid { gap:10px; } button.r-tile { min-height:104px; border-radius:22px; }
-    button.r-tile svg { width:36px; height:36px; } .r-tile-label { font-size:13px; } }
+  .r-tile-profiles { background:linear-gradient(160deg,#ffb35c,#f07d18); grid-column:2; }
+  @media (max-width:380px) { .r-tiles-grid { gap:10px; } button.r-tile { border-radius:24%; }
+    button.r-tile svg { width:40px; height:40px; } .r-tile-label { font-size:13px; } }
 </style>
 </head>
 <body>
