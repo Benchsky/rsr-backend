@@ -31,6 +31,64 @@
   function cleanId(v, fallback) {
     return typeof v === 'string' && v && v.length <= 80 ? v : fallback;
   }
+  // Family profile id on a reading; only kept when present so older
+  // backups/readings stay byte-for-byte the same shape.
+  function cleanPersonId(v) {
+    return typeof v === 'string' && v.trim() && v.trim().length <= 64
+      ? v.trim() : null;
+  }
+  var RELATIONSHIPS = ['son', 'daughter', 'husband', 'wife', 'father',
+    'mother', 'grandmother', 'grandfather', 'other'];
+  var AGE_GROUPS = ['junior', 'adult', 'senior'];
+  function cleanProfile(p) {
+    if (!isObj(p)) return null;
+    var ageGroup = AGE_GROUPS.indexOf(p.ageGroup) !== -1 ? p.ageGroup : 'adult';
+    if (p.isUser === true || p.id === 'me') {
+      return { id: 'me', name: typeof p.name === 'string' ? p.name.trim().slice(0, 60) : '',
+        relationship: 'me', ageGroup: ageGroup, isUser: true };
+    }
+    var name = typeof p.name === 'string' ? p.name.trim().slice(0, 60) : '';
+    if (!name || typeof p.id !== 'string' || !p.id || p.id.length > 64) return null;
+    return { id: p.id, name: name,
+      relationship: RELATIONSHIPS.indexOf(p.relationship) !== -1 ? p.relationship : 'other',
+      ageGroup: ageGroup, isUser: false };
+  }
+  // User profile ('me') always first when profiles are present at all;
+  // an empty/missing list stays empty so importing an old backup does
+  // not wipe current profiles.
+  function cleanProfiles(list) {
+    var user = null; var others = []; var seen = { me: true }; var skipped = 0;
+    (Array.isArray(list) ? list.slice(0, 100) : []).forEach(function (item) {
+      var profile = cleanProfile(item);
+      if (!profile) { skipped += 1; return; }
+      if (profile.isUser) { if (!user) user = profile; return; }
+      if (seen[profile.id]) return;
+      seen[profile.id] = true; others.push(profile);
+    });
+    var profiles = user || others.length
+      ? [user || { id: 'me', name: '', relationship: 'me', ageGroup: 'adult', isUser: true }]
+        .concat(others)
+      : [];
+    return { profiles: profiles, skipped: skipped };
+  }
+  function cleanPeriodEntry(r, i) {
+    if (!isObj(r) || !validDate(r.startDate)) return null;
+    return {
+      id: cleanId(r.id, 'imported-period-' + i + '-' + r.startDate),
+      personId: cleanPersonId(r.personId) || 'me',
+      startDate: r.startDate,
+      endDate: validDate(r.endDate) && r.endDate >= r.startDate ? r.endDate : '',
+      note: typeof r.note === 'string' ? r.note.trim().slice(0, 300) : '',
+    };
+  }
+  function cleanPeriod(list) {
+    var entries = []; var skipped = 0;
+    (Array.isArray(list) ? list.slice(0, MAX_READINGS) : []).forEach(function (r, i) {
+      var c = cleanPeriodEntry(r, i);
+      if (c) entries.push(c); else skipped += 1;
+    });
+    return { entries: entries, skipped: skipped };
+  }
 
   function cleanGlucoseReading(r, i) {
     if (!isObj(r) || !validDate(r.date) || !validTime(r.time)) return null;
@@ -44,6 +102,8 @@
       context: G_CONTEXTS.indexOf(r.context) !== -1 ? r.context : 'other',
     };
     if (r.calendarVisible === false) out.calendarVisible = false;
+    var gPerson = cleanPersonId(r.personId);
+    if (gPerson) out.personId = gPerson;
     if (tags.length) out.tags = tags;
     var note = cleanNote(r.note);
     if (note) out.note = note;
@@ -63,6 +123,8 @@
       arm: BP_ARMS.indexOf(r.arm) !== -1 ? r.arm : 'unknown',
     };
     if (r.calendarVisible === false) out.calendarVisible = false;
+    var bpPerson = cleanPersonId(r.personId);
+    if (bpPerson) out.personId = bpPerson;
     var note = cleanNote(r.note);
     if (note) out.note = note;
     return out;
@@ -105,6 +167,8 @@
       exportedAt: exportedAt || new Date().toISOString(),
       glucose: { readings: g.readings, settings: cleanGlucoseSettings(data.glucoseSettings) },
       bloodPressure: { readings: bp.readings, settings: cleanBpSettings(data.bpSettings) },
+      profiles: cleanProfiles(data.profiles).profiles,
+      period: cleanPeriod(data.period || data.periods).entries,
     };
   }
 
@@ -121,25 +185,31 @@
     if (obj.version !== VERSION) return { ok: false, error: 'unsupported_version' };
     var g = cleanList(obj.glucose.readings, cleanGlucoseReading);
     var bp = cleanList(obj.bloodPressure.readings, cleanBpReading);
+    var profiles = cleanProfiles(obj.profiles);
+    var period = cleanPeriod(obj.period || obj.periods);
     return {
       ok: true,
-      skipped: g.skipped + bp.skipped,
+      skipped: g.skipped + bp.skipped + profiles.skipped + period.skipped,
       backup: {
         app: APP, version: VERSION,
         exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : null,
         glucose: { readings: g.readings, settings: cleanGlucoseSettings(obj.glucose.settings) },
         bloodPressure: { readings: bp.readings, settings: cleanBpSettings(obj.bloodPressure.settings) },
+        profiles: profiles.profiles,
+        period: period.entries,
       },
     };
   }
 
   function glucoseKey(r) {
     return [r.date, r.time, r.valueMgDl, r.context,
-      (r.tags || []).slice().sort().join('+'), r.note || ''].join('|');
+      (r.tags || []).slice().sort().join('+'), r.note || '',
+      r.personId || 'me'].join('|');
   }
   function bpKey(r) {
     return [r.date, r.time, r.systolic, r.diastolic,
-      r.pulse == null ? '' : r.pulse, r.context, r.arm, r.note || ''].join('|');
+      r.pulse == null ? '' : r.pulse, r.context, r.arm, r.note || '',
+      r.personId || 'me'].join('|');
   }
   function mergeReadings(existing, incoming, keyFn) {
     var seen = {};
@@ -158,9 +228,27 @@
   function mergeBackup(current, backup) {
     var g = mergeReadings(current.glucoseReadings, backup.glucose.readings, glucoseKey);
     var bp = mergeReadings(current.bpReadings, backup.bloodPressure.readings, bpKey);
+    // Profiles merge by id (imported copy wins); period entries merge
+    // by id. A backup without them leaves the current ones untouched.
+    var incomingProfiles = cleanProfiles(backup.profiles).profiles;
+    var profiles = cleanProfiles(current.profiles).profiles;
+    if (incomingProfiles.length) {
+      var byId = {};
+      profiles.forEach(function (p) { byId[p.id] = p; });
+      incomingProfiles.forEach(function (p) { byId[p.id] = p; });
+      profiles = cleanProfiles(Object.keys(byId).map(function (id) { return byId[id]; })).profiles;
+    }
+    var periodById = {};
+    cleanPeriod(current.period || current.periods).entries
+      .forEach(function (e) { periodById[e.id] = e; });
+    cleanPeriod(backup.period || backup.periods).entries
+      .forEach(function (e) { periodById[e.id] = e; });
+    var period = Object.keys(periodById).map(function (id) { return periodById[id]; })
+      .sort(function (a, b) { return a.startDate < b.startDate ? -1 : 1; });
     return {
       glucoseReadings: g.readings, bpReadings: bp.readings,
       glucoseSettings: backup.glucose.settings, bpSettings: backup.bloodPressure.settings,
+      profiles: profiles, period: period,
       added: g.added + bp.added, duplicates: g.duplicates + bp.duplicates,
     };
   }

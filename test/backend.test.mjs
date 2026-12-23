@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { decodeAndStripImage } from '../src/image.mjs';
 import {
   buildBloodPressureExtractPrompt, buildDescribePrompt, buildGlucoseExtractPrompt,
+  buildMedicationsExtractPrompt,
   createVisionProvider,
 } from '../src/provider.mjs';
 import { configFromEnv, createServer } from '../src/server.mjs';
@@ -14,6 +15,7 @@ import {
 import {
   HttpError, truncateText, validateClientRequest, validateDescription,
   validateBloodPressureExtract, validateDetectResult, validateGlucoseExtract,
+  validateMedicationsExtract,
 } from '../src/validation.mjs';
 import '../public/glucose.js';
 const glucoseLogic = globalThis.RSRGlucose;
@@ -1182,6 +1184,88 @@ test('extract-blood-pressure endpoint: data URL, daily limit shared', async () =
   });
 });
 
+
+test('medications extraction validation: transcription only, personal data stripped', () => {
+  const ok = validateMedicationsExtract({ medications: [
+    { name: 'Metformin', doseText: '500 mg, 1 tabletka rano i wieczorem', times: [],
+      frequency: 'daily', days: [1], intervalDays: 9, startDate: null, stock: 60,
+      confidence: 'high', patientName: 'Jan Kowalski', doctor: 'Dr X' },
+    { name: 'Witamina D', doseText: '1 kapsułka', times: ['08:00', '08:00'],
+      frequency: 'weekly', days: [3, 3, 9], intervalDays: 1, startDate: '2026-12-24',
+      stock: null, confidence: 'low' },
+    { name: 'X', doseText: '', times: [], frequency: 'every_n_days', days: [],
+      intervalDays: 3, startDate: null, stock: '30', confidence: 'medium' },
+  ] });
+  assert.equal(ok.medications[0].stock, 60);
+  assert.deepEqual(ok.medications[0].days, []); // daily: days dropped
+  assert.equal(ok.medications[0].intervalDays, 1);
+  assert.equal('patientName' in ok.medications[0], false);
+  assert.equal('doctor' in ok.medications[0], false);
+  assert.deepEqual(ok.medications[1].times, ['08:00']);
+  assert.deepEqual(ok.medications[1].days, [3]);
+  assert.equal(ok.medications[1].stock, null);
+  assert.equal(ok.medications[2].intervalDays, 3);
+  assert.equal(ok.medications[2].stock, 30);
+  assert.deepEqual(validateMedicationsExtract({ medications: [] }), { medications: [] });
+  for (const bad of [
+    { medications: [{ name: '', times: [], frequency: 'daily' }] },
+    { medications: [{ name: 'X', times: ['25:00'], frequency: 'daily' }] },
+    { medications: [{ name: 'X', times: [], frequency: 'hourly' }] },
+    { medications: [{ name: 'X', times: [], frequency: 'every_n_days', intervalDays: 0 }] },
+    { medications: [{ name: 'X', times: [], frequency: 'daily', stock: -1 }] },
+    { medications: Array.from({ length: 51 }, () => ({ name: 'X', times: [], frequency: 'daily' })) },
+  ]) {
+    assert.throws(() => validateMedicationsExtract(bad), /must|at most/i);
+  }
+  const prompt = buildMedicationsExtractPrompt('pl');
+  assert.match(prompt, /Transcribe ONLY the/);
+  assert.match(prompt, /Never invent a medication, dose, time, frequency or quantity/);
+  assert.match(prompt, /raz w tygodniu/);
+  assert.match(prompt, /no medical advice/);
+});
+
+test('extract-medications endpoint: data URL, daily limit shared', async () => {
+  let seenPrompt = '';
+  const provider = stubProvider(async ({ prompt }) => {
+    seenPrompt = prompt;
+    if (prompt.includes('doctor recommendations')) {
+      return { medications: [{ name: 'Metformin', doseText: '500 mg, 1 tabletka rano i wieczorem',
+        times: [], frequency: 'daily', days: [], intervalDays: 1, startDate: null,
+        stock: 60, confidence: 'high' }] };
+    }
+    return structuredClone(DESCRIBE_OK);
+  });
+  await withServer({ provider, configOverrides: { dailyAnalysisLimit: 2 } }, async (base) => {
+    const dataUrl = `data:image/png;base64,${PNG_1X1.toString('base64')}`;
+    let res = await post(base, '/v1/extract-medications', { imageDataUrl: dataUrl, language: 'pl' });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.medications[0].name, 'Metformin');
+    assert.match(seenPrompt, /Transcribe ONLY the/);
+    // Base64 envelope (mobile) also works and consumes the second slot.
+    res = await post(base, '/v1/extract-medications', pngBody({ language: 'en' }));
+    assert.equal(res.status, 200);
+    // Daily cap now reached: describe is blocked too.
+    res = await post(base, '/v1/describe-scan', pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(res.status, 429);
+    assert.equal((await res.json()).error.code, 'daily_limit_reached');
+    res = await post(base, '/v1/extract-medications', { imageDataUrl: 'data:text/plain;base64,AAAA' });
+    assert.equal(res.status, 400);
+    assert.throws(
+      () => validateClientRequest({ imageDataUrl: dataUrl, scanType: 'kidney_ct' }, 'medications'),
+      /Unexpected field/,
+    );
+    // Web UI: consent-gated photo, confirmation table, calendar wording.
+    const html = await (await fetch(`${base}/`)).text();
+    assert.match(html, /\/v1\/extract-medications/);
+    assert.match(html, /Zdjęcie zaleceń lekarza/);
+    assert.match(html, /Potwierdź i dodaj do kalendarza/);
+    assert.match(html, /r-med-consent/);
+    const privacy = await (await fetch(`${base}/privacy`)).text();
+    assert.match(privacy, /doctor recommendations or a prescription note/);
+  });
+});
+
 test('blood pressure pattern logic: local summary, no verdict', () => {
   assert.equal(bpLogic.isPlausible(128, 82, 64), true);
   assert.equal(bpLogic.isPlausible(300, 82, 64), false);
@@ -2081,6 +2165,32 @@ test('Ruthy logic: reminders, medication stock, appointments, calendar grouping'
   assert.deepEqual(
     ruthyLogic.doseStatusForDate([med], [], '2026-12-23', '2026-12-23')
       .map((d) => d.status), ['pending', 'pending']);
+  // Medication frequency: daily default (older entries), selected
+  // weekdays, once a week, every other day and every N days.
+  assert.equal(med.frequency, 'daily');
+  const weekly = ruthyLogic.normaliseMedication(
+    { name: 'Weekly', times: ['08:00'], stock: 14, frequency: 'weekly', days: [3, 5] });
+  assert.deepEqual(weekly.days, [3]); // Wednesday only
+  assert.equal(ruthyLogic.medicationDueOnDate(weekly, '2026-12-23'), true); // Wed
+  assert.equal(ruthyLogic.medicationDueOnDate(weekly, '2026-12-24'), false);
+  assert.equal(ruthyLogic.doseStatusForDate([weekly], [], '2026-12-24', '2026-12-24').length, 0);
+  assert.equal(ruthyLogic.stockDaysLeft(weekly), 98); // 14 weekly doses
+  const weekdays = ruthyLogic.normaliseMedication(
+    { name: 'Weekdays', times: ['08:00'], stock: 30, frequency: 'weekdays', days: [1, 3, 5] });
+  assert.equal(ruthyLogic.medicationDueOnDate(weekdays, '2026-12-21'), true); // Mon
+  assert.equal(ruthyLogic.medicationDueOnDate(weekdays, '2026-12-22'), false); // Tue
+  assert.equal(ruthyLogic.stockDaysLeft(weekdays), 70);
+  assert.equal(ruthyLogic.normaliseMedication(
+    { name: 'X', times: ['08:00'], stock: 1, frequency: 'weekdays', days: [] }).frequency, 'daily');
+  const everyOther = ruthyLogic.normaliseMedication(
+    { name: 'Alt', times: ['08:00'], stock: 14, frequency: 'every_other_day', startDate: '2026-12-23' });
+  assert.deepEqual(['2026-12-23', '2026-12-24', '2026-12-25']
+    .map((d) => ruthyLogic.medicationDueOnDate(everyOther, d)), [true, false, true]);
+  assert.equal(ruthyLogic.stockDaysLeft(everyOther), 28);
+  const every3 = ruthyLogic.normaliseMedication(
+    { name: 'Q3', times: ['08:00'], stock: 10, frequency: 'every_n_days', intervalDays: 3, startDate: '2026-12-23' });
+  assert.deepEqual(['2026-12-23', '2026-12-25', '2026-12-26']
+    .map((d) => ruthyLogic.medicationDueOnDate(every3, d)), [true, false, true]);
 
   const appt = ruthyLogic.normaliseAppointment(
     { date: '2026-12-30', time: '10:30', title: 'Dr Smith', doctorType: 'diabetologist', place: 'Clinic' });
@@ -2156,6 +2266,11 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
       'nie wysyła jeszcze powiadomień',
       'no dose advice', 'bez porad o dawkach',
       'Running low', 'Kończy się zapas',
+      'How often', 'Jak często', 'Cé chomh minic',
+      'Every day', 'Codziennie', 'Gach lá',
+      'Once a week', 'Raz w tygodniu', 'Uair sa tseachtain',
+      'Every other day', 'Co drugi dzień', 'Gach dara lá',
+      'r-med-frequency',
       'Care checks: teeth, skin, nails', 'Kontrole: zęby, skóra, paznokcie',
       'Sleep, weight and mood', 'Sen, waga i nastrój',
       'r-top-calendar', 'r-cal-grid', 'data-r-cal-day', 'data-r-cal-nav',
@@ -2175,5 +2290,157 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
     assert.match(privacy, /Ruthy \(Routine\)/);
     assert.match(privacy, /care-check photos are never uploaded/);
     assert.match(privacy, /no push notifications are sent/);
+  });
+});
+
+test('Ruthy family profiles: user first, personId defaults, period, contraceptive', () => {
+  // No profiles yet: just the user, first, adult by default.
+  assert.deepEqual(ruthyLogic.normaliseProfiles([]),
+    [{ id: 'me', name: '', relationship: 'me', ageGroup: 'adult', isUser: true }]);
+  assert.deepEqual(ruthyLogic.normaliseProfiles(null),
+    [{ id: 'me', name: '', relationship: 'me', ageGroup: 'adult', isUser: true }]);
+  // User stays first even when stored later; duplicates/extra 'me' dropped;
+  // nameless non-user profiles are invalid (name required).
+  const profiles = ruthyLogic.normaliseProfiles([
+    { id: 'p1', name: 'Ala', relationship: 'daughter', ageGroup: 'junior' },
+    { id: 'me', name: 'Bartosz', relationship: 'son', ageGroup: 'senior' },
+    { id: 'p1', name: 'Duplicate', relationship: 'son', ageGroup: 'adult' },
+    { id: 'p2', name: '  ', relationship: 'wife', ageGroup: 'adult' },
+    { id: 'p3', name: 'Mama', relationship: 'bogus', ageGroup: 'bogus' },
+  ]);
+  assert.deepEqual(profiles.map((p) => p.id), ['me', 'p1', 'p3']);
+  assert.equal(profiles[0].name, 'Bartosz');
+  assert.equal(profiles[0].relationship, 'me');
+  assert.equal(profiles[0].isUser, true);
+  assert.equal(profiles[1].ageGroup, 'junior');
+  assert.equal(profiles[2].relationship, 'other');
+  assert.equal(profiles[2].ageGroup, 'adult');
+  assert.ok(ruthyLogic.RELATIONSHIPS.includes('grandmother'));
+  assert.deepEqual(ruthyLogic.AGE_GROUPS, ['junior', 'adult', 'senior']);
+  assert.equal(ruthyLogic.normaliseProfile({ name: '', relationship: 'son' }), null);
+
+  // personId defaults to 'me' on every entry type, kept when given.
+  assert.equal(ruthyLogic.normaliseReminder(
+    { label: 'X', time: '08:00' }).personId, 'me');
+  assert.equal(ruthyLogic.normaliseReminder(
+    { label: 'X', time: '08:00', personId: 'p1' }).personId, 'p1');
+  assert.equal(ruthyLogic.normaliseCareCheck(
+    { date: '2026-12-23', type: 'skin' }).personId, 'me');
+  assert.equal(ruthyLogic.normaliseDailyEntry(
+    { date: '2026-12-23', mood: 3 }).personId, 'me');
+  assert.equal(ruthyLogic.normaliseAppointment(
+    { date: '2026-12-23', title: 'GP' }).personId, 'me');
+  const pill = ruthyLogic.normaliseMedication(
+    { name: 'Pill', times: ['21:00'], stock: 21, category: 'contraceptive', personId: 'p1' });
+  assert.equal(pill.category, 'contraceptive');
+  assert.equal(pill.personId, 'p1');
+  assert.equal(pill.frequency, 'daily');
+  const plainMed = ruthyLogic.normaliseMedication(
+    { name: 'Tablet', times: ['08:00'], stock: 5, category: 'bogus' });
+  assert.equal(plainMed.category, 'medication');
+  assert.equal(plainMed.personId, 'me');
+  // Dose status carries the medication's personId/category.
+  const dose = ruthyLogic.doseStatusForDate([pill], [], '2026-12-23', '2026-12-23');
+  assert.equal(dose[0].personId, 'p1');
+  assert.equal(dose[0].category, 'contraceptive');
+
+  // Period normalisation: bad end date dropped, personId default.
+  assert.deepEqual(
+    ruthyLogic.normalisePeriod({ id: 'per1', startDate: '2026-12-01', endDate: '2026-11-30' }),
+    { id: 'per1', personId: 'me', startDate: '2026-12-01', endDate: '', note: '' });
+  assert.equal(ruthyLogic.normalisePeriod({ startDate: 'nope' }), null);
+  assert.deepEqual(ruthyLogic.periodDays(
+    { startDate: '2026-12-30', endDate: '2027-01-02' }),
+    ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+  assert.deepEqual(ruthyLogic.periodDays({ startDate: '2026-12-30' }), ['2026-12-30']);
+  assert.equal(ruthyLogic.periodDays(
+    { startDate: '2026-01-01', endDate: '2026-03-01' }).length, 31); // capped
+
+  // Cycle estimate: average of start gaps, next start = last + average.
+  const estimate = ruthyLogic.cycleEstimate([
+    { startDate: '2026-02-26', personId: 'p1' },
+    { startDate: '2026-01-01', personId: 'p1' },
+    { startDate: '2026-01-29', personId: 'p1' },
+  ]);
+  assert.equal(estimate.averageDays, 28);
+  assert.equal(estimate.nextStartEstimate, '2026-03-26');
+  const notEnough = ruthyLogic.cycleEstimate([{ startDate: '2026-01-01' }]);
+  assert.equal(notEnough.averageDays, null);
+  assert.equal(notEnough.nextStartEstimate, null);
+  assert.equal(ruthyLogic.cycleEstimate([]).averageDays, null);
+
+  // groupByDay: period entries on every covered day, readings keep personId.
+  const days = ruthyLogic.groupByDay({
+    glucose: [{ date: '2026-12-23', time: '07:00', valueMgDl: 120 }],
+    bloodPressure: [{ date: '2026-12-23', time: '07:05', systolic: 120,
+      diastolic: 80, personId: 'p1' }],
+    period: [{ id: 'per1', personId: 'p1', startDate: '2026-12-22',
+      endDate: '2026-12-24', note: '' }],
+  });
+  assert.deepEqual(days.map((d) => d.date),
+    ['2026-12-24', '2026-12-23', '2026-12-22']);
+  assert.ok(days.every((d) => d.period.length === 1 && d.period[0].personId === 'p1'));
+  const day23 = days.find((d) => d.date === '2026-12-23');
+  assert.equal(day23.glucose[0].personId, 'me');
+  assert.equal(day23.bloodPressure[0].personId, 'p1');
+});
+
+test('backup keeps profiles, period entries and reading personId', () => {
+  const data = {
+    glucoseReadings: [{ id: 'g1', date: '2026-12-18', time: '07:10',
+      valueMgDl: 142, context: 'fasting', personId: 'p1' }],
+    bpReadings: [{ id: 'b1', date: '2026-12-18', time: '07:20', systolic: 138,
+      diastolic: 86, pulse: 72, context: 'morning', arm: 'left', personId: 'p1' }],
+    glucoseSettings: { unit: 'mg/dl', targetLowMgDl: null, targetHighMgDl: null },
+    bpSettings: { targetSystolic: null, targetDiastolic: null },
+    profiles: [
+      { id: 'p1', name: 'Ala', relationship: 'daughter', ageGroup: 'junior', isUser: false },
+      { id: 'me', name: '', relationship: 'me', ageGroup: 'adult', isUser: true },
+    ],
+    period: [{ id: 'per1', personId: 'p1', startDate: '2026-12-01',
+      endDate: '2026-12-05', note: '' }],
+  };
+  const parsed = backupLogic.parseBackup(
+    JSON.stringify(backupLogic.buildBackup(data)));
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.backup.glucose.readings[0].personId, 'p1');
+  assert.equal(parsed.backup.bloodPressure.readings[0].personId, 'p1');
+  assert.deepEqual(parsed.backup.profiles.map((p) => p.id), ['me', 'p1']);
+  assert.deepEqual(parsed.backup.period, data.period);
+  // Merge keeps current profiles/period when the backup has none (old file).
+  const merged = backupLogic.mergeBackup(data, backupLogic.parseBackup(
+    JSON.stringify(backupLogic.buildBackup({
+      glucoseReadings: [], bpReadings: [],
+      glucoseSettings: data.glucoseSettings, bpSettings: data.bpSettings,
+    }))).backup);
+  assert.deepEqual(merged.profiles.map((p) => p.id), ['me', 'p1']);
+  assert.deepEqual(merged.period, data.period);
+});
+
+test('Ruthy web: family profiles, period, pill EN/PL/GA, privacy', async () => {
+  await withServer({}, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'Family profiles', 'Profile rodzinne', 'Próifílí teaghlaigh',
+      'rsr-ruthy-profiles-v1', 'rsr-ruthy-period-v1',
+      'r-open-profiles', 'r-panel-profiles', 'r-profile-me-name',
+      'r-open-period', 'r-panel-period', 'r-period-person', 'r-pill-add',
+      'g-person', 'bp-person', 'r-rem-person', 'r-med-person',
+      'r-med-confirm-person', 'r-appt-person', 'r-care-person', 'r-daily-person',
+      'data-r-cal-person', 'All family', 'Cała rodzina', 'An teaghlach ar fad',
+      'Contraceptive pill', 'Tabletka antykoncepcyjna', 'Piollaire frithghiniúna',
+      "category: 'contraceptive'",
+      'not for contraception or fertility decisions',
+      'Nie służą do decyzji o antykoncepcji ani płodności',
+      'Níl siad le haghaidh cinntí frithghiniúna ná torthúlachta',
+      'Talk to your doctor about contraception',
+      'porozmawiaj z lekarzem',
+      'family profiles, period entries',
+      'profile rodzinne, wpisy o miesiączce',
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    const privacy = await (await fetch(`${base}/privacy`)).text();
+    assert.match(privacy, /family profiles/);
+    assert.match(privacy, /period diary entries/);
+    assert.match(privacy, /period data/);
   });
 });

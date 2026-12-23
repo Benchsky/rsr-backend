@@ -353,6 +353,59 @@ export function buildBloodPressureExtractPrompt(language = 'en') {
   ].join(' ');
 }
 
+/**
+ * Medication-note extraction: read doctor recommendations / a prescription
+ * note from a photo so the user can confirm them in an editable table
+ * before anything is saved. Transcription only — never advise on doses,
+ * never invent a medication, dose, time or quantity.
+ */
+export function buildMedicationsExtractPrompt(language = 'en') {
+  return [
+    'This photo may show doctor recommendations, a prescription, a discharge',
+    'note or a handwritten/printed medication list. Transcribe ONLY the',
+    'medications and how the note says to take them.',
+    'Ignore and never return names of people, personal data, addresses, phone',
+    'numbers, doctor or clinic names, patient identifiers, diagnoses, or any',
+    'other text that is not a medication instruction.',
+    'Never invent a medication, dose, time, frequency or quantity, and never',
+    'give dose advice or correct the note: copy exactly what is written. If a',
+    'word or number is unreadable, either omit that medication or include it',
+    'with confidence "low" and your best reading exactly as written.',
+    'For each medication give: name as written (without the strength if the',
+    'strength is separate), doseText as written combining strength and amount',
+    'and timing words, e.g. "500 mg, 1 tablet morning and evening" or Polish',
+    '"1 tabletka rano i wieczorem" (empty string if no dose is written),',
+    'times: an array of clock times "HH:MM" in 24-hour form ONLY if clock',
+    'times are actually written (never convert words like morning/evening or',
+    '"2 times a day" into invented clock times; keep those words in doseText),',
+    'frequency one of "daily" (Polish: codziennie, raz dziennie, 2 razy',
+    'dziennie), "weekdays" (only on named days of the week), "weekly" (Polish:',
+    'raz w tygodniu, 1 raz w tygodniu), "every_other_day" (Polish: co drugi',
+    'dzień) or "every_n_days" (Polish: co N dni, e.g. co 3 dni); use "daily"',
+    'only when a daily schedule is written or clearly implied by times per day,',
+    'days: an array of weekday numbers 0=Sunday,1=Monday,2=Tuesday,3=Wednesday,',
+    '4=Thursday,5=Friday,6=Saturday for "weekdays"/"weekly" when the day(s) are',
+    'named (Polish: poniedziałek=1, wtorek=2, środa=3, czwartek=4, piątek=5,',
+    'sobota=6, niedziela=0), otherwise an empty array,',
+    'intervalDays: N for "every_n_days", 2 for "every_other_day", otherwise 1,',
+    'startDate as "YYYY-MM-DD" only if a start date is written, otherwise null,',
+    'stock: the quantity supplied only if a quantity is written (e.g. "30 tabl.",',
+    '"op. 60"), as a JSON number, otherwise null — never guess how many the',
+    'user has at home,',
+    'and confidence "low", "medium" or "high" for how clearly that medication',
+    'is written (unclear handwriting or ambiguous digits must be "low").',
+    'At most 50 medications, in the order written. If the photo contains no',
+    'medications at all, return an empty medications array. Do not interpret',
+    'the instructions, do not say whether a dose is right or wrong, and give',
+    'no medical advice.',
+    'Return JSON exactly in this shape:',
+    '{"medications":[{"name":"Metformin","doseText":"500 mg, 1 tablet morning and evening",',
+    '"times":[],"frequency":"daily","days":[],"intervalDays":1,"startDate":null,',
+    '"stock":60,"confidence":"high"}]}',
+    'Use null (not an empty string) for a missing startDate or stock.',
+  ].join(' ');
+}
+
 function extractJson(content) {
   let text = '';
   if (typeof content === 'string') text = content;

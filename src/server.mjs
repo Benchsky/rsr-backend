@@ -11,6 +11,7 @@ import {
   buildDetectPrompt,
   buildBloodPressureExtractPrompt,
   buildGlucoseExtractPrompt,
+  buildMedicationsExtractPrompt,
   createVisionProvider,
   providerConfigFromEnv,
 } from './provider.mjs';
@@ -21,6 +22,7 @@ import {
   validateDetectResult,
   validateBloodPressureExtract,
   validateGlucoseExtract,
+  validateMedicationsExtract,
 } from './validation.mjs';
 
 /**
@@ -34,6 +36,7 @@ import {
  *   POST /v1/describe-scan
  *   POST /v1/extract-glucose  (handwritten glucose note -> readings to confirm)
  *   POST /v1/extract-blood-pressure  (handwritten BP note -> readings to confirm)
+ *   POST /v1/extract-medications  (doctor recommendations photo -> meds to confirm)
  *   POST /v1/report-issue     (problem report emailed to support; optional
  *                              consented photo, metadata stripped, not stored)
  *
@@ -135,8 +138,10 @@ patient identifiers.</p>
 <p>Ruthy is the care-routine side of RSR: glucose and blood pressure diaries,
 reminders, a medication calendar (your own schedule and stock count),
 doctor appointments and examinations, care checks (teeth colour/smile, skin,
-nails) and sleep, weight and mood entries. All Ruthy entries, including
-care-check photos, are stored only in your browser or on your device, never
+nails), sleep, weight and mood entries, family profiles (so entries can be
+kept for each family member) and period diary entries. All Ruthy entries,
+including family profiles, period data and care-check photos, are stored
+only in your browser or on your device, never
 on our server, and care-check photos are never uploaded. Reminders are an
 in-app list only; no push notifications are sent. Ruthy gives no diagnosis
 and no medication or dose advice.</p>
@@ -144,7 +149,11 @@ and no medication or dose advice.</p>
 on your device, never on our server. If you photograph a handwritten note,
 the photo is sent the same way as a scan photo (via the RSR backend to
 OpenAI, metadata stripped, not stored) so the readings can be read back to
-you for checking; nothing is saved until you confirm the values. Please do
+you for checking; nothing is saved until you confirm the values. The same
+applies to a photo of doctor recommendations or a prescription note used
+to fill in the medication calendar: it is sent only with your consent, for
+transcription only, is not stored, and nothing is saved until you check
+and confirm every medication. Please do
 not include your name or other personal data in the photo.</p>
 
 <h2>Problem reports</h2>
@@ -235,7 +244,8 @@ function sendAsset(res, asset, extraHeaders = {}) {
 
 /**
  * Daily cost/abuse cap on analyses. Counts POST /v1/describe-scan and
- * POST /v1/extract-glucose and POST /v1/extract-blood-pressure calls
+ * POST /v1/extract-glucose, POST /v1/extract-blood-pressure and
+ * POST /v1/extract-medications calls
  * (the cheaper detect call is not
  * counted but stays under the per-IP per-minute rate limit). The counter
  * is in memory, keyed by UTC date, so it resets at UTC midnight and on
@@ -428,7 +438,8 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
       const isDescribe = path === '/v1/describe-scan';
       const isGlucose = path === '/v1/extract-glucose';
       const isBloodPressure = path === '/v1/extract-blood-pressure';
-      if (!isDetect && !isDescribe && !isGlucose && !isBloodPressure) throw new HttpError(404, 'not_found', `No route for ${req.method} ${path}.`);
+      const isMedications = path === '/v1/extract-medications';
+      if (!isDetect && !isDescribe && !isGlucose && !isBloodPressure && !isMedications) throw new HttpError(404, 'not_found', `No route for ${req.method} ${path}.`);
       if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed', `Use POST for ${path}.`);
       if (!(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
         throw new HttpError(400, 'invalid_content_type', 'Content-Type must be application/json.');
@@ -438,7 +449,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
         throw new HttpError(429, 'rate_limited', 'Too many requests. Please wait a minute and try again.');
       }
 
-      const body = validateClientRequest(await readJsonBody(req, maxBodyBytes), isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : 'describe');
+      const body = validateClientRequest(await readJsonBody(req, maxBodyBytes), isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : isMedications ? 'medications' : 'describe');
       const imageBuffer = decodeAndStripImage(body.imageBase64, body.mimeType, config.maxImageBytes);
       // body.fileName is intentionally not forwarded or logged.
 
@@ -477,6 +488,13 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
               mimeType: body.mimeType,
               repairHint: 'Readings array only: each reading needs positive numeric systolic and diastolic, pulse a number or null, context one of morning/evening/before_medication/after_medication/other, arm one of left/right/unknown, date "YYYY-MM-DD" or null, time "HH:MM" or null, at most 100 readings, and no personal data.',
             }, (raw) => validateBloodPressureExtract(raw))
+          : isMedications
+            ? await callVisionValidated(vision, {
+              prompt: buildMedicationsExtractPrompt(body.language),
+              imageBuffer,
+              mimeType: body.mimeType,
+              repairHint: 'Medications array only: each medication needs a non-empty name, doseText string, times array of "HH:MM" clock times only if written, frequency one of daily/weekdays/weekly/every_other_day/every_n_days, days array of weekday numbers 0-6, intervalDays integer, startDate "YYYY-MM-DD" or null, stock number or null, at most 50 medications, and no personal data. Never invent doses, times or quantities.',
+            }, (raw) => validateMedicationsExtract(raw))
           : await callVisionValidated(vision, {
             prompt: buildDescribePrompt(body.scanType, body.style, body.language),
             imageBuffer,

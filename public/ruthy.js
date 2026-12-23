@@ -10,6 +10,14 @@
 (function (global) {
   'use strict';
   var REMINDER_KINDS = ['medication', 'measurement', 'water', 'other'];
+  // Family profiles: the user is always first (id 'me'); other profiles
+  // are family members. Entries carry personId, default 'me' for
+  // older/missing values.
+  var RELATIONSHIPS = ['me', 'son', 'daughter', 'husband', 'wife', 'father',
+    'mother', 'grandmother', 'grandfather', 'other'];
+  var AGE_GROUPS = ['junior', 'adult', 'senior'];
+  var MED_CATEGORIES = ['medication', 'contraceptive'];
+  var MED_FREQUENCIES = ['daily', 'weekdays', 'weekly', 'every_other_day', 'every_n_days'];
   var CARE_TYPES = ['teeth', 'skin', 'nails'];
   var DOCTOR_TYPES = ['gp', 'diabetologist', 'cardiologist', 'dermatologist',
     'dentist', 'ophthalmologist', 'radiologist', 'endocrinologist',
@@ -45,6 +53,48 @@
     }).sort(function (a, b) { return a - b; });
   }
 
+  function cleanPersonId(v) {
+    return cleanText(v, 64) || 'me';
+  }
+  function normaliseProfile(input) {
+    if (!input || typeof input !== 'object') return null;
+    var ageGroup = AGE_GROUPS.indexOf(input.ageGroup) >= 0 ? input.ageGroup : 'adult';
+    if (input.isUser === true || cleanText(input.id, 64) === 'me') {
+      return {
+        id: 'me', name: cleanText(input.name, 60), relationship: 'me',
+        ageGroup: ageGroup, isUser: true,
+      };
+    }
+    var name = cleanText(input.name, 60);
+    if (!name) return null;
+    return {
+      id: cleanText(input.id, 64) || ('p' + Date.now()),
+      name: name,
+      relationship: RELATIONSHIPS.indexOf(input.relationship) >= 0 &&
+        input.relationship !== 'me' ? input.relationship : 'other',
+      ageGroup: ageGroup, isUser: false,
+    };
+  }
+  // The user profile is always first and always present; duplicate ids
+  // and extra 'me' entries are dropped.
+  function normaliseProfiles(list) {
+    var user = null;
+    var others = [];
+    var seen = { me: true };
+    (Array.isArray(list) ? list : []).forEach(function (item) {
+      var profile = normaliseProfile(item);
+      if (!profile) return;
+      if (profile.isUser) { if (!user) user = profile; return; }
+      if (seen[profile.id]) return;
+      seen[profile.id] = true;
+      others.push(profile);
+    });
+    if (!user) {
+      user = { id: 'me', name: '', relationship: 'me', ageGroup: 'adult', isUser: true };
+    }
+    return [user].concat(others);
+  }
+
   function normaliseReminder(input) {
     if (!input || typeof input !== 'object') return null;
     var label = cleanText(input.label, 80);
@@ -55,6 +105,7 @@
       label: label,
       time: input.time,
       days: validDays(input.days),
+      personId: cleanPersonId(input.personId),
     };
   }
   function normaliseCareCheck(input) {
@@ -68,6 +119,7 @@
       // mobile). Never uploaded by Ruthy.
       photo: typeof input.photo === 'string' && input.photo.length <= 2000000
         ? input.photo : null,
+      personId: cleanPersonId(input.personId),
     };
   }
   function numOrNull(v, min, max) {
@@ -84,6 +136,7 @@
       weightKg: numOrNull(input.weightKg, 20, 400),
       mood: mood === null ? null : Math.round(mood),
       note: cleanText(input.note, 300),
+      personId: cleanPersonId(input.personId),
     };
   }
 
@@ -108,16 +161,24 @@
     var src = input || {};
     var byDate = {};
     function bucket(date) {
-      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [] };
+      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], period: [] };
       return byDate[date];
     }
     // Only readings the user agreed to show appear in the calendar;
     // older readings without the flag stay visible.
     (src.glucose || []).forEach(function (r) {
-      if (r && r.calendarVisible !== false && isDateString(r.date)) bucket(r.date).glucose.push(r);
+      if (r && r.calendarVisible !== false && isDateString(r.date)) {
+        var g = {}; Object.keys(r).forEach(function (k) { g[k] = r[k]; });
+        g.personId = cleanPersonId(r.personId);
+        bucket(r.date).glucose.push(g);
+      }
     });
     (src.bloodPressure || []).forEach(function (r) {
-      if (r && r.calendarVisible !== false && isDateString(r.date)) bucket(r.date).bloodPressure.push(r);
+      if (r && r.calendarVisible !== false && isDateString(r.date)) {
+        var b = {}; Object.keys(r).forEach(function (k) { b[k] = r[k]; });
+        b.personId = cleanPersonId(r.personId);
+        bucket(r.date).bloodPressure.push(b);
+      }
     });
     (src.care || []).forEach(function (r) {
       var c = normaliseCareCheck(r); if (c) bucket(c.date).care.push(c);
@@ -130,6 +191,16 @@
     });
     (src.daily || []).forEach(function (r) {
       var d = normaliseDailyEntry(r); if (d) bucket(d.date).daily.push(d);
+    });
+    // Period entries appear on every day they cover (capped in
+    // periodDays), so calendar dots and day lists include them.
+    (src.period || src.periods || []).forEach(function (r) {
+      var p = normalisePeriod(r); if (!p) return;
+      periodDays(p).forEach(function (date) {
+        var entry = {}; Object.keys(p).forEach(function (k) { entry[k] = p[k]; });
+        entry.date = date;
+        bucket(date).period.push(entry);
+      });
     });
     return Object.keys(byDate).sort().reverse().map(function (date) {
       var b = byDate[date];
@@ -144,6 +215,12 @@
    * No dose advice and no medical recommendations. Marking a dose taken
    * decrements the stock count; unmarking restores it.
    */
+  /*
+   * Medication frequency: daily (default, also for older entries without
+   * a frequency), specific weekdays, once a week on a chosen day, every
+   * other day, or every N days. Interval schedules count from startDate
+   * (the first due day, chosen when adding; today by default in the UI).
+   */
   function normaliseMedication(input) {
     if (!input || typeof input !== 'object') return null;
     var name = cleanText(input.name, 80);
@@ -154,6 +231,15 @@
     if (times.length === 0) return null;
     var stock = Math.floor(numOrNull(input.stock, 0, 100000) || 0);
     var threshold = Math.floor(numOrNull(input.lowThreshold, 0, 1000) || 10);
+    var frequency = MED_FREQUENCIES.indexOf(input.frequency) >= 0 ? input.frequency : 'daily';
+    var days = validDays(input.days);
+    if (frequency === 'weekdays' && days.length === 0) frequency = 'daily';
+    if (frequency === 'weekly') days = [days.length ? days[0] : 1];
+    if (frequency === 'daily') days = [];
+    var intervalDays = frequency === 'every_other_day' ? 2
+      : frequency === 'every_n_days'
+        ? Math.min(365, Math.max(1, Math.floor(numOrNull(input.intervalDays, 1, 365) || 2)))
+        : 1;
     return {
       id: cleanText(input.id, 64) || ('m' + Date.now()),
       name: name,
@@ -161,7 +247,30 @@
       times: times,
       stock: stock,
       lowThreshold: threshold,
+      frequency: frequency,
+      days: days,
+      intervalDays: intervalDays,
+      startDate: isDateString(input.startDate) ? input.startDate : '',
+      category: MED_CATEGORIES.indexOf(input.category) >= 0 ? input.category : 'medication',
+      personId: cleanPersonId(input.personId),
     };
+  }
+  function dayNumber(date) {
+    return Math.floor(Date.parse(date + 'T12:00:00Z') / 86400000);
+  }
+  // Is this medication due on the given date, per its frequency?
+  function medicationDueOnDate(med, date) {
+    var m = normaliseMedication(med);
+    if (!m || !isDateString(date)) return false;
+    if (m.frequency === 'daily') return true;
+    if (m.frequency === 'weekdays' || m.frequency === 'weekly') {
+      var wd = new Date(date + 'T12:00:00Z').getUTCDay();
+      return m.days.indexOf(wd) >= 0;
+    }
+    // every_other_day / every_n_days, counted from startDate.
+    var anchor = m.startDate ? dayNumber(m.startDate) : 0;
+    var diff = dayNumber(date) - anchor;
+    return ((diff % m.intervalDays) + m.intervalDays) % m.intervalDays === 0;
   }
   function normaliseDoseLog(input) {
     if (!input || typeof input !== 'object') return null;
@@ -172,13 +281,21 @@
       id: cleanText(input.id, 64) || ('x' + Date.now()),
       medId: medId, date: input.date, time: input.time,
       taken: input.taken === true,
+      personId: cleanPersonId(input.personId),
     };
   }
-  // Days of stock left at the current schedule (whole days, floor).
+  // Days of stock left at the current schedule (whole days, floor),
+  // taking the frequency into account.
   function stockDaysLeft(med) {
     var m = normaliseMedication(med);
     if (!m || m.times.length === 0) return null;
-    return Math.floor(m.stock / m.times.length);
+    var perDay = m.times.length;
+    if (m.frequency === 'weekdays') perDay = m.times.length * m.days.length / 7;
+    else if (m.frequency === 'weekly') perDay = m.times.length / 7;
+    else if (m.frequency === 'every_other_day' || m.frequency === 'every_n_days') {
+      perDay = m.times.length / m.intervalDays;
+    }
+    return Math.floor(m.stock / perDay);
   }
   function isLowStock(med) {
     var m = normaliseMedication(med);
@@ -196,11 +313,13 @@
       .filter(function (e) { return e.date === date; });
     var out = [];
     (Array.isArray(meds) ? meds : []).map(normaliseMedication).filter(Boolean)
+      .filter(function (m) { return medicationDueOnDate(m, date); })
       .forEach(function (m) {
         m.times.forEach(function (time) {
           var hit = entries.filter(function (e) { return e.medId === m.id && e.time === time; })[0];
           out.push({
             medId: m.id, name: m.name, doseText: m.doseText, date: date, time: time,
+            personId: m.personId, category: m.category,
             status: hit && hit.taken ? 'taken' : (date < today ? 'missed' : 'pending'),
           });
         });
@@ -228,6 +347,7 @@
       kind: appointmentKind(DOCTOR_TYPES.indexOf(input.doctorType) >= 0 ? input.doctorType : 'other'),
       place: cleanText(input.place, 120),
       note: cleanText(input.note, 300),
+      personId: cleanPersonId(input.personId),
     };
   }
   function sortedAppointments(list) {
@@ -238,6 +358,62 @@
   }
   function upcomingAppointments(list, today) {
     return sortedAppointments(list).filter(function (a) { return a.date >= today; });
+  }
+
+  /*
+   * Period diary: dates the user records, nothing more. The cycle
+   * estimate is a plain average of past start dates, shown for
+   * education/overview only — never fertility or contraception advice.
+   */
+  function normalisePeriod(input) {
+    if (!input || typeof input !== 'object' || !isDateString(input.startDate)) return null;
+    var endDate = isDateString(input.endDate) && input.endDate >= input.startDate
+      ? input.endDate : '';
+    return {
+      id: cleanText(input.id, 64) || ('per' + Date.now()),
+      personId: cleanPersonId(input.personId),
+      startDate: input.startDate,
+      endDate: endDate,
+      note: cleanText(input.note, 300),
+    };
+  }
+  // Every date covered, start..end, capped at 31 days; just the start
+  // date when there is no (valid) end date.
+  function periodDays(period) {
+    var p = normalisePeriod(period);
+    if (!p) return [];
+    if (!p.endDate) return [p.startDate];
+    var span = Math.min(31, dayNumber(p.endDate) - dayNumber(p.startDate) + 1);
+    var out = [];
+    for (var i = 0; i < span; i++) out.push(addDays(p.startDate, i));
+    return out;
+  }
+  // Average days between sorted start dates for one person, and a plain
+  // estimate of the next start (last start + average). Nulls when fewer
+  // than two periods are recorded.
+  function cycleEstimate(periods) {
+    var starts = (Array.isArray(periods) ? periods : [])
+      .map(normalisePeriod).filter(Boolean)
+      .map(function (p) { return p.startDate; })
+      .filter(function (d, i, a) { return a.indexOf(d) === i; })
+      .sort();
+    if (starts.length < 2) {
+      return {
+        averageDays: null, avgDays: null, averageCycleDays: null,
+        nextStartEstimate: null,
+        lastStart: starts.length ? starts[0] : null, count: starts.length,
+      };
+    }
+    var total = 0;
+    for (var i = 1; i < starts.length; i++) {
+      total += dayNumber(starts[i]) - dayNumber(starts[i - 1]);
+    }
+    var average = total / (starts.length - 1);
+    return {
+      averageDays: average, avgDays: average, averageCycleDays: average,
+      nextStartEstimate: addDays(starts[starts.length - 1], Math.round(average)),
+      lastStart: starts[starts.length - 1], count: starts.length,
+    };
   }
 
   // Month grid for the calendar view: whole weeks covering the month,
@@ -278,6 +454,15 @@
 
   var api = {
     REMINDER_KINDS: REMINDER_KINDS,
+    RELATIONSHIPS: RELATIONSHIPS,
+    AGE_GROUPS: AGE_GROUPS,
+    MED_CATEGORIES: MED_CATEGORIES,
+    cleanPersonId: cleanPersonId,
+    normaliseProfile: normaliseProfile,
+    normaliseProfiles: normaliseProfiles,
+    normalisePeriod: normalisePeriod,
+    periodDays: periodDays,
+    cycleEstimate: cycleEstimate,
     CARE_TYPES: CARE_TYPES,
     DOCTOR_TYPES: DOCTOR_TYPES,
     EXAMINATION_TYPES: EXAMINATION_TYPES,
@@ -290,7 +475,9 @@
     sortedReminders: sortedReminders,
     remindersForDay: remindersForDay,
     groupByDay: groupByDay,
+    MED_FREQUENCIES: MED_FREQUENCIES,
     normaliseMedication: normaliseMedication,
+    medicationDueOnDate: medicationDueOnDate,
     normaliseDoseLog: normaliseDoseLog,
     stockDaysLeft: stockDaysLeft,
     isLowStock: isLowStock,

@@ -509,19 +509,91 @@ export function validateBloodPressureExtract(value) {
   return { readings };
 }
 
+
+export const MEDICATION_FREQUENCIES = ['daily', 'weekdays', 'weekly', 'every_other_day', 'every_n_days'];
+export const MAX_EXTRACTED_MEDICATIONS = 50;
+
+/**
+ * Validate medications transcribed from a photo of doctor recommendations.
+ * Strict shape, capped count; nothing is invented or corrected here — an
+ * unclear entry keeps confidence "low" for the user's confirmation table,
+ * where they edit or drop it before saving. Personal data has no field to
+ * land in: only name/doseText/times/frequency/days/interval/start/stock/
+ * confidence survive validation.
+ */
+export function validateMedicationsExtract(value) {
+  if (!isRecord(value)) throw new HttpError(502, 'invalid_provider_response', 'Medications extraction must be a JSON object.');
+  if (!Array.isArray(value.medications)) {
+    throw new HttpError(502, 'invalid_provider_response', 'medications must be an array.');
+  }
+  if (value.medications.length > MAX_EXTRACTED_MEDICATIONS) {
+    throw new HttpError(502, 'invalid_provider_response',
+      `medications must contain at most ${MAX_EXTRACTED_MEDICATIONS} items.`);
+  }
+  const medications = value.medications.map((m, i) => {
+    const label = `medications[${i}]`;
+    if (!isRecord(m)) throw new HttpError(502, 'invalid_provider_response', `${label} must be an object.`);
+    const name = cleanText(m.name, 80);
+    if (!name) throw new HttpError(502, 'invalid_provider_response', `${label}.name must be a non-empty string.`);
+    const rawTimes = Array.isArray(m.times) ? m.times : [];
+    if (rawTimes.length > 8) {
+      throw new HttpError(502, 'invalid_provider_response', `${label}.times must contain at most 8 items.`);
+    }
+    const times = [...new Set(rawTimes.map((time) => {
+      const valid = glucoseTime(time);
+      if (!valid) throw new HttpError(502, 'invalid_provider_response', `${label}.times must be HH:MM (24h).`);
+      return valid;
+    }))].sort();
+    const frequency = m.frequency === null || m.frequency === undefined || m.frequency === ''
+      ? 'daily' : reqEnum(m.frequency, MEDICATION_FREQUENCIES, `${label}.frequency`);
+    const days = Array.isArray(m.days)
+      ? [...new Set(m.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
+      : [];
+    let intervalDays = 1;
+    if (frequency === 'every_other_day') intervalDays = 2;
+    else if (frequency === 'every_n_days') {
+      const n = typeof m.intervalDays === 'string' ? Number(m.intervalDays) : m.intervalDays;
+      if (!Number.isInteger(n) || n < 1 || n > 365) {
+        throw new HttpError(502, 'invalid_provider_response', `${label}.intervalDays must be an integer 1-365.`);
+      }
+      intervalDays = n;
+    }
+    let stock = null;
+    if (m.stock !== null && m.stock !== undefined && m.stock !== '') {
+      const n = typeof m.stock === 'string' ? Number(m.stock.replace(',', '.')) : m.stock;
+      if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 100000) {
+        throw new HttpError(502, 'invalid_provider_response', `${label}.stock must be a number 0-100000 or null.`);
+      }
+      stock = Math.floor(n);
+    }
+    return {
+      name,
+      doseText: cleanText(m.doseText, 120) ?? '',
+      times,
+      frequency,
+      days: frequency === 'weekdays' || frequency === 'weekly' ? days : [],
+      intervalDays,
+      startDate: glucoseDate(m.startDate),
+      stock,
+      confidence: CONFIDENCE.includes(m.confidence) ? m.confidence : 'low',
+    };
+  });
+  return { medications };
+}
+
 /** Validate the client request envelope (image bytes are checked separately). */
 export function validateClientRequest(body, kind) {
   if (!isRecord(body)) throw new HttpError(400, 'invalid_request', 'Request body must be a JSON object.');
   const allowed = kind === 'detect'
     ? ['imageBase64', 'fileName', 'mimeType', 'selectedType', 'language']
-    : kind === 'glucose' || kind === 'blood_pressure'
+    : kind === 'glucose' || kind === 'blood_pressure' || kind === 'medications'
       ? ['imageDataUrl', 'imageBase64', 'fileName', 'mimeType', 'language']
       : ['imageBase64', 'fileName', 'mimeType', 'scanType', 'style', 'language'];
   const extra = Object.keys(body).filter((k) => !allowed.includes(k));
   if (extra.length) throw new HttpError(400, 'invalid_request', `Unexpected field(s): ${extra.join(', ')}.`);
   // Glucose / blood-pressure extraction accepts a data URL (web) or the same base64
   // envelope as the scan endpoints (mobile); normalise to base64+mime.
-  if ((kind === 'glucose' || kind === 'blood_pressure') && typeof body.imageDataUrl === 'string' && body.imageDataUrl.length > 0) {
+  if ((kind === 'glucose' || kind === 'blood_pressure' || kind === 'medications') && typeof body.imageDataUrl === 'string' && body.imageDataUrl.length > 0) {
     const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(body.imageDataUrl.trim());
     if (!match) {
       throw new HttpError(400, 'invalid_image', 'imageDataUrl must be a base64 JPEG, PNG or WebP data URL.');
