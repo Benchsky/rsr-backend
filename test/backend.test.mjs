@@ -2125,6 +2125,16 @@ test('Ruthy logic: reminders, medication stock, appointments, calendar grouping'
   });
   assert.deepEqual(hiddenDays[0].glucose.map((r) => r.valueMgDl), [130, 140]);
   assert.equal(hiddenDays[0].bloodPressure.length, 0);
+  // Month grid: Monday first, whole weeks, adjacent-month days included.
+  const dec = ruthyLogic.monthGrid(2026, 12, 1);
+  assert.equal(dec.length % 7, 0);
+  assert.deepEqual(dec[0], { date: '2026-11-30', day: 30, weekday: 1, inMonth: false });
+  assert.equal(dec.find((c) => c.date === '2026-12-23').inMonth, true);
+  assert.equal(dec[dec.length - 1].date, '2027-01-03');
+  assert.equal(ruthyLogic.monthGrid(2026, 12, 0)[0].date, '2026-11-29');
+  assert.equal(ruthyLogic.addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(ruthyLogic.shiftMonth('2026-12', 1), '2027-01');
+  assert.equal(ruthyLogic.shiftMonth('2026-01', -1), '2025-12');
   assert.equal(day23.care.length, 1);
   assert.equal(day23.daily.length, 1);
   assert.equal(day23.doses.length, 1);
@@ -2148,7 +2158,9 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
       'Running low', 'Kończy się zapas',
       'Care checks: teeth, skin, nails', 'Kontrole: zęby, skóra, paznokcie',
       'Sleep, weight and mood', 'Sen, waga i nastrój',
-      'Calendar — today and upcoming', 'Kalendarz — dziś i nadchodzące', 'r-top-calendar',
+      'r-top-calendar', 'r-cal-grid', 'data-r-cal-day', 'data-r-cal-nav',
+      'Tomorrow', 'Jutro', 'Amárach', 'Previous month', 'Poprzedni miesiąc',
+      'grudzień', 'Nollaig', 'R_CAL_COLORS', 'monthGrid',
       'Wszystko', 'Pokaż:', 'r-calendar-filters', 'data-r-filter-check', 'ruthyCalFilters',
       '/ruthy.js', 'rsr-ruthy-medications-v1', 'rsr-ruthy-appointments-v1',
       'Add to calendar?', 'Dodać do kalendarza?',

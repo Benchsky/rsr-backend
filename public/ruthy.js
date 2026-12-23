@@ -240,6 +240,42 @@
     return sortedAppointments(list).filter(function (a) { return a.date >= today; });
   }
 
+  // Month grid for the calendar view: whole weeks covering the month,
+  // weekStart is a JS weekday (1 = Monday, the European convention).
+  // Cells carry adjacent-month days so the grid is always rectangular.
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function dateString(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
+  function addDays(date, n) {
+    if (!isDateString(date)) return date;
+    var dt = new Date(date + 'T12:00:00Z');
+    dt.setUTCDate(dt.getUTCDate() + n);
+    return dateString(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  }
+  function shiftMonth(month, n) {
+    var m = /^(\d{4})-(\d{2})$/.exec(month || '');
+    if (!m) return month;
+    var total = parseInt(m[1], 10) * 12 + (parseInt(m[2], 10) - 1) + n;
+    return dateString(Math.floor(total / 12), (total % 12) + 1, 1).slice(0, 7);
+  }
+  function monthGrid(year, month, weekStart) {
+    var start = weekStart === undefined ? 1 : weekStart;
+    var first = new Date(Date.UTC(year, month - 1, 1, 12));
+    var lead = (first.getUTCDay() - start + 7) % 7;
+    var daysInMonth = new Date(Date.UTC(year, month, 0, 12)).getUTCDate();
+    var cells = Math.ceil((lead + daysInMonth) / 7) * 7;
+    var out = [];
+    for (var i = 0; i < cells; i++) {
+      var dt = new Date(Date.UTC(year, month - 1, 1 - lead + i, 12));
+      out.push({
+        date: dateString(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()),
+        day: dt.getUTCDate(),
+        weekday: dt.getUTCDay(),
+        inMonth: dt.getUTCMonth() === month - 1,
+      });
+    }
+    return out;
+  }
+
   var api = {
     REMINDER_KINDS: REMINDER_KINDS,
     CARE_TYPES: CARE_TYPES,
@@ -263,6 +299,9 @@
     normaliseAppointment: normaliseAppointment,
     sortedAppointments: sortedAppointments,
     upcomingAppointments: upcomingAppointments,
+    addDays: addDays,
+    shiftMonth: shiftMonth,
+    monthGrid: monthGrid,
   };
   global.RSRRuthy = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
