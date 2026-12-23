@@ -1775,13 +1775,13 @@ test('web app contains backup export/import EN/PL/GA and serves backup.js', asyn
   });
 });
 
-test('home screen shows X-Ray side and Ruthy care calendar assistant entry with divider EN/PL/GA, single entry', async () => {
+test('home screen shows X-Ray side and Ruthy health assistant entry with divider EN/PL/GA, single entry', async () => {
   await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
     const html = await (await fetch(`${base}/`)).text();
     for (const phrase of ['and also', 'oraz', 'agus freisin',
-      'Ruthy — care calendar assistant: glucose, blood pressure and care routines', 'X-Ray — medical images',
-      'Ruthy — asystentka kalendarza pielęgnacyjnego: cukier, ciśnienie i rutyny pielęgnacyjne', 'X-Ray — zdjęcia medyczne',
-      'Ruthy — cúntóir féilire cúraim: glúcós, brú fola agus gnáthaimh chúraim', 'X-Ray — íomhánna leighis',
+      'Ruthy — health assistant: glucose, blood pressure and care routines', 'X-Ray — medical images',
+      'Ruthy — asystentka zdrowia: cukier, ciśnienie i rutyny pielęgnacyjne', 'X-Ray — zdjęcia medyczne',
+      'Ruthy — cúntóir sláinte: glúcós, brú fola agus gnáthaimh chúraim', 'X-Ray — íomhánna leighis',
       'Diary, reminders, medication calendar, appointments and care checks',
       'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne',
       'Dialann, meabhrúcháin, féilire cógais, coinní agus seiceálacha cúraim',
@@ -2256,8 +2256,8 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
     const html = await (await fetch(`${base}/`)).text();
     for (const phrase of [
       'X-Ray — medical images', 'X-Ray — zdjęcia medyczne', 'X-Ray — íomhánna leighis',
-      'Ruthy — care calendar assistant: glucose, blood pressure and care routines',
-      'Ruthy — asystentka kalendarza pielęgnacyjnego: cukier, ciśnienie i rutyny pielęgnacyjne',
+      'Ruthy — health assistant: glucose, blood pressure and care routines',
+      'Ruthy — asystentka zdrowia: cukier, ciśnienie i rutyny pielęgnacyjne',
       'Medication calendar', 'Kalendarz leków', 'Féilire cógais',
       'Doctor appointments', 'Wizyty lekarskie', 'Coinní dochtúra',
       'GP / family doctor', 'Lekarz rodzinny / GP', 'Diabetologist', 'Diabetolog',
@@ -2288,7 +2288,7 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
     assert.equal(js.status, 200);
     assert.match(await js.text(), /RSRRuthy/);
     const privacy = await (await fetch(`${base}/privacy`)).text();
-    assert.match(privacy, /Ruthy — care calendar assistant/);
+    assert.match(privacy, /Ruthy — health assistant/);
     assert.match(privacy, /care-check photos are never uploaded/);
     assert.match(privacy, /no push notifications are sent/);
   });
@@ -2678,11 +2678,18 @@ test('quick add from home: note normalise/group/preview/backup, phrases', async 
     // note can be added without entering Ruthy.
     assert.ok(html.indexOf('class="ruthy-frame"') < html.indexOf('id="quick-add-open"'));
     // Microphone icon sits BELOW the home calendar preview, so added
-    // entries are visible in the calendar above it; preview stacks
-    // (calendar over today list) instead of squeezing side by side.
+    // entries are visible in the calendar above it. The preview keeps
+    // its original side-by-side layout (mini month + today list),
+    // exactly as before the voice patch; only the mic sits below it.
     assert.ok(html.indexOf('id="ruthy-home-preview"') < html.indexOf('id="quick-add-open"'));
     assert.ok(html.indexOf('id="quick-add-open"') < html.indexOf('id="quick-panel"'));
-    assert.ok(html.includes('.ruthy-preview-main { display:flex; flex-direction:column;'));
+    assert.ok(html.includes('.ruthy-preview-main { display:flex; gap:16px; flex-wrap:wrap; }'));
+    assert.ok(html.includes('.ruthy-mini-cal { flex:1 1 160px; min-width:150px; }'));
+    assert.ok(html.includes('.ruthy-preview-side { flex:1 1 180px; min-width:170px;'));
+    assert.ok(html.includes('<button type="button" class="ruthy-preview" id="ruthy-home-preview"'));
+    // Calendar renders before the quick panel, so a quick-panel error
+    // can never leave the home calendar invisible.
+    assert.ok(html.indexOf('renderRuthyHomePreview();\n  if (typeof renderQuickAdd') > 0);
     assert.ok(html.includes('quickSavedShowCalendar'));
     assert.ok(html.indexOf('id="quick-panel"') < html.indexOf('id="ruthy"'));
     assert.ok(!html.includes('🎤'));

@@ -136,7 +136,7 @@ not written to disk or logged by the RSR backend. Please do not upload
 images containing personal data, such as your name, date of birth, or
 patient identifiers.</p>
 
-<h2>Ruthy — care calendar assistant: test results and care routines</h2>
+<h2>Ruthy — health assistant: test results and care routines</h2>
 <p>Ruthy is the care-routine side of RSR: glucose and blood pressure diaries,
 reminders, a medication calendar (your own schedule and stock count),
 doctor appointments and examinations, care checks (teeth colour/smile, skin,
