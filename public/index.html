@@ -226,10 +226,25 @@
     letter-spacing:.4px; margin:18px 0 6px; }
   .r-cal-line { display:flex; gap:10px; align-items:flex-start; padding:5px 0; font-size:15.5px; line-height:1.45; }
   .r-cal-line .r-cal-dot { margin-top:7px; }
-  .r-cal-dose-toggle { flex:none; width:34px; height:34px; margin:-4px 0 -4px 2px; padding:0;
-    border-radius:50%; border:2px solid #2e7d32; background:transparent; color:#fff;
-    font-size:19px; font-weight:700; line-height:1; cursor:pointer; }
-  .r-cal-dose-toggle.taken { background:#2e7d32; }
+  /* Medication switch on the right of the entry: grey = not taken,
+     teal = taken. The round knob slides across and spins (przekręca
+     się) when clicked; the entry text keeps its length. */
+  .r-cal-dose-toggle { flex:none; width:52px; height:32px; margin:0 0 0 auto; padding:0;
+    border-radius:999px; border:0; background:#e5e5ea; position:relative; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; transition:background .3s ease; }
+  .r-cal-dose-toggle .r-switch-knob { position:absolute; top:3px; left:3px; width:26px; height:26px;
+    border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.18);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--teal-dark); font-size:14px; font-weight:700; line-height:1;
+    transition:left .38s ease, transform .38s ease; }
+  .r-cal-dose-toggle .r-switch-knob::before { content:''; position:absolute; top:3px; left:50%;
+    width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:#c7c7cc; }
+  .r-cal-dose-toggle.taken { background:var(--teal); }
+  .r-cal-dose-toggle.taken .r-switch-knob { left:23px; transform:rotate(360deg); }
+  .r-cal-dose-toggle.taken .r-switch-knob::before { background:var(--teal); }
+  .r-cal-dose-toggle:active .r-switch-knob { transform:scale(.92); }
+  .r-cal-dose-toggle.taken:active .r-switch-knob { transform:rotate(360deg) scale(.92); }
+  .r-cal-dose-toggle:focus-visible { outline:3px solid var(--teal-dark); outline-offset:2px; }
 
   /* Ruthy hub: iOS-style app tiles — clear 3-column grid, square
      transparent pastel tiles with a coloured icon and label. */
@@ -296,8 +311,7 @@
   .r-cal-day.today .r-cal-num { background:#007aff; }
   .r-cal-day.selected { background:#e8f1fe; }
   .r-cal-dayhead { color:#007aff; }
-  /* Smaller taken/not-taken circles beside medication entries. */
-  .r-cal-dose-toggle { width:24px; height:24px; font-size:14px; border-width:2px; margin:0 0 0 2px; }
+  /* Medication switch (right side, teal when taken) — see base rule. */
   /* Ruthy tiles as white iOS cards with coloured icon and label. */
   button.r-tile { background:#fff; border:0; box-shadow:0 8px 24px rgba(0,0,0,.08); }
   button.r-tile:hover { filter:none; }
@@ -3909,7 +3923,7 @@ var RUTHY_STRINGS = {
     left:function(n){return n+' left';},
     daysLeft:function(n){return 'about '+n+(n===1?' day':' days')+' left';},
     lowStock:'Running low — time to arrange more.',
-    taken:'Taken', missed:'Missed', pending:'Not marked yet',
+    taken:'Taken', missed:'Missed', pending:'Not taken',
     markTaken:'Mark taken', markAllTaken:'I took all my medication', unmark:'Undo', lastDays:'Last 7 days',
     apptsIntro:'Your upcoming doctor appointments, kept only in this browser.',
     upcoming:'Upcoming appointments', addAppt:'Add appointment',
@@ -3982,8 +3996,8 @@ var RUTHY_STRINGS = {
     left:function(n){return 'zostało: '+n;},
     daysLeft:function(n){return 'około '+n+(n===1?' dzień':' dni')+' zapasu';},
     lowStock:'Kończy się zapas — czas zorganizować więcej.',
-    taken:'Przyjęte', missed:'Pominięte', pending:'Jeszcze nieodhaczone',
-    markTaken:'Odhacz jako przyjęte', markAllTaken:'Wziąłem wszystkie leki', unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
+    taken:'Wzięte', missed:'Pominięte', pending:'Niewzięte',
+    markTaken:'Odhacz jako wzięte', markAllTaken:'Wziąłem wszystkie leki', unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
     apptsIntro:'Twoje nadchodzące wizyty lekarskie, przechowywane tylko w tej przeglądarce.',
     upcoming:'Nadchodzące wizyty', addAppt:'Dodaj wizytę',
     apptDate:'Data', apptTime:'Godzina (opcjonalnie)', apptType:'Rodzaj lekarza',
@@ -4055,7 +4069,7 @@ var RUTHY_STRINGS = {
     left:function(n){return n+' fágtha';},
     daysLeft:function(n){return 'thart ar '+n+' lá fágtha';},
     lowStock:'Ag rith íseal — am chun níos mó a shocrú.',
-    taken:'Tógtha', missed:'Caillte', pending:'Gan mharcáil fós',
+    taken:'Tógtha', missed:'Caillte', pending:'Gan tógáil',
     markTaken:'Marcáil mar thógtha', markAllTaken:'Thóg mé mo chógais go léir', unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
     apptsIntro:'Do choinní dochtúra atá le teacht, coinnithe sa bhrabhsálaí seo amháin.',
     upcoming:'Coinní atá le teacht', addAppt:'Cuir coinne leis',
@@ -4482,17 +4496,18 @@ function renderRuthy() {
       }).join('') + '</div>' +
       '<div class="r-cal-grid">' + cells + '</div>';
   }
-  // Round icon after a medication entry: empty circle = not marked,
-  // green circle with a tick = taken. Clicking toggles it through the
-  // same data-r-dose handler as the medication list (stock included).
+  // Switch on the right of a medication entry: grey = not taken,
+  // teal = taken, knob slides and spins on click. Toggling goes
+  // through the same data-r-dose handler as the medication list
+  // (stock included); the entry text does not change length.
   function rCalDoseBtn(l) {
     if (!l.dose) return '';
     var label = (l.dose.taken ? s.unmark : s.markTaken) + ': ' + l.dose.name + ' ' + l.dose.time;
-    return ' <button type="button" class="r-cal-dose-toggle' + (l.dose.taken ? ' taken' : '') +
+    return '<button type="button" role="switch" class="r-cal-dose-toggle' + (l.dose.taken ? ' taken' : '') +
       '" data-r-dose="' + rEsc(l.dose.medId) + '|' + rEsc(l.dose.date) + '|' + rEsc(l.dose.time) +
-      '|' + (l.dose.taken ? '0' : '1') + '" aria-pressed="' + (l.dose.taken ? 'true' : 'false') +
+      '|' + (l.dose.taken ? '0' : '1') + '" aria-checked="' + (l.dose.taken ? 'true' : 'false') +
       '" aria-label="' + rEsc(label) + '" title="' + rEsc(label) + '">' +
-      (l.dose.taken ? '✓' : '') + '</button>';
+      '<span class="r-switch-knob" aria-hidden="true">' + (l.dose.taken ? '✓' : '') + '</span></button>';
   }
   function rCalDayHtml(date) {
     var label = date === today ? s.today
@@ -4509,7 +4524,7 @@ function renderRuthy() {
           (l.scanLink ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
             rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
             '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
-          rCalDoseBtn(l) + '</span></div>';
+          '</span>' + rCalDoseBtn(l) + '</div>';
       }).join('') : '<p class="hint" style="text-align:left">' +
         rEsc(ruthyCalFilters ? s.noneFiltered : s.noneYet) + '</p>');
   }
@@ -4521,11 +4536,11 @@ function renderRuthy() {
         var lines = rCalLines(day.date);
         return lines.length
           ? '<div class="verdict"><strong>' + rEsc(day.date) + '</strong><br>' +
-            lines.map(function (l) { return rEsc(l.text) + (l.scanLink
+            lines.map(function (l) { return '<div class="r-cal-line"><span>' + rEsc(l.text) + (l.scanLink
               ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
                 rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
                 '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
-              rCalDoseBtn(l); }).join('<br>') + '</div>'
+              '</span>' + rCalDoseBtn(l) + '</div>'; }).join('') + '</div>'
           : '';
       }).filter(Boolean);
   $('r-calendar-list').innerHTML = calDays.length
@@ -5386,7 +5401,14 @@ $('ruthy').addEventListener('click', function (event) {
     log.push({ id: rNewId('x'), medId: medId, date: date, time: time, taken: taken,
       personId: med.personId || 'me' });
     rSave(R_KEYS.doses, log);
-    renderRuthy();
+    if (doseBtn.classList && doseBtn.classList.contains('r-cal-dose-toggle')) {
+      // Let the knob slide across and spin before re-rendering.
+      doseBtn.classList.toggle('taken', taken);
+      doseBtn.setAttribute('aria-checked', taken ? 'true' : 'false');
+      var knob = doseBtn.querySelector('.r-switch-knob');
+      if (knob) knob.textContent = taken ? '✓' : '';
+      setTimeout(renderRuthy, 400);
+    } else renderRuthy();
     return;
   }
   var delProfileBtn = event.target.closest
