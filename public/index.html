@@ -248,6 +248,27 @@
   /* Too early to mark taken (more than 15 minutes before the dose):
      dimmed switch; clicking explains when it can be marked. */
   .r-cal-dose-toggle.too-early { opacity:.45; cursor:not-allowed; }
+  /* Medication entry text: tap to see tablets left / days of supply. */
+  .r-cal-med-entry { background:none; border:0; padding:0; margin:0;
+    font:inherit; color:inherit; text-align:left; cursor:pointer; }
+  .r-cal-med-entry:hover { text-decoration:underline; }
+  /* Friendly centre bubble ("not yet") instead of a browser alert:
+     shown in the middle of the page with the correct dose time. */
+  .r-dose-bubble-wrap { position:fixed; inset:0; z-index:999; display:flex;
+    align-items:center; justify-content:center; padding:20px;
+    background:rgba(30,30,40,.18); }
+  .r-dose-bubble { background:#fff; color:#1c1c1e; max-width:340px; width:100%;
+    border-radius:28px; padding:26px 24px 22px; text-align:center;
+    box-shadow:0 18px 48px rgba(0,0,0,.22); border:2px solid rgba(242,139,180,.45);
+    font-size:17px; line-height:1.5; cursor:pointer;
+    animation:r-dose-bubble-pop .28s ease; }
+  .r-dose-bubble .r-dose-bubble-pill { display:block; font-size:34px; margin-bottom:8px; }
+  .r-dose-bubble .r-dose-bubble-time { display:block; font-size:30px; font-weight:800;
+    color:var(--teal-dark); margin:6px 0 2px; }
+  .r-dose-bubble .r-dose-bubble-stock { display:block; margin-top:10px;
+    font-size:15px; font-weight:700; color:#555; }
+  @keyframes r-dose-bubble-pop { from { transform:scale(.85); opacity:0; }
+    to { transform:scale(1); opacity:1; } }
 
   /* Ruthy hub: iOS-style app tiles — clear 3-column grid, square
      transparent pastel tiles with a coloured icon and label. */
@@ -3923,11 +3944,11 @@ var RUTHY_STRINGS = {
     medConfirmError:'Some medications were not saved: each needs a name, at least one valid time (HH:MM), chosen day(s) where needed, and how many you have.',
     medSavedToCalendar:function(n){return n+' medication(s) added to the Ruthy calendar.';},
     medFormError:'Please fill in a name, at least one valid time (HH:MM) and how many you have.',
-    left:function(n){return n+' left';},
+    left:function(n){return n+' left';}, tabletsLeft:function(n){return n+' tablets left';}, takenBubble:'Marked as taken 🙂', stockUnknown:'Tablets left not recorded for this medication.',
     daysLeft:function(n){return 'about '+n+(n===1?' day':' days')+' left';},
     lowStock:'Running low — time to arrange more.',
     taken:'Taken', missed:'Missed', pending:'Not taken',
-    markTaken:'Mark taken', markAllTaken:'I took all my medication', tooEarly:function(time){return 'Not yet — you can mark this taken from '+time+' (15 minutes before the dose).';}, unmark:'Undo', lastDays:'Last 7 days',
+    markTaken:'Mark taken', markAllTaken:'I took all my medication', tooEarly:function(doseTime,fromTime){return 'Not yet 🙂 This dose is at '+doseTime+'. You can mark it taken from '+fromTime+'.';}, unmark:'Undo', lastDays:'Last 7 days',
     apptsIntro:'Your upcoming doctor appointments, kept only in this browser.',
     upcoming:'Upcoming appointments', addAppt:'Add appointment',
     apptDate:'Date', apptTime:'Time (optional)', apptType:'Doctor type',
@@ -3996,11 +4017,11 @@ var RUTHY_STRINGS = {
     medConfirmError:'Część leków nie została zapisana: każdy potrzebuje nazwy, co najmniej jednej prawidłowej godziny (GG:MM), wybranych dni, jeśli są potrzebne, oraz liczby zapasu.',
     medSavedToCalendar:function(n){return 'Dodano do kalendarza Ruthy: '+n+' lek(i).';},
     medFormError:'Uzupełnij nazwę, co najmniej jedną prawidłową godzinę (GG:MM) i ile masz zapasu.',
-    left:function(n){return 'zostało: '+n;},
+    left:function(n){return 'zostało: '+n;}, tabletsLeft:function(n){return 'Zostało tabletek: '+n;}, takenBubble:'Oznaczone jako wzięte 🙂', stockUnknown:'Nie zapisano, ile tabletek zostało dla tego leku.',
     daysLeft:function(n){return 'około '+n+(n===1?' dzień':' dni')+' zapasu';},
     lowStock:'Kończy się zapas — czas zorganizować więcej.',
     taken:'Wzięte', missed:'Pominięte', pending:'Niewzięte',
-    markTaken:'Odhacz jako wzięte', markAllTaken:'Wziąłem wszystkie leki', tooEarly:function(time){return 'Nie teraz — możesz oznaczyć jako wzięte od '+time+' (15 minut przed czasem dawki).';}, unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
+    markTaken:'Odhacz jako wzięte', markAllTaken:'Wziąłem wszystkie leki', tooEarly:function(doseTime,fromTime){return 'Jeszcze nie teraz 🙂 Ta dawka jest o '+doseTime+'. Możesz ją oznaczyć jako wziętą od '+fromTime+'.';}, unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
     apptsIntro:'Twoje nadchodzące wizyty lekarskie, przechowywane tylko w tej przeglądarce.',
     upcoming:'Nadchodzące wizyty', addAppt:'Dodaj wizytę',
     apptDate:'Data', apptTime:'Godzina (opcjonalnie)', apptType:'Rodzaj lekarza',
@@ -4069,11 +4090,11 @@ var RUTHY_STRINGS = {
     medConfirmError:'Níor sábháladh roinnt cógas: teastaíonn ainm, am bailí amháin ar a laghad (UU:NN), laethanta roghnaithe nuair is gá, agus cé mhéad atá agat ó gach ceann.',
     medSavedToCalendar:function(n){return 'Cuireadh '+n+' cógas le féilire Ruthy.';},
     medFormError:'Líon ainm, am bailí amháin ar a laghad (UU:NN) agus cé mhéad atá agat, le do thoil.',
-    left:function(n){return n+' fágtha';},
+    left:function(n){return n+' fágtha';}, tabletsLeft:function(n){return n+' táibléad fágtha';}, takenBubble:'Marcáilte mar thógtha 🙂', stockUnknown:'Níl líon na dtáibléad fágtha taifeadta don chógas seo.',
     daysLeft:function(n){return 'thart ar '+n+' lá fágtha';},
     lowStock:'Ag rith íseal — am chun níos mó a shocrú.',
     taken:'Tógtha', missed:'Caillte', pending:'Gan tógáil',
-    markTaken:'Marcáil mar thógtha', markAllTaken:'Thóg mé mo chógais go léir', tooEarly:function(time){return 'Níl go fóill — is féidir leat é a mharcáil mar thógtha ó '+time+' (15 nóiméad roimh an dáileog).';}, unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
+    markTaken:'Marcáil mar thógtha', markAllTaken:'Thóg mé mo chógais go léir', tooEarly:function(doseTime,fromTime){return 'Níl go fóill 🙂 Tá an dáileog seo ag '+doseTime+'. Is féidir leat é a mharcáil mar thógtha ó '+fromTime+'.';}, unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
     apptsIntro:'Do choinní dochtúra atá le teacht, coinnithe sa bhrabhsálaí seo amháin.',
     upcoming:'Coinní atá le teacht', addAppt:'Cuir coinne leis',
     apptDate:'Dáta', apptTime:'Am (roghnach)', apptType:'Cineál dochtúra',
@@ -4180,14 +4201,81 @@ function rDoseMarkableFrom(date, time) {
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   return pad(from.getHours()) + ':' + pad(from.getMinutes());
 }
+// Friendly bubble in the middle of the page (instead of a browser
+// alert) when a dose is tapped too early: pill, the correct dose
+// time big and clear, then when it can be marked. Tap anywhere or
+// wait a few seconds to close it.
+function rShowDoseBubble(date, time, med) {
+  var old = document.querySelector('.r-dose-bubble-wrap');
+  if (old) old.remove();
+  var wrap = document.createElement('div');
+  wrap.className = 'r-dose-bubble-wrap';
+  var bubble = document.createElement('div');
+  bubble.className = 'r-dose-bubble';
+  bubble.setAttribute('role', 'status');
+  bubble.setAttribute('aria-live', 'polite');
+  bubble.innerHTML = '<span class="r-dose-bubble-pill" aria-hidden="true">💊</span>' +
+    '<span class="r-dose-bubble-time">' + rEsc(time) + '</span>' +
+    rEsc(rt().tooEarly(time, rDoseMarkableFrom(date, time))) +
+    (med && med.stockKnown
+      ? '<span class="r-dose-bubble-stock">' + rEsc(med.name) + ' · ' +
+        rEsc(rt().tabletsLeft(med.stock)) + '</span>'
+      : '');
+  wrap.appendChild(bubble);
+  document.body.appendChild(wrap);
+  var timer = setTimeout(function () { wrap.remove(); }, 4500);
+  wrap.addEventListener('click', function () {
+    clearTimeout(timer);
+    wrap.remove();
+  });
+}
+// Same friendly bubble after marking a dose taken: how many tablets
+// are left and roughly how many days they will last (only when the
+// stock is known — never guessed). `meds` is the updated medication
+// (or several, for "I took all my medication").
+function rShowTakenBubble(meds) { rShowStockBubble(meds, rt().takenBubble, false); }
+function rShowStockBubble(meds, heading, showUnknown) {
+  var all = (Array.isArray(meds) ? meds : [meds]).filter(Boolean);
+  var list = all.filter(function (m) { return m.stockKnown; });
+  if (!list.length && !showUnknown) return;
+  var old = document.querySelector('.r-dose-bubble-wrap');
+  if (old) old.remove();
+  var wrap = document.createElement('div');
+  wrap.className = 'r-dose-bubble-wrap';
+  var bubble = document.createElement('div');
+  bubble.className = 'r-dose-bubble';
+  bubble.setAttribute('role', 'status');
+  bubble.setAttribute('aria-live', 'polite');
+  bubble.innerHTML = '<span class="r-dose-bubble-pill" aria-hidden="true">💊</span>' +
+    (heading ? rEsc(heading) : '') +
+    (!list.length && all.length
+      ? '<span class="r-dose-bubble-stock">' + rEsc(all[0].name) + ' · ' +
+        rEsc(rt().stockUnknown) + '</span>' : '') +
+    list.map(function (m) {
+      var days = RSRRuthy.stockDaysLeft(m);
+      return '<span class="r-dose-bubble-stock">' + rEsc(m.name) + ' · ' +
+        rEsc(rt().tabletsLeft(m.stock)) +
+        (days !== null ? ' · ' + rEsc(rt().daysLeft(days)) : '') +
+        (RSRRuthy.isLowStock(m) ? '<br>' + rEsc(rt().lowStock) : '') +
+        '</span>';
+    }).join('');
+  wrap.appendChild(bubble);
+  document.body.appendChild(wrap);
+  var timer = setTimeout(function () { wrap.remove(); }, 4500);
+  wrap.addEventListener('click', function () {
+    clearTimeout(timer);
+    wrap.remove();
+  });
+}
 function rNewId(p) { return p + Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
 function rEsc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
 }
-function rRow(html, deleteId) {
-  return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><div>' + html + '</div>' +
+function rRow(html, deleteId, rowAttrs) {
+  return '<div' + (rowAttrs || '') + ' style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)' +
+    (rowAttrs ? ';cursor:pointer' : '') + '"><div>' + html + '</div>' +
     (deleteId ? '<button type="button" class="history-delete" data-r-delete="' + rEsc(deleteId) + '">' + rEsc(rt().delete) + '</button>' : '') + '</div>';
 }
 function rFreqLabel(m, s) {
@@ -4348,7 +4436,7 @@ function renderRuthy() {
           (d.status !== 'taken' && rDoseTooEarly(d.date, d.time)
             ? ';opacity:.45;cursor:not-allowed' : '') + '"' +
           (d.status !== 'taken' && rDoseTooEarly(d.date, d.time)
-            ? ' aria-disabled="true" title="' + rEsc(s.tooEarly(rDoseMarkableFrom(d.date, d.time))) + '"' : '') +
+            ? ' aria-disabled="true" title="' + rEsc(s.tooEarly(d.time, rDoseMarkableFrom(d.date, d.time))) + '"' : '') +
           ' data-r-dose="' +
           rEsc(d.medId) + '|' + rEsc(d.date) + '|' + rEsc(d.time) + '|' + (d.status === 'taken' ? '0' : '1') + '">' +
           rEsc(d.status === 'taken' ? s.unmark : s.markTaken) + '</button></div>';
@@ -4361,7 +4449,8 @@ function renderRuthy() {
       (m.category === 'contraceptive' ? ' · ' + rEsc(ft().contraceptive) : '') +
       (m.stockKnown ? '<br><span' + (low ? ' style="color:#b3261e;font-weight:700"' : '') + '>' +
       rEsc(s.left(m.stock)) + ' · ' + rEsc(s.daysLeft(RSRRuthy.stockDaysLeft(m) || 0)) +
-      (low ? ' · ' + rEsc(s.lowStock) : '') + '</span>' : ''), 'meds:' + m.id);
+      (low ? ' · ' + rEsc(s.lowStock) : '') + '</span>' : ''), 'meds:' + m.id,
+      ' data-r-med-stock="' + rEsc(m.id) + '"');
   }).join('');
   var lastHtml = '';
   for (var i = 0; i < 7; i++) {
@@ -4525,7 +4614,7 @@ function renderRuthy() {
     if (!l.dose) return '';
     var tooEarly = !l.dose.taken && rDoseTooEarly(l.dose.date, l.dose.time);
     var label = tooEarly
-      ? s.tooEarly(rDoseMarkableFrom(l.dose.date, l.dose.time)) + ' ' + l.dose.name + ' ' + l.dose.time
+      ? s.tooEarly(l.dose.time, rDoseMarkableFrom(l.dose.date, l.dose.time)) + ' ' + l.dose.name + ' ' + l.dose.time
       : (l.dose.taken ? s.unmark : s.markTaken) + ': ' + l.dose.name + ' ' + l.dose.time;
     return '<button type="button" role="switch" class="r-cal-dose-toggle' + (l.dose.taken ? ' taken' : '') +
       (tooEarly ? ' too-early' : '') +
@@ -4546,7 +4635,9 @@ function renderRuthy() {
           rEsc(date) + '">' + rEsc(s.markAllTaken) + '</button>' : '') +
       (lines.length ? lines.map(function (l) {
         return '<div class="r-cal-line"><span class="r-cal-dot" style="background:' +
-          R_CAL_COLORS[l.type] + '"></span><span>' + rEsc(l.text) +
+          R_CAL_COLORS[l.type] + '"></span>' +
+          (l.dose ? '<button type="button" class="r-cal-med-entry" data-r-med-stock="' +
+            rEsc(l.dose.medId) + '">' + rEsc(l.text) + '</button><span>' : '<span>' + rEsc(l.text)) +
           (l.scanLink ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
             rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
             '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
@@ -4562,7 +4653,9 @@ function renderRuthy() {
         var lines = rCalLines(day.date);
         return lines.length
           ? '<div class="verdict"><strong>' + rEsc(day.date) + '</strong><br>' +
-            lines.map(function (l) { return '<div class="r-cal-line"><span>' + rEsc(l.text) + (l.scanLink
+            lines.map(function (l) { return '<div class="r-cal-line">' +
+              (l.dose ? '<button type="button" class="r-cal-med-entry" data-r-med-stock="' +
+                rEsc(l.dose.medId) + '">' + rEsc(l.text) + '</button><span>' : '<span>' + rEsc(l.text)) + (l.scanLink
               ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
                 rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
                 '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
@@ -5394,12 +5487,14 @@ $('ruthy').addEventListener('click', function (event) {
     var allDate = doseAllBtn.getAttribute('data-r-dose-all');
     var allMeds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
     var allLog = rLoad(R_KEYS.doses);
+    var allUpdated = [];
     RSRRuthy.doseStatusForDate(allMeds, allLog, allDate, rToday())
       .filter(function (d) { return d.status !== 'taken' && !rDoseTooEarly(d.date, d.time); })
       .forEach(function (d) {
         var med = allMeds.filter(function (m) { return m.id === d.medId; })[0];
         if (!med) return;
         var updated = RSRRuthy.applyDoseToStock(med, true);
+        allUpdated = allUpdated.filter(function (m) { return m.id !== d.medId; }).concat([updated]);
         allMeds = allMeds.map(function (m) { return m.id === d.medId ? updated : m; });
         allLog = allLog.filter(function (e) {
           return !(e.medId === d.medId && e.date === d.date && e.time === d.time);
@@ -5410,18 +5505,28 @@ $('ruthy').addEventListener('click', function (event) {
     rSave(R_KEYS.meds, allMeds);
     rSave(R_KEYS.doses, allLog);
     renderRuthy();
+    rShowTakenBubble(allUpdated);
+    return;
+  }
+  var stockEntry = event.target.closest ? event.target.closest('[data-r-med-stock]') : null;
+  if (stockEntry && !(event.target.closest &&
+      event.target.closest('[data-r-dose],[data-r-delete]'))) {
+    var stockMedId = stockEntry.getAttribute('data-r-med-stock');
+    var stockMed = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean)
+      .filter(function (m) { return m.id === stockMedId; })[0];
+    if (stockMed) rShowStockBubble(stockMed, '', true);
     return;
   }
   var doseBtn = event.target.closest ? event.target.closest('[data-r-dose]') : null;
   if (doseBtn) {
     var parts = doseBtn.getAttribute('data-r-dose').split('|');
     var medId = parts[0], date = parts[1], time = parts[2], taken = parts[3] === '1';
-    if (taken && rDoseTooEarly(date, time)) {
-      window.alert(rt().tooEarly(rDoseMarkableFrom(date, time)));
-      return;
-    }
     var meds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
     var med = meds.filter(function (m) { return m.id === medId; })[0];
+    if (taken && rDoseTooEarly(date, time)) {
+      rShowDoseBubble(date, time, med);
+      return;
+    }
     if (!med) return;
     var updated = RSRRuthy.applyDoseToStock(med, taken);
     rSave(R_KEYS.meds, meds.map(function (m) { return m.id === medId ? updated : m; }));
@@ -5437,6 +5542,7 @@ $('ruthy').addEventListener('click', function (event) {
       doseBtn.setAttribute('aria-checked', taken ? 'true' : 'false');
       setTimeout(renderRuthy, 400);
     } else renderRuthy();
+    if (taken) setTimeout(function () { rShowTakenBubble(updated); }, 450);
     return;
   }
   var delProfileBtn = event.target.closest
