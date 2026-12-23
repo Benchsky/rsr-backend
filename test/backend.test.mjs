@@ -2316,6 +2316,13 @@ test('Ruthy family profiles: user first, personId defaults, period, contraceptiv
   assert.equal(profiles[2].relationship, 'other');
   assert.equal(profiles[2].ageGroup, 'adult');
   assert.ok(ruthyLogic.RELATIONSHIPS.includes('grandmother'));
+  // Pets are family too: cat/dog relationships survive normalisation.
+  assert.ok(ruthyLogic.RELATIONSHIPS.includes('cat'));
+  assert.ok(ruthyLogic.RELATIONSHIPS.includes('dog'));
+  assert.equal(ruthyLogic.normaliseProfile(
+    { id: 'p4', name: 'Ophi', relationship: 'dog', ageGroup: 'junior' }).relationship, 'dog');
+  assert.equal(ruthyLogic.normaliseProfile(
+    { id: 'p5', name: 'Mruczek', relationship: 'cat', ageGroup: 'adult' }).relationship, 'cat');
   assert.deepEqual(ruthyLogic.AGE_GROUPS, ['junior', 'adult', 'senior']);
   assert.equal(ruthyLogic.normaliseProfile({ name: '', relationship: 'son' }), null);
 
@@ -2395,6 +2402,7 @@ test('backup keeps profiles, period entries and reading personId', () => {
     bpSettings: { targetSystolic: null, targetDiastolic: null },
     profiles: [
       { id: 'p1', name: 'Ala', relationship: 'daughter', ageGroup: 'junior', isUser: false },
+      { id: 'p2', name: 'Ophi', relationship: 'dog', ageGroup: 'junior', isUser: false },
       { id: 'me', name: '', relationship: 'me', ageGroup: 'adult', isUser: true },
     ],
     period: [{ id: 'per1', personId: 'p1', startDate: '2026-12-01',
@@ -2405,7 +2413,8 @@ test('backup keeps profiles, period entries and reading personId', () => {
   assert.equal(parsed.ok, true);
   assert.equal(parsed.backup.glucose.readings[0].personId, 'p1');
   assert.equal(parsed.backup.bloodPressure.readings[0].personId, 'p1');
-  assert.deepEqual(parsed.backup.profiles.map((p) => p.id), ['me', 'p1']);
+  assert.deepEqual(parsed.backup.profiles.map((p) => p.id), ['me', 'p1', 'p2']);
+  assert.equal(parsed.backup.profiles[2].relationship, 'dog');
   assert.deepEqual(parsed.backup.period, data.period);
   // Merge keeps current profiles/period when the backup has none (old file).
   const merged = backupLogic.mergeBackup(data, backupLogic.parseBackup(
@@ -2413,7 +2422,7 @@ test('backup keeps profiles, period entries and reading personId', () => {
       glucoseReadings: [], bpReadings: [],
       glucoseSettings: data.glucoseSettings, bpSettings: data.bpSettings,
     }))).backup);
-  assert.deepEqual(merged.profiles.map((p) => p.id), ['me', 'p1']);
+  assert.deepEqual(merged.profiles.map((p) => p.id), ['me', 'p1', 'p2']);
   assert.deepEqual(merged.period, data.period);
 });
 
@@ -2435,6 +2444,7 @@ test('Ruthy web: family profiles, period, pill EN/PL/GA, privacy', async () => {
       'Níl siad le haghaidh cinntí frithghiniúna ná torthúlachta',
       'Talk to your doctor about contraception',
       'porozmawiaj z lekarzem',
+      "cat:'Cat',dog:'Dog'", "cat:'Kot',dog:'Pies'", "cat:'Cat',dog:'Madra'",
       'family profiles, period entries',
       'profile rodzinne, wpisy o miesiączce',
     ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
@@ -2493,5 +2503,46 @@ test('scan result add-to-calendar: normaliseScan, groupByDay, backup, prompt phr
     const privacy = await (await fetch(`${base}/privacy`)).text();
     assert.match(privacy, /scan results you/);
     assert.match(privacy, /photo itself is not stored in the calendar entry/);
+  });
+});
+
+test('Ruthy home preview: today items, next appointment/med, month dots, frame phrases', async () => {
+  const preview = ruthyLogic.homePreview({
+    meds: [{ id: 'm1', name: 'Morning tablet', times: ['08:00'], stock: 20, personId: 'me' }],
+    reminders: [{ id: 'r1', time: '07:00', label: 'Water', kind: 'water', days: [] }],
+    appointments: [
+      { id: 'a1', date: '2026-12-23', time: '11:00', title: 'GP visit', doctorType: 'gp' },
+      { id: 'a2', date: '2026-12-30', time: '09:30', title: 'Dentist', doctorType: 'dentist', personId: 'son1' },
+    ],
+    glucose: [{ date: '2026-12-23', time: '06:30', valueMgDl: 110, calendarVisible: true },
+      { date: '2026-12-23', time: '06:45', valueMgDl: 999, calendarVisible: false }],
+  }, '2026-12-23');
+  assert.deepEqual(preview.today.map((i) => i.type),
+    ['glucose', 'reminders', 'meds', 'appointments']);
+  assert.equal(preview.today[0].label, '110 mg/dl');
+  assert.equal(preview.nextAppointment.date, '2026-12-30');
+  assert.equal(preview.nextAppointment.personId, 'son1');
+  assert.equal(preview.nextMed.date, '2026-12-24');
+  assert.equal(preview.nextMed.label, 'Morning tablet');
+  assert.ok(preview.dots['2026-12-23'].includes('appointments'));
+  assert.ok(preview.dots['2026-12-23'].includes('meds'));
+  assert.ok(preview.dots['2026-12-30'].includes('appointments'));
+  const empty = ruthyLogic.homePreview({}, '2026-12-23');
+  assert.deepEqual(empty.today, []);
+  assert.equal(empty.nextAppointment, null);
+  assert.equal(empty.nextMed, null);
+  await withServer({}, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'class="ruthy-frame"', 'id="ruthy-home-preview"', 'renderRuthyHomePreview',
+      'homePreview', 'ruthy-mini-grid',
+      "previewToday:'Today'", "previewToday:'Dziś'", "previewToday:'Inniu'",
+      'Nothing planned yet', 'Nic jeszcze nie zaplanowano',
+      "if (section === 'home') renderRuthyHomePreview();",
+      "$('ruthy-home-preview').addEventListener('click'",
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    // Preview sits inside the Ruthy frame, after the subtitle.
+    assert.ok(html.indexOf('class="ruthy-frame"') < html.indexOf('id="open-glucose"'));
+    assert.ok(html.indexOf('id="test-results-subtitle"') < html.indexOf('id="ruthy-home-preview"'));
   });
 });

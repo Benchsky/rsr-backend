@@ -11,10 +11,10 @@
   'use strict';
   var REMINDER_KINDS = ['medication', 'measurement', 'water', 'other'];
   // Family profiles: the user is always first (id 'me'); other profiles
-  // are family members. Entries carry personId, default 'me' for
-  // older/missing values.
+  // are family members or pets (cat/dog). Entries carry personId,
+  // default 'me' for older/missing values.
   var RELATIONSHIPS = ['me', 'son', 'daughter', 'husband', 'wife', 'father',
-    'mother', 'grandmother', 'grandfather', 'other'];
+    'mother', 'grandmother', 'grandfather', 'cat', 'dog', 'other'];
   var AGE_GROUPS = ['junior', 'adult', 'senior'];
   var MED_CATEGORIES = ['medication', 'contraceptive'];
   var MED_FREQUENCIES = ['daily', 'weekdays', 'weekly', 'every_other_day', 'every_n_days'];
@@ -472,6 +472,84 @@
     return out;
   }
 
+  /*
+   * Quick calendar preview for the home Ruthy frame: today's items,
+   * the next appointment and next medication after today, and the
+   * entry types per day for the current month grid (coloured dots).
+   * Pure data only — the UI adds localised labels. Local data only,
+   * no advice of any kind.
+   */
+  function homePreview(input, today) {
+    var src = input || {};
+    if (!isDateString(today)) today = new Date().toISOString().slice(0, 10);
+    var meds = (src.meds || []).map(normaliseMedication).filter(Boolean);
+    var doses = src.doses || [];
+    var reminders = sortedReminders(src.reminders || []);
+    var appts = sortedAppointments(src.appointments || []);
+    var days = groupByDay(src);
+    var dayByDate = {};
+    days.forEach(function (d) { dayByDate[d.date] = d; });
+    function typesFor(date) {
+      var seen = [];
+      function add(type) { if (seen.indexOf(type) < 0) seen.push(type); }
+      var day = dayByDate[date];
+      if (day) {
+        if (day.glucose.length) add('glucose');
+        if (day.bloodPressure.length) add('bp');
+        if (day.appointments.length) add('appointments');
+        if (day.care.length) add('care');
+        if (day.daily.length) add('daily');
+        if (day.period.length) add('period');
+        if (day.scans.length) add('scan');
+      }
+      if (doseStatusForDate(meds, doses, date, today).length) add('meds');
+      var wd = new Date(date + 'T12:00:00Z').getUTCDay();
+      if (remindersForDay(reminders, wd).length) add('reminders');
+      return seen;
+    }
+    var items = [];
+    doseStatusForDate(meds, doses, today, today).forEach(function (d) {
+      items.push({ type: 'meds', time: d.time, label: d.name, personId: d.personId, status: d.status });
+    });
+    var wdToday = new Date(today + 'T12:00:00Z').getUTCDay();
+    remindersForDay(reminders, wdToday).forEach(function (r) {
+      items.push({ type: 'reminders', time: r.time, label: r.label, personId: r.personId });
+    });
+    appts.filter(function (a) { return a.date === today; }).forEach(function (a) {
+      items.push({ type: 'appointments', time: a.time, label: a.title, personId: a.personId, doctorType: a.doctorType });
+    });
+    var day = dayByDate[today];
+    if (day) {
+      day.glucose.forEach(function (r) {
+        items.push({ type: 'glucose', time: r.time || '', label: Math.round(r.valueMgDl) + ' mg/dl', personId: cleanPersonId(r.personId) });
+      });
+      day.bloodPressure.forEach(function (r) {
+        items.push({ type: 'bp', time: r.time || '', label: r.systolic + '/' + r.diastolic, personId: cleanPersonId(r.personId) });
+      });
+    }
+    items.sort(function (a, b) { return a.time.localeCompare(b.time) || a.label.localeCompare(b.label); });
+    var nextAppt = appts.filter(function (a) { return a.date > today; })[0] || null;
+    var nextMed = null;
+    for (var i = 1; i <= 31 && !nextMed; i++) {
+      var date = addDays(today, i);
+      var due = doseStatusForDate(meds, doses, date, today);
+      if (due.length) nextMed = { date: date, time: due[0].time, label: due[0].name, personId: due[0].personId };
+    }
+    var year = parseInt(today.slice(0, 4), 10);
+    var month = parseInt(today.slice(5, 7), 10);
+    var dots = {};
+    monthGrid(year, month).forEach(function (cell) {
+      var types = typesFor(cell.date);
+      if (types.length) dots[cell.date] = types;
+    });
+    return {
+      today: items,
+      nextAppointment: nextAppt ? { date: nextAppt.date, time: nextAppt.time, label: nextAppt.title, personId: nextAppt.personId, doctorType: nextAppt.doctorType } : null,
+      nextMed: nextMed,
+      dots: dots,
+    };
+  }
+
   var api = {
     REMINDER_KINDS: REMINDER_KINDS,
     RELATIONSHIPS: RELATIONSHIPS,
@@ -510,6 +588,7 @@
     addDays: addDays,
     shiftMonth: shiftMonth,
     monthGrid: monthGrid,
+    homePreview: homePreview,
   };
   global.RSRRuthy = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

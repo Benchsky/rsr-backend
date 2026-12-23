@@ -38,7 +38,7 @@
       ? v.trim() : null;
   }
   var RELATIONSHIPS = ['son', 'daughter', 'husband', 'wife', 'father',
-    'mother', 'grandmother', 'grandfather', 'other'];
+    'mother', 'grandmother', 'grandfather', 'cat', 'dog', 'other'];
   var AGE_GROUPS = ['junior', 'adult', 'senior'];
   function cleanProfile(p) {
     if (!isObj(p)) return null;
