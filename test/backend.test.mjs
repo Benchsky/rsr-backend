@@ -2677,6 +2677,13 @@ test('quick add from home: note normalise/group/preview/backup, phrases', async 
     // The + button and its panel live in the home Ruthy frame, so a
     // note can be added without entering Ruthy.
     assert.ok(html.indexOf('class="ruthy-frame"') < html.indexOf('id="quick-add-open"'));
+    // Microphone icon sits BELOW the home calendar preview, so added
+    // entries are visible in the calendar above it; preview stacks
+    // (calendar over today list) instead of squeezing side by side.
+    assert.ok(html.indexOf('id="ruthy-home-preview"') < html.indexOf('id="quick-add-open"'));
+    assert.ok(html.indexOf('id="quick-add-open"') < html.indexOf('id="quick-panel"'));
+    assert.ok(html.includes('.ruthy-preview-main { display:flex; flex-direction:column;'));
+    assert.ok(html.includes('quickSavedShowCalendar'));
     assert.ok(html.indexOf('id="quick-panel"') < html.indexOf('id="ruthy"'));
     assert.ok(!html.includes('🎤'));
   });

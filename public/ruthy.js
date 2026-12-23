@@ -549,7 +549,7 @@
         items.push({ type: 'notes', time: n.time, label: n.text, personId: n.personId });
       });
     }
-    items.sort(function (a, b) { return a.time.localeCompare(b.time) || a.label.localeCompare(b.label); });
+    items.sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')) || String(a.label || '').localeCompare(String(b.label || '')); });
     var nextAppt = appts.filter(function (a) { return a.date > today; })[0] || null;
     var nextMed = null;
     for (var i = 1; i <= 31 && !nextMed; i++) {
