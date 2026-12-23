@@ -245,6 +245,9 @@
   .r-cal-dose-toggle:active .r-switch-knob { transform:scale(.92); }
   .r-cal-dose-toggle.taken:active .r-switch-knob { transform:rotate(360deg) scale(.92); }
   .r-cal-dose-toggle:focus-visible { outline:3px solid var(--teal-dark); outline-offset:2px; }
+  /* Too early to mark taken (more than 15 minutes before the dose):
+     dimmed switch; clicking explains when it can be marked. */
+  .r-cal-dose-toggle.too-early { opacity:.45; cursor:not-allowed; }
 
   /* Ruthy hub: iOS-style app tiles — clear 3-column grid, square
      transparent pastel tiles with a coloured icon and label. */
@@ -3924,7 +3927,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'about '+n+(n===1?' day':' days')+' left';},
     lowStock:'Running low — time to arrange more.',
     taken:'Taken', missed:'Missed', pending:'Not taken',
-    markTaken:'Mark taken', markAllTaken:'I took all my medication', unmark:'Undo', lastDays:'Last 7 days',
+    markTaken:'Mark taken', markAllTaken:'I took all my medication', tooEarly:function(time){return 'Not yet — you can mark this taken from '+time+' (15 minutes before the dose).';}, unmark:'Undo', lastDays:'Last 7 days',
     apptsIntro:'Your upcoming doctor appointments, kept only in this browser.',
     upcoming:'Upcoming appointments', addAppt:'Add appointment',
     apptDate:'Date', apptTime:'Time (optional)', apptType:'Doctor type',
@@ -3997,7 +4000,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'około '+n+(n===1?' dzień':' dni')+' zapasu';},
     lowStock:'Kończy się zapas — czas zorganizować więcej.',
     taken:'Wzięte', missed:'Pominięte', pending:'Niewzięte',
-    markTaken:'Odhacz jako wzięte', markAllTaken:'Wziąłem wszystkie leki', unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
+    markTaken:'Odhacz jako wzięte', markAllTaken:'Wziąłem wszystkie leki', tooEarly:function(time){return 'Nie teraz — możesz oznaczyć jako wzięte od '+time+' (15 minut przed czasem dawki).';}, unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
     apptsIntro:'Twoje nadchodzące wizyty lekarskie, przechowywane tylko w tej przeglądarce.',
     upcoming:'Nadchodzące wizyty', addAppt:'Dodaj wizytę',
     apptDate:'Data', apptTime:'Godzina (opcjonalnie)', apptType:'Rodzaj lekarza',
@@ -4070,7 +4073,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'thart ar '+n+' lá fágtha';},
     lowStock:'Ag rith íseal — am chun níos mó a shocrú.',
     taken:'Tógtha', missed:'Caillte', pending:'Gan tógáil',
-    markTaken:'Marcáil mar thógtha', markAllTaken:'Thóg mé mo chógais go léir', unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
+    markTaken:'Marcáil mar thógtha', markAllTaken:'Thóg mé mo chógais go léir', tooEarly:function(time){return 'Níl go fóill — is féidir leat é a mharcáil mar thógtha ó '+time+' (15 nóiméad roimh an dáileog).';}, unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
     apptsIntro:'Do choinní dochtúra atá le teacht, coinnithe sa bhrabhsálaí seo amháin.',
     upcoming:'Coinní atá le teacht', addAppt:'Cuir coinne leis',
     apptDate:'Dáta', apptTime:'Am (roghnach)', apptType:'Cineál dochtúra',
@@ -4164,6 +4167,19 @@ function rCalChips(s) {
     '</div></details>';
 }
 function rToday() { return new Date().toISOString().slice(0, 10); }
+// A dose can only be marked taken from 15 minutes before its scheduled
+// time, so tomorrow's (or this evening's) medication cannot be ticked
+// off by mistake. Undoing a taken mark is always allowed.
+function rDoseTooEarly(date, time) {
+  var scheduled = new Date(date + 'T' + time + ':00');
+  return !isNaN(scheduled.getTime()) &&
+    scheduled.getTime() - Date.now() > 15 * 60 * 1000;
+}
+function rDoseMarkableFrom(date, time) {
+  var from = new Date(new Date(date + 'T' + time + ':00').getTime() - 15 * 60 * 1000);
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  return pad(from.getHours()) + ':' + pad(from.getMinutes());
+}
 function rNewId(p) { return p + Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
 function rEsc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -4319,7 +4335,7 @@ function renderRuthy() {
   var today = rToday();
   var todayDoses = RSRRuthy.doseStatusForDate(meds, doseLog, today, today);
   $('r-meds-today').innerHTML = todayDoses.length
-    ? (todayDoses.some(function (d) { return d.status !== 'taken'; })
+    ? (todayDoses.some(function (d) { return d.status !== 'taken' && !rDoseTooEarly(d.date, d.time); })
         ? '<button type="button" class="big primary" style="width:100%;margin:8px 0" data-r-dose-all="' +
           rEsc(today) + '">' + rEsc(s.markAllTaken) + '</button>' : '') +
       todayDoses.map(function (d) {
@@ -4328,7 +4344,12 @@ function renderRuthy() {
           rEsc(personName(d.personId)) +
           (d.category === 'contraceptive' ? ' · ' + rEsc(ft().contraceptive) : '') + ' · ' +
           rEsc(d.status === 'taken' ? s.taken : s.pending) + '</div>' +
-          '<button type="button" class="history-delete" style="color:var(--teal-dark)" data-r-dose="' +
+          '<button type="button" class="history-delete" style="color:var(--teal-dark)' +
+          (d.status !== 'taken' && rDoseTooEarly(d.date, d.time)
+            ? ';opacity:.45;cursor:not-allowed' : '') + '"' +
+          (d.status !== 'taken' && rDoseTooEarly(d.date, d.time)
+            ? ' aria-disabled="true" title="' + rEsc(s.tooEarly(rDoseMarkableFrom(d.date, d.time))) + '"' : '') +
+          ' data-r-dose="' +
           rEsc(d.medId) + '|' + rEsc(d.date) + '|' + rEsc(d.time) + '|' + (d.status === 'taken' ? '0' : '1') + '">' +
           rEsc(d.status === 'taken' ? s.unmark : s.markTaken) + '</button></div>';
       }).join('')
@@ -4502,11 +4523,16 @@ function renderRuthy() {
   // (stock included); the entry text does not change length.
   function rCalDoseBtn(l) {
     if (!l.dose) return '';
-    var label = (l.dose.taken ? s.unmark : s.markTaken) + ': ' + l.dose.name + ' ' + l.dose.time;
+    var tooEarly = !l.dose.taken && rDoseTooEarly(l.dose.date, l.dose.time);
+    var label = tooEarly
+      ? s.tooEarly(rDoseMarkableFrom(l.dose.date, l.dose.time)) + ' ' + l.dose.name + ' ' + l.dose.time
+      : (l.dose.taken ? s.unmark : s.markTaken) + ': ' + l.dose.name + ' ' + l.dose.time;
     return '<button type="button" role="switch" class="r-cal-dose-toggle' + (l.dose.taken ? ' taken' : '') +
+      (tooEarly ? ' too-early' : '') +
       '" data-r-dose="' + rEsc(l.dose.medId) + '|' + rEsc(l.dose.date) + '|' + rEsc(l.dose.time) +
       '|' + (l.dose.taken ? '0' : '1') + '" aria-checked="' + (l.dose.taken ? 'true' : 'false') +
-      '" aria-label="' + rEsc(label) + '" title="' + rEsc(label) + '">' +
+      '"' + (tooEarly ? ' aria-disabled="true"' : '') +
+      ' aria-label="' + rEsc(label) + '" title="' + rEsc(label) + '">' +
       '<span class="r-switch-knob" aria-hidden="true"></span></button>';
   }
   function rCalDayHtml(date) {
@@ -4515,7 +4541,7 @@ function renderRuthy() {
       : s.days[new Date(date + 'T12:00:00').getDay()];
     var lines = rCalLines(date);
     return '<div class="r-cal-dayhead">' + rEsc(label) + ' · ' + rEsc(date) + '</div>' +
-      (date === today && lines.some(function (l) { return l.dose && !l.dose.taken; })
+      (date === today && lines.some(function (l) { return l.dose && !l.dose.taken && !rDoseTooEarly(l.dose.date, l.dose.time); })
         ? '<button type="button" class="big primary" style="width:100%;margin:8px 0" data-r-dose-all="' +
           rEsc(date) + '">' + rEsc(s.markAllTaken) + '</button>' : '') +
       (lines.length ? lines.map(function (l) {
@@ -5369,7 +5395,7 @@ $('ruthy').addEventListener('click', function (event) {
     var allMeds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
     var allLog = rLoad(R_KEYS.doses);
     RSRRuthy.doseStatusForDate(allMeds, allLog, allDate, rToday())
-      .filter(function (d) { return d.status !== 'taken'; })
+      .filter(function (d) { return d.status !== 'taken' && !rDoseTooEarly(d.date, d.time); })
       .forEach(function (d) {
         var med = allMeds.filter(function (m) { return m.id === d.medId; })[0];
         if (!med) return;
@@ -5390,6 +5416,10 @@ $('ruthy').addEventListener('click', function (event) {
   if (doseBtn) {
     var parts = doseBtn.getAttribute('data-r-dose').split('|');
     var medId = parts[0], date = parts[1], time = parts[2], taken = parts[3] === '1';
+    if (taken && rDoseTooEarly(date, time)) {
+      window.alert(rt().tooEarly(rDoseMarkableFrom(date, time)));
+      return;
+    }
     var meds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
     var med = meds.filter(function (m) { return m.id === medId; })[0];
     if (!med) return;
