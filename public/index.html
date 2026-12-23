@@ -77,7 +77,7 @@
     width:84px; height:84px; padding:0;
     border-radius:50%; border:0; background:#f28bb4; color:#fff; cursor:pointer; }
   .quick-add-btn .dictate-icon { width:84px; height:84px; display:block; }
-  .quick-add-caption { margin-top:8px; font-size:16px; font-weight:700; text-align:center; }
+  .quick-add-caption { cursor:pointer; margin-top:8px; font-size:16px; font-weight:700; text-align:center; }
   .quick-panel { margin-top:14px; border:1.5px solid #f28bb4; border-radius:18px; padding:14px; text-align:left; }
   .quick-panel textarea { width:100%; box-sizing:border-box; }
   .test-results-subtitle { color:var(--muted); font-size:13.5px; line-height:1.5; text-align:center; margin:10px 4px 0; }
@@ -258,7 +258,7 @@
     <p class="test-results-subtitle" id="test-results-subtitle">Diary, reminders, medication calendar, appointments and care checks</p>
     <button type="button" class="ruthy-preview" id="ruthy-home-preview" aria-label="Ruthy — health assistant"></button>
     <div class="quick-add-wrap">
-      <button type="button" class="quick-add-btn" id="quick-add-open" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><g stroke="#fff" stroke-width="9" stroke-linecap="round"><line x1="64" y1="132" x2="64" y2="168"/><line x1="94" y1="118" x2="94" y2="182"/><line x1="206" y1="118" x2="206" y2="182"/><line x1="236" y1="132" x2="236" y2="168"/></g><rect x="137" y="76" width="26" height="82" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
+      <button type="button" class="quick-add-btn" id="quick-add-open" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="76" width="26" height="82" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
       <span class="quick-add-caption" id="quick-add-label">Add to calendar</span>
     </div>
     <div class="quick-panel" id="quick-panel" hidden>
@@ -639,7 +639,7 @@
     <p class="hint" id="r-intro"></p>
     <div id="r-top-calendar"></div>
     <div class="actions" id="r-hub">
-      <div class="quick-add-wrap"><button type="button" class="quick-add-btn" id="r-open-voice"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><g stroke="#fff" stroke-width="9" stroke-linecap="round"><line x1="64" y1="132" x2="64" y2="168"/><line x1="94" y1="118" x2="94" y2="182"/><line x1="206" y1="118" x2="206" y2="182"/><line x1="236" y1="132" x2="236" y2="168"/></g><rect x="137" y="76" width="26" height="82" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button><span class="quick-add-caption" id="r-open-voice-label">Add to calendar</span></div>
+      <div class="quick-add-wrap"><button type="button" class="quick-add-btn" id="r-open-voice"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="76" width="26" height="82" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button><span class="quick-add-caption" id="r-open-voice-label">Add to calendar</span></div>
       <button type="button" class="big test-results" id="r-open-diary"></button>
       <button type="button" class="big test-results" id="r-open-reminders"></button>
       <button type="button" class="big test-results" id="r-open-meds"></button>
@@ -650,6 +650,7 @@
       <button type="button" class="big test-results" id="r-open-period"></button>
       <button type="button" class="big test-results" id="r-open-profiles"></button>
     </div>
+    <div id="r-quick-slot"></div>
     <div id="r-voice-choice">
       <h3 id="r-voice-heading"></h3>
       <p class="hint" id="r-voice-intro" style="text-align:left"></p>
@@ -4515,15 +4516,11 @@ $('r-home').addEventListener('click', function () {
   ruthyPanel = 'hub';
   show('home');
 });
-$('r-open-voice').addEventListener('click', function () {
-  ruthyPanel = 'hub';
-  show('home');
-  $('quick-type').value = 'voice';
-  $('quick-panel').hidden = false;
-  $('quick-add-open').setAttribute('aria-expanded', 'true');
-  renderQuickAdd();
-  $('quick-panel').scrollIntoView();
-  $('quick-text').focus();
+$('r-open-voice').addEventListener('click', function (event) {
+  openQuickDictation(event, 'ruthy');
+});
+$('r-open-voice-label').addEventListener('click', function (event) {
+  openQuickDictation(event, 'ruthy');
 });
 $('r-open-diary').addEventListener('click', openDiary);
 $('r-open-reminders').addEventListener('click', function () { rShowPanel('reminders'); });
@@ -5206,6 +5203,15 @@ $('ruthy').addEventListener('change', function (event) {
  * The user never has to enter Ruthy for this. */
 var quickPending = null;
 var quickRecognition = null;
+var quickOrigin = 'home';
+var quickHomeParent = null;
+function moveQuickPanel(origin) {
+  var panel = $('quick-panel');
+  if (!quickHomeParent) quickHomeParent = panel.parentNode;
+  quickOrigin = origin;
+  if (origin === 'ruthy') $('r-quick-slot').appendChild(panel);
+  else quickHomeParent.appendChild(panel);
+}
 function quickNeedsAi() {
   var type = $('quick-type').value;
   return type === 'voice' || type === 'med' || type === 'appointment' || type === 'reading';
@@ -5240,15 +5246,22 @@ function renderQuickAdd() {
       rEsc(personName(n.personId)) + ' · ' + rEsc(n.text), 'notes:' + n.id);
   }).join('');
 }
-$('quick-add-open').addEventListener('click', function () {
+function openQuickDictation(event, origin) {
+  if (event) { event.preventDefault(); event.stopPropagation(); }
   var panel = $('quick-panel');
-  panel.hidden = !panel.hidden;
-  $('quick-add-open').setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
-  if (!panel.hidden) {
-    renderQuickAdd();
-    $('quick-text').focus();
+  if (!panel.hidden && quickRecognition && quickOrigin === (origin || 'home')) {
+    quickRecognition.stop(); return;
   }
-});
+  moveQuickPanel(origin || 'home');
+  if (quickOrigin === 'ruthy') $('quick-type').value = 'voice';
+  panel.hidden = false;
+  $('quick-add-open').setAttribute('aria-expanded', 'true');
+  renderQuickAdd();
+  panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  startQuickDictation();
+}
+$('quick-add-open').addEventListener('click', openQuickDictation);
+$('quick-add-label').addEventListener('click', openQuickDictation);
 $('quick-type').addEventListener('change', function () {
   quickPending = null; $('quick-confirm').hidden = true;
   $('quick-status').textContent = '';
@@ -5258,7 +5271,7 @@ $('quick-consent').addEventListener('change', function () {
   $('consent').checked = $('quick-consent').checked;
   setConsentEnabled();
 });
-$('quick-dictate').addEventListener('click', function () {
+function startQuickDictation() {
   var s = rt();
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { $('quick-status').textContent = s.medVoiceUnsupported; return; }
@@ -5285,7 +5298,8 @@ $('quick-dictate').addEventListener('click', function () {
   $('quick-dictate').textContent = s.medVoiceStop;
   $('quick-status').textContent = s.medVoiceListening;
   rec.start();
-});
+}
+$('quick-dictate').addEventListener('click', startQuickDictation);
 function quickField(cls, i, value, label, type) {
   return '<label>' + rEsc(label) + '<input type="' + (type || 'text') + '" class="' + cls +
     '" data-index="' + i + '" value="' + rEsc(value == null ? '' : value) + '"></label>';
@@ -5388,6 +5402,11 @@ function quickSavedShowCalendar() {
   $('quick-panel').hidden = true;
   $('quick-add-open').setAttribute('aria-expanded', 'false');
   renderRuthyHomePreview();
+  if (quickOrigin === 'ruthy') {
+    renderRuthy();
+    $('r-top-calendar').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   $('ruthy-home-preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 $('quick-save').addEventListener('click', function () {

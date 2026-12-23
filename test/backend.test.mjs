@@ -2693,5 +2693,26 @@ test('quick add from home: note normalise/group/preview/backup, phrases', async 
     assert.ok(html.includes('quickSavedShowCalendar'));
     assert.ok(html.indexOf('id="quick-panel"') < html.indexOf('id="ruthy"'));
     assert.ok(!html.includes('🎤'));
+    // Microphone only — no wave bars beside it.
+    assert.ok(!html.includes('x1="64"'));
+    assert.ok(!html.includes('x1="94"'));
+    assert.ok(!html.includes('x1="206"'));
+    assert.ok(!html.includes('x1="236"'));
+    // Mic under home calendar opens dictation and starts listening,
+    // it must not navigate to Ruthy.
+    assert.ok(html.includes('function openQuickDictation'));
+    assert.ok(html.includes("$('quick-add-open').addEventListener('click', openQuickDictation)"));
+    assert.ok(html.includes('startQuickDictation();'));
+    // Mic inside Ruthy stays in Ruthy: the dictation panel moves into
+    // the Ruthy hub slot instead of navigating back home.
+    assert.ok(html.includes('id="r-quick-slot"'));
+    assert.ok(html.indexOf('id="ruthy"') < html.indexOf('id="r-quick-slot"'));
+    assert.ok(html.includes("openQuickDictation(event, 'ruthy')"));
+    assert.ok(html.includes('function moveQuickPanel'));
+    assert.ok(html.includes("$('r-quick-slot').appendChild(panel)"));
+    assert.ok(!html.includes("$('r-open-voice').addEventListener('click', function () {\n  ruthyPanel = 'hub';\n  show('home');"));
+    // Saving from Ruthy refreshes and shows the Ruthy calendar in place.
+    assert.ok(html.includes("if (quickOrigin === 'ruthy')"));
+    assert.ok(html.includes("$('r-top-calendar').scrollIntoView"));
   });
 });
