@@ -263,8 +263,10 @@
     font-size:17px; line-height:1.5; cursor:pointer;
     animation:r-dose-bubble-pop .28s ease; }
   .r-dose-bubble .r-dose-bubble-pill { display:block; font-size:34px; margin-bottom:8px; }
+  .r-dose-bubble .r-dose-bubble-day { display:block; font-size:18px; font-weight:800;
+    color:var(--teal-dark); margin:6px 0 0; }
   .r-dose-bubble .r-dose-bubble-time { display:block; font-size:30px; font-weight:800;
-    color:var(--teal-dark); margin:6px 0 2px; }
+    color:var(--teal-dark); margin:2px 0 2px; }
   .r-dose-bubble .r-dose-bubble-stock { display:block; margin-top:10px;
     font-size:15px; font-weight:700; color:#555; }
   @keyframes r-dose-bubble-pop { from { transform:scale(.85); opacity:0; }
@@ -310,7 +312,12 @@
     -webkit-tap-highlight-color:transparent; transition:transform .12s ease, opacity .12s ease; }
   button.big:active { transform:scale(.98); }
   button.secondary { background:#eef7f7; }
-  button.test-results { border:0; background:#fff7fa; box-shadow:none; }
+  /* Ruthy heading close in size to the X-Ray heading (24px). */
+  button.test-results { border:0; background:#fff7fa; box-shadow:none;
+    font-size:clamp(20px,5.2vw,23px); line-height:1.3; font-weight:700;
+    padding:18px 20px; }
+  button.test-results svg { width:34px; height:34px; }
+  .test-results-subtitle { font-size:15px; }
   .quick-panel { background:#fff; border:0; border-radius:24px; box-shadow:0 8px 28px rgba(0,0,0,.07); }
   .ruthy-preview { background:#f2f2f7; border:0; border-radius:20px; }
   .ruthy-mini-day.today { background:#007aff; }
@@ -3948,7 +3955,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'about '+n+(n===1?' day':' days')+' left';},
     lowStock:'Running low — time to arrange more.',
     taken:'Taken', missed:'Missed', pending:'Not taken',
-    markTaken:'Mark taken', markAllTaken:'I took all my medication', tooEarly:function(doseTime,fromTime){return 'Not yet 🙂 This dose is at '+doseTime+'. You can mark it taken from '+fromTime+'.';}, unmark:'Undo', lastDays:'Last 7 days',
+    markTaken:'Mark taken', markAllTaken:'I took all my medication', tooEarly:function(doseWhen,fromWhen){return 'Not yet 🙂 This dose: '+doseWhen+'. You can mark it taken from '+fromWhen+'.';}, unmark:'Undo', lastDays:'Last 7 days',
     apptsIntro:'Your upcoming doctor appointments, kept only in this browser.',
     upcoming:'Upcoming appointments', addAppt:'Add appointment',
     apptDate:'Date', apptTime:'Time (optional)', apptType:'Doctor type',
@@ -4021,7 +4028,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'około '+n+(n===1?' dzień':' dni')+' zapasu';},
     lowStock:'Kończy się zapas — czas zorganizować więcej.',
     taken:'Wzięte', missed:'Pominięte', pending:'Niewzięte',
-    markTaken:'Odhacz jako wzięte', markAllTaken:'Wziąłem wszystkie leki', tooEarly:function(doseTime,fromTime){return 'Jeszcze nie teraz 🙂 Ta dawka jest o '+doseTime+'. Możesz ją oznaczyć jako wziętą od '+fromTime+'.';}, unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
+    markTaken:'Odhacz jako wzięte', markAllTaken:'Wziąłem wszystkie leki', tooEarly:function(doseWhen,fromWhen){return 'Jeszcze nie teraz 🙂 Ta dawka: '+doseWhen+'. Możesz ją oznaczyć jako wziętą od '+fromWhen+'.';}, unmark:'Cofnij', lastDays:'Ostatnie 7 dni',
     apptsIntro:'Twoje nadchodzące wizyty lekarskie, przechowywane tylko w tej przeglądarce.',
     upcoming:'Nadchodzące wizyty', addAppt:'Dodaj wizytę',
     apptDate:'Data', apptTime:'Godzina (opcjonalnie)', apptType:'Rodzaj lekarza',
@@ -4094,7 +4101,7 @@ var RUTHY_STRINGS = {
     daysLeft:function(n){return 'thart ar '+n+' lá fágtha';},
     lowStock:'Ag rith íseal — am chun níos mó a shocrú.',
     taken:'Tógtha', missed:'Caillte', pending:'Gan tógáil',
-    markTaken:'Marcáil mar thógtha', markAllTaken:'Thóg mé mo chógais go léir', tooEarly:function(doseTime,fromTime){return 'Níl go fóill 🙂 Tá an dáileog seo ag '+doseTime+'. Is féidir leat é a mharcáil mar thógtha ó '+fromTime+'.';}, unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
+    markTaken:'Marcáil mar thógtha', markAllTaken:'Thóg mé mo chógais go léir', tooEarly:function(doseWhen,fromWhen){return 'Níl go fóill 🙂 An dáileog seo: '+doseWhen+'. Is féidir leat é a mharcáil mar thógtha ó '+fromWhen+'.';}, unmark:'Cealaigh', lastDays:'Na 7 lá seo caite',
     apptsIntro:'Do choinní dochtúra atá le teacht, coinnithe sa bhrabhsálaí seo amháin.',
     upcoming:'Coinní atá le teacht', addAppt:'Cuir coinne leis',
     apptDate:'Dáta', apptTime:'Am (roghnach)', apptType:'Cineál dochtúra',
@@ -4196,10 +4203,28 @@ function rDoseTooEarly(date, time) {
   return !isNaN(scheduled.getTime()) &&
     scheduled.getTime() - Date.now() > 15 * 60 * 1000;
 }
-function rDoseMarkableFrom(date, time) {
+function rDayLabel(date) {
+  var d = new Date(date + 'T12:00:00');
+  if (isNaN(d.getTime())) return date;
+  var now = new Date();
+  var diff = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) -
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  var full;
+  try {
+    full = new Intl.DateTimeFormat(t().locale,
+      { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  } catch (e) { full = date; }
+  if (diff === 0) return rt().today + ' · ' + full;
+  if (diff === 1) return rt().tomorrow + ' · ' + full;
+  return full.charAt(0).toUpperCase() + full.slice(1);
+}
+function rTooEarlyText(date, time) {
   var from = new Date(new Date(date + 'T' + time + ':00').getTime() - 15 * 60 * 1000);
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  return pad(from.getHours()) + ':' + pad(from.getMinutes());
+  var fromTime = pad(from.getHours()) + ':' + pad(from.getMinutes());
+  var fromDate = from.getFullYear() + '-' + pad(from.getMonth() + 1) + '-' + pad(from.getDate());
+  return rt().tooEarly(rDayLabel(date) + ' · ' + time,
+    fromDate === date ? fromTime : rDayLabel(fromDate) + ' · ' + fromTime);
 }
 // Friendly bubble in the middle of the page (instead of a browser
 // alert) when a dose is tapped too early: pill, the correct dose
@@ -4215,8 +4240,9 @@ function rShowDoseBubble(date, time, med) {
   bubble.setAttribute('role', 'status');
   bubble.setAttribute('aria-live', 'polite');
   bubble.innerHTML = '<span class="r-dose-bubble-pill" aria-hidden="true">💊</span>' +
+    '<span class="r-dose-bubble-day">' + rEsc(rDayLabel(date)) + '</span>' +
     '<span class="r-dose-bubble-time">' + rEsc(time) + '</span>' +
-    rEsc(rt().tooEarly(time, rDoseMarkableFrom(date, time))) +
+    rEsc(rTooEarlyText(date, time)) +
     (med && med.stockKnown
       ? '<span class="r-dose-bubble-stock">' + rEsc(med.name) + ' · ' +
         rEsc(rt().tabletsLeft(med.stock)) + '</span>'
@@ -4436,7 +4462,7 @@ function renderRuthy() {
           (d.status !== 'taken' && rDoseTooEarly(d.date, d.time)
             ? ';opacity:.45;cursor:not-allowed' : '') + '"' +
           (d.status !== 'taken' && rDoseTooEarly(d.date, d.time)
-            ? ' aria-disabled="true" title="' + rEsc(s.tooEarly(d.time, rDoseMarkableFrom(d.date, d.time))) + '"' : '') +
+            ? ' aria-disabled="true" title="' + rEsc(rTooEarlyText(d.date, d.time)) + '"' : '') +
           ' data-r-dose="' +
           rEsc(d.medId) + '|' + rEsc(d.date) + '|' + rEsc(d.time) + '|' + (d.status === 'taken' ? '0' : '1') + '">' +
           rEsc(d.status === 'taken' ? s.unmark : s.markTaken) + '</button></div>';
@@ -4614,7 +4640,7 @@ function renderRuthy() {
     if (!l.dose) return '';
     var tooEarly = !l.dose.taken && rDoseTooEarly(l.dose.date, l.dose.time);
     var label = tooEarly
-      ? s.tooEarly(l.dose.time, rDoseMarkableFrom(l.dose.date, l.dose.time)) + ' ' + l.dose.name + ' ' + l.dose.time
+      ? rTooEarlyText(l.dose.date, l.dose.time) + ' ' + l.dose.name
       : (l.dose.taken ? s.unmark : s.markTaken) + ': ' + l.dose.name + ' ' + l.dose.time;
     return '<button type="button" role="switch" class="r-cal-dose-toggle' + (l.dose.taken ? ' taken' : '') +
       (tooEarly ? ' too-early' : '') +
