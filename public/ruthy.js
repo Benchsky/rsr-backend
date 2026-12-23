@@ -140,6 +140,21 @@
       heading: heading,
       summary: cleanText(input.summary, 600),
       scanType: cleanText(input.scanType, 40),
+      historyId: cleanText(input.historyId, 64),
+      personId: cleanPersonId(input.personId),
+    };
+  }
+  // Quick note saved to the calendar at the user's request: free text
+  // with a date (and optional time), local only, never uploaded.
+  function normaliseNote(input) {
+    if (!input || typeof input !== 'object' || !isDateString(input.date)) return null;
+    var text = cleanText(input.text, 4000);
+    if (!text) return null;
+    return {
+      id: cleanText(input.id, 64) || ('n' + Date.now()),
+      date: input.date,
+      time: isTimeString(input.time) ? input.time : '',
+      text: text,
       personId: cleanPersonId(input.personId),
     };
   }
@@ -178,7 +193,7 @@
     var src = input || {};
     var byDate = {};
     function bucket(date) {
-      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], period: [], scans: [] };
+      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], period: [], scans: [], notes: [] };
       return byDate[date];
     }
     // Only readings the user agreed to show appear in the calendar;
@@ -211,6 +226,9 @@
     });
     (src.scans || []).forEach(function (r) {
       var sc = normaliseScan(r); if (sc) bucket(sc.date).scans.push(sc);
+    });
+    (src.notes || []).forEach(function (r) {
+      var n = normaliseNote(r); if (n) bucket(n.date).notes.push(n);
     });
     // Period entries appear on every day they cover (capped in
     // periodDays), so calendar dots and day lists include them.
@@ -501,6 +519,7 @@
         if (day.daily.length) add('daily');
         if (day.period.length) add('period');
         if (day.scans.length) add('scan');
+        if (day.notes && day.notes.length) add('notes');
       }
       if (doseStatusForDate(meds, doses, date, today).length) add('meds');
       var wd = new Date(date + 'T12:00:00Z').getUTCDay();
@@ -525,6 +544,9 @@
       });
       day.bloodPressure.forEach(function (r) {
         items.push({ type: 'bp', time: r.time || '', label: r.systolic + '/' + r.diastolic, personId: cleanPersonId(r.personId) });
+      });
+      (day.notes || []).forEach(function (n) {
+        items.push({ type: 'notes', time: n.time, label: n.text, personId: n.personId });
       });
     }
     items.sort(function (a, b) { return a.time.localeCompare(b.time) || a.label.localeCompare(b.label); });
@@ -571,6 +593,7 @@
     normaliseCareCheck: normaliseCareCheck,
     normaliseDailyEntry: normaliseDailyEntry,
     normaliseScan: normaliseScan,
+    normaliseNote: normaliseNote,
     sortedReminders: sortedReminders,
     remindersForDay: remindersForDay,
     groupByDay: groupByDay,

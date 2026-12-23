@@ -12,6 +12,7 @@ import {
   buildBloodPressureExtractPrompt,
   buildGlucoseExtractPrompt,
   buildMedicationsExtractPrompt,
+  buildMedicationsTextPrompt,
   createVisionProvider,
   providerConfigFromEnv,
 } from './provider.mjs';
@@ -23,6 +24,7 @@ import {
   validateBloodPressureExtract,
   validateGlucoseExtract,
   validateMedicationsExtract,
+  validateMedicationsTextRequest,
 } from './validation.mjs';
 
 /**
@@ -134,12 +136,12 @@ not written to disk or logged by the RSR backend. Please do not upload
 images containing personal data, such as your name, date of birth, or
 patient identifiers.</p>
 
-<h2>Ruthy (Routine): test results and care routines</h2>
+<h2>Ruthy — care calendar assistant: test results and care routines</h2>
 <p>Ruthy is the care-routine side of RSR: glucose and blood pressure diaries,
 reminders, a medication calendar (your own schedule and stock count),
 doctor appointments and examinations, care checks (teeth colour/smile, skin,
 nails), sleep, weight and mood entries, family profiles (so entries can be
-kept for each family member), period diary entries and scan results you
+kept for each family member), period diary entries, quick calendar notes and scan results you
 choose to add to the calendar (the image-kind heading and summary only —
 the photo itself is not stored in the calendar entry). All Ruthy entries,
 including family profiles, period data and care-check photos, are stored
@@ -156,7 +158,7 @@ applies to a photo of doctor recommendations or a prescription note used
 to fill in the medication calendar: it is sent only with your consent, for
 transcription only, is not stored, and nothing is saved until you check
 and confirm every medication. Please do
-not include your name or other personal data in the photo.</p>
+not include your name or other personal data in the photo. The same applies if you dictate or type the recommendations instead: the text is sent only with your consent to read the medications, appointments and glucose/blood-pressure readings you mention, is not stored on our server, and nothing is saved until you confirm. Voice recognition itself is done by your browser or phone keyboard, which may process your voice under its own privacy terms.</p>
 
 <h2>Problem reports</h2>
 <p>If you use “Report a problem”, your description, the device/browser
@@ -451,7 +453,24 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
         throw new HttpError(429, 'rate_limited', 'Too many requests. Please wait a minute and try again.');
       }
 
-      const body = validateClientRequest(await readJsonBody(req, maxBodyBytes), isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : isMedications ? 'medications' : 'describe');
+      const rawBody = await readJsonBody(req, maxBodyBytes);
+      // Dictated/typed recommendations: text mode of extract-medications.
+      if (isMedications && rawBody && typeof rawBody.text === 'string') {
+        const textBody = validateMedicationsTextRequest(rawBody);
+        const daily = allowAnalysis();
+        if (!daily.allowed) {
+          status = 429;
+          sendJson(res, 429, { error: { code: 'daily_limit_reached', message: 'The daily limit of analyses has been reached. Please try again tomorrow.' } }, { ...cors, 'Retry-After': String(daily.retryAfterSeconds) });
+          return;
+        }
+        const result = await callVisionValidated(vision, {
+          prompt: buildMedicationsTextPrompt(textBody.text, textBody.language),
+          imageBuffer: null, mimeType: null,
+          repairHint: 'Medications and appointments arrays only, same shape as medication extraction plus appointments (title, date YYYY-MM-DD or null, time HH:MM or null, doctorType enum, place, note, confidence), glucoseReadings (value, unit mg/dl or mmol/l, context, tags, date/time or null, confidence) and bpReadings (systolic, diastolic, pulse or null, context, arm, date/time or null, confidence); no personal data, never invent doses, times, quantities, dates or appointments.',
+        }, (raw) => validateMedicationsExtract(raw));
+        status = 200; sendJson(res, 200, result, cors); return;
+      }
+      const body = validateClientRequest(rawBody, isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : isMedications ? 'medications' : 'describe');
       const imageBuffer = decodeAndStripImage(body.imageBase64, body.mimeType, config.maxImageBytes);
       // body.fileName is intentionally not forwarded or logged.
 

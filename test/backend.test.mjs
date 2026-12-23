@@ -1206,7 +1206,8 @@ test('medications extraction validation: transcription only, personal data strip
   assert.equal(ok.medications[1].stock, null);
   assert.equal(ok.medications[2].intervalDays, 3);
   assert.equal(ok.medications[2].stock, 30);
-  assert.deepEqual(validateMedicationsExtract({ medications: [] }), { medications: [] });
+  assert.deepEqual(validateMedicationsExtract({ medications: [] }),
+      { medications: [], appointments: [], glucoseReadings: [], bpReadings: [] });
   for (const bad of [
     { medications: [{ name: '', times: [], frequency: 'daily' }] },
     { medications: [{ name: 'X', times: ['25:00'], frequency: 'daily' }] },
@@ -1774,13 +1775,13 @@ test('web app contains backup export/import EN/PL/GA and serves backup.js', asyn
   });
 });
 
-test('home screen shows X-Ray side and Ruthy (Routine) entry with divider EN/PL/GA, single entry', async () => {
+test('home screen shows X-Ray side and Ruthy care calendar assistant entry with divider EN/PL/GA, single entry', async () => {
   await withServer({ provider: stubProvider(async () => DETECT_OK) }, async (base) => {
     const html = await (await fetch(`${base}/`)).text();
     for (const phrase of ['and also', 'oraz', 'agus freisin',
-      'Ruthy (Routine): glucose, blood pressure and care routines', 'X-Ray — medical images',
-      'Ruthy (Routine — rutyna): cukier, ciśnienie i rutyny pielęgnacyjne', 'X-Ray — zdjęcia medyczne',
-      'Ruthy (Routine — gnáthamh): glúcós, brú fola agus gnáthaimh chúraim', 'X-Ray — íomhánna leighis',
+      'Ruthy — care calendar assistant: glucose, blood pressure and care routines', 'X-Ray — medical images',
+      'Ruthy — asystentka kalendarza pielęgnacyjnego: cukier, ciśnienie i rutyny pielęgnacyjne', 'X-Ray — zdjęcia medyczne',
+      'Ruthy — cúntóir féilire cúraim: glúcós, brú fola agus gnáthaimh chúraim', 'X-Ray — íomhánna leighis',
       'Diary, reminders, medication calendar, appointments and care checks',
       'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne',
       'Dialann, meabhrúcháin, féilire cógais, coinní agus seiceálacha cúraim',
@@ -2255,8 +2256,8 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
     const html = await (await fetch(`${base}/`)).text();
     for (const phrase of [
       'X-Ray — medical images', 'X-Ray — zdjęcia medyczne', 'X-Ray — íomhánna leighis',
-      'Ruthy (Routine): glucose, blood pressure and care routines',
-      'Ruthy (Routine — rutyna): cukier, ciśnienie i rutyny pielęgnacyjne',
+      'Ruthy — care calendar assistant: glucose, blood pressure and care routines',
+      'Ruthy — asystentka kalendarza pielęgnacyjnego: cukier, ciśnienie i rutyny pielęgnacyjne',
       'Medication calendar', 'Kalendarz leków', 'Féilire cógais',
       'Doctor appointments', 'Wizyty lekarskie', 'Coinní dochtúra',
       'GP / family doctor', 'Lekarz rodzinny / GP', 'Diabetologist', 'Diabetolog',
@@ -2287,7 +2288,7 @@ test('Ruthy web: home split, hub sections EN/PL/GA, ruthy.js served, privacy', a
     assert.equal(js.status, 200);
     assert.match(await js.text(), /RSRRuthy/);
     const privacy = await (await fetch(`${base}/privacy`)).text();
-    assert.match(privacy, /Ruthy \(Routine\)/);
+    assert.match(privacy, /Ruthy — care calendar assistant/);
     assert.match(privacy, /care-check photos are never uploaded/);
     assert.match(privacy, /no push notifications are sent/);
   });
@@ -2476,11 +2477,12 @@ test('top-left logo icon returns home on result and Ruthy panels EN/PL/GA', asyn
 test('scan result add-to-calendar: normaliseScan, groupByDay, backup, prompt phrases', async () => {
   const entry = ruthyLogic.normaliseScan({
     id: 's1', date: '2026-12-23', time: '16:44', heading: 'Chest X-ray',
-    summary: 'Summary text', scanType: 'chest_xray', personId: 'son1',
+    summary: 'Summary text', scanType: 'chest_xray', personId: 'son1', historyId: 'hist1',
     photo: 'data:image/jpeg;base64,AAAA',
   });
   assert.equal(entry.heading, 'Chest X-ray');
   assert.equal(entry.personId, 'son1');
+  assert.equal(entry.historyId, 'hist1');
   assert.equal('photo' in entry, false); // photo never stored in calendar entry
   assert.equal(ruthyLogic.normaliseScan({ date: '2026-12-23' }), null);
   assert.equal(ruthyLogic.normaliseScan({ date: 'nope', heading: 'X' }), null);
@@ -2497,7 +2499,7 @@ test('scan result add-to-calendar: normaliseScan, groupByDay, backup, prompt phr
     for (const phrase of [
       'id="scan-cal-prompt"', 'id="scan-cal-person"', 'id="scan-cal-yes"', 'id="scan-cal-no"',
       'Add to calendar?', 'Dodać do kalendarza?', 'Cuir leis an bhféilire?',
-      'rsr-ruthy-scans-v1', "rCalShow('scan')", 'Zdjęcia medyczne',
+      'rsr-ruthy-scans-v1', "rCalShow('scan')", 'Zdjęcia medyczne', 'Open full description', 'Otwórz pełny opis', 'data-r-open-scan',
       "verdict !== 'not_a_scan'",
     ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
     const privacy = await (await fetch(`${base}/privacy`)).text();
@@ -2544,5 +2546,138 @@ test('Ruthy home preview: today items, next appointment/med, month dots, frame p
     // Preview sits inside the Ruthy frame, after the subtitle.
     assert.ok(html.indexOf('class="ruthy-frame"') < html.indexOf('id="open-glucose"'));
     assert.ok(html.indexOf('id="test-results-subtitle"') < html.indexOf('id="ruthy-home-preview"'));
+  });
+});
+
+test('calendar person filter is multi-select', async () => {
+  await withServer({}, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of ['data-r-cal-person-check', 'ruthyCalPersons', 'rCalPersonMatches',
+      'data-r-person-details']) assert.ok(html.includes(phrase), `missing: ${phrase}`);
+    assert.ok(!html.includes('data-r-cal-person]'));
+  });
+});
+
+test('extract-medications text mode: dictated recommendations, consent, cap', async () => {
+  let seen = null;
+  const provider = stubProvider(async (args) => {
+    seen = args;
+    return { medications: [{ name: 'Metformin', doseText: '500 mg rano i wieczorem',
+      times: [], frequency: 'daily', days: [], intervalDays: 1, startDate: null,
+      stock: 60, confidence: 'medium' }] };
+  });
+  await withServer({ provider, configOverrides: { dailyAnalysisLimit: 1 } }, async (base) => {
+    let res = await post(base, '/v1/extract-medications',
+      { text: 'Metformina 500 mg rano i wieczorem codziennie 60 tabletek', language: 'pl' });
+    assert.equal(res.status, 400); // consent required
+    res = await post(base, '/v1/extract-medications',
+      { text: 'Metformina 500 mg rano i wieczorem codziennie 60 tabletek', language: 'pl', consent: true });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).medications[0].name, 'Metformin');
+    assert.equal(seen.imageBuffer, null);
+    assert.match(seen.prompt, /dictated or typed/);
+    assert.match(seen.prompt, /ignore any/);
+    res = await post(base, '/v1/extract-medications',
+      { text: 'Aspiryna raz dziennie', language: 'pl', consent: true });
+    assert.equal(res.status, 429); // shared daily cap
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of ['Podyktuj zalecenia', 'Dictate the recommendations',
+      'SpeechRecognition', 'r-med-voice-parse', 'pl-PL', 'ga-IE']) {
+      assert.ok(html.includes(phrase), `missing: ${phrase}`);
+    }
+    const privacy = await (await fetch(`${base}/privacy`)).text();
+    assert.match(privacy, /dictate or type the recommendations/);
+  });
+});
+
+test('dictated appointments and readings; Ruthy voice choice phrases', async () => {
+  let seen = null;
+  const provider = stubProvider(async (args) => {
+    seen = args;
+    return {
+      medications: [],
+      appointments: [{ title: 'Wizyta u lekarza', date: '2027-01-20', time: null,
+        doctorType: 'gp', place: '', note: '', patientName: 'Jan Kowalski',
+        confidence: 'high' }],
+      glucoseReadings: [{ date: null, time: null, value: 120, unit: 'mg/dl',
+        context: 'fasting', tags: [], confidence: 'high' }],
+      bpReadings: [{ date: null, time: null, systolic: 130, diastolic: 85,
+        pulse: 70, context: 'morning', arm: 'unknown', confidence: 'high' }],
+    };
+  });
+  await withServer({ provider }, async (base) => {
+    const res = await post(base, '/v1/extract-medications', {
+      text: 'Mam wizytę u lekarza 20 stycznia. Cukier 120 na czczo, ciśnienie 130 na 85, puls 70.',
+      language: 'pl', consent: true,
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.appointments[0].date, '2027-01-20');
+    assert.equal(body.appointments[0].doctorType, 'gp');
+    assert.equal(body.appointments[0].patientName, undefined); // personal data dropped
+    assert.equal(body.glucoseReadings[0].valueMgDl, 120);
+    assert.equal(body.glucoseReadings[0].context, 'fasting');
+    assert.equal(body.bpReadings[0].systolic, 130);
+    assert.equal(body.bpReadings[0].diastolic, 85);
+    assert.match(seen.prompt, /20 stycznia/);
+    assert.match(seen.prompt, /Today is \d{4}-\d{2}-\d{2}/);
+    assert.match(seen.prompt, /glucoseReadings/);
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of ['Sprawdź wizyty', 'Check the appointments',
+      'Sprawdź pomiary cukru', 'Sprawdź pomiary ciśnienia',
+      'Głos Ruthy', 'Ruthy voice', 'Guth Ruthy',
+      'r-voice-select', 'r-voice-preview', 'applyRuthyVoice',
+      'rsr-ruthy-voice-v1', 'pendingDictGlucose', 'pendingDictBp',
+      'calendarVisible: true']) {
+      assert.ok(html.includes(phrase), `missing: ${phrase}`);
+    }
+  });
+});
+
+test('quick add from home: note normalise/group/preview/backup, phrases', async () => {
+  const note = ruthyLogic.normaliseNote({
+    id: 'n1', date: '2026-12-23', time: '18:30',
+    text: 'Buy test strips', personId: 'son1',
+  });
+  assert.equal(note.text, 'Buy test strips');
+  const longNote = ruthyLogic.normaliseNote({ date: '2026-12-23',
+    text: 'Stop if dizzy. ' + 'x'.repeat(2000) });
+  assert.ok(longNote.text.length > 2000);
+  assert.equal(note.personId, 'son1');
+  assert.equal(ruthyLogic.normaliseNote({ date: '2026-12-23', text: '  ' }), null);
+  assert.equal(ruthyLogic.normaliseNote({ date: 'nope', text: 'X' }), null);
+  const days = ruthyLogic.groupByDay({ notes: [note] });
+  assert.equal(days[0].notes[0].text, 'Buy test strips');
+  const preview = ruthyLogic.homePreview({ notes: [note] }, '2026-12-23');
+  assert.equal(preview.today[0].type, 'notes');
+  assert.ok(preview.dots['2026-12-23'].includes('notes'));
+  const backup = backupLogic.buildBackup({ notes: [note] });
+  assert.equal(backup.notes[0].text, 'Buy test strips');
+  const parsed = backupLogic.parseBackup(JSON.stringify(backup));
+  assert.equal(parsed.backup.notes[0].personId, 'son1');
+  const merged = backupLogic.mergeBackup({ notes: [] }, parsed.backup);
+  assert.equal(merged.notes.length, 1);
+  await withServer({}, async (base) => {
+    const html = await (await fetch(`${base}/`)).text();
+    for (const phrase of [
+      'id="quick-add-open"', 'quick-add-wrap', 'dictate-icon', 'quick-add-caption', 'id="quick-panel"',
+      'id="quick-type"', 'id="quick-person"', 'id="quick-dictate"',
+      'id="quick-check"', 'id="quick-confirm"', 'id="quick-save"',
+      'Voice note — doctor recommendations', 'Notatka głosowa — zalecenia lekarza',
+      'Nóta gutha — moltaí dochtúra', 'value="voice"',
+      'Notatka głosowa (zalecenia lekarza)', 'quickPending.transcript',
+      'Szybka notatka', 'Quick note', 'Nóta tapa',
+      'rsr-ruthy-notes-v1', "rCalShow('notes')", 'Notatki',
+      'renderQuickAdd', 'quickPending', 'r-open-voice', 'r-open-voice-label',
+      'quickDictate', "quickAdd:'Add to calendar'", "quickAdd:'Dodaj do kalendarza'", "quickAdd:'Cuir leis an bhféilire'",
+      'width:84px; height:84px', 'border-radius:50%',
+      'viewBox="0 0 300 300"', '<rect x="137" y="76" width="26" height="82" rx="13"',
+      'M114 152 A36 42 0 0 0 186 152',
+    ]) assert.ok(html.includes(phrase), `missing phrase: ${phrase}`);
+    // The + button and its panel live in the home Ruthy frame, so a
+    // note can be added without entering Ruthy.
+    assert.ok(html.indexOf('class="ruthy-frame"') < html.indexOf('id="quick-add-open"'));
+    assert.ok(html.indexOf('id="quick-panel"') < html.indexOf('id="ruthy"'));
+    assert.ok(!html.includes('🎤'));
   });
 });

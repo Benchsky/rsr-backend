@@ -512,6 +512,12 @@ export function validateBloodPressureExtract(value) {
 
 export const MEDICATION_FREQUENCIES = ['daily', 'weekdays', 'weekly', 'every_other_day', 'every_n_days'];
 export const MAX_EXTRACTED_MEDICATIONS = 50;
+export const DOCTOR_TYPES = ['gp', 'diabetologist', 'cardiologist', 'dermatologist',
+  'dentist', 'ophthalmologist', 'radiologist', 'endocrinologist', 'neurologist',
+  'physiotherapist', 'gynaecologist', 'urologist', 'orthopaedist', 'ent',
+  'psychiatrist_psychologist', 'dietitian', 'xray', 'ct', 'mri', 'ultrasound',
+  'mammogram', 'blood_test', 'vaccination', 'other'];
+export const MAX_EXTRACTED_APPOINTMENTS = 20;
 
 /**
  * Validate medications transcribed from a photo of doctor recommendations.
@@ -578,10 +584,52 @@ export function validateMedicationsExtract(value) {
       confidence: CONFIDENCE.includes(m.confidence) ? m.confidence : 'low',
     };
   });
-  return { medications };
+  // Dictated appointments (text mode): title/date/time/type/place/note
+  // only; personal names have no field to land in. Date may be null
+  // when not stated — the user fills it in at confirmation.
+  const rawAppointments = value.appointments === undefined ? [] : value.appointments;
+  if (!Array.isArray(rawAppointments) || rawAppointments.length > MAX_EXTRACTED_APPOINTMENTS) {
+    throw new HttpError(502, 'invalid_provider_response',
+      `appointments must be an array of at most ${MAX_EXTRACTED_APPOINTMENTS} items.`);
+  }
+  const appointments = rawAppointments.map((a, i) => {
+    const label = `appointments[${i}]`;
+    if (!isRecord(a)) throw new HttpError(502, 'invalid_provider_response', `${label} must be an object.`);
+    const title = cleanText(a.title, 100);
+    if (!title) throw new HttpError(502, 'invalid_provider_response', `${label}.title must be a non-empty string.`);
+    const time = a.time === null || a.time === undefined || a.time === '' ? '' : glucoseTime(a.time);
+    if (time === null) throw new HttpError(502, 'invalid_provider_response', `${label}.time must be HH:MM (24h) or null.`);
+    return {
+      title,
+      date: glucoseDate(a.date),
+      time,
+      doctorType: DOCTOR_TYPES.includes(a.doctorType) ? a.doctorType : 'other',
+      place: cleanText(a.place, 120) ?? '',
+      note: cleanText(a.note, 300) ?? '',
+      confidence: CONFIDENCE.includes(a.confidence) ? a.confidence : 'low',
+    };
+  });
+  const glucoseReadings = value.glucoseReadings === undefined ? []
+    : validateGlucoseExtract({ readings: value.glucoseReadings }).readings;
+  const bpReadings = value.bpReadings === undefined ? []
+    : validateBloodPressureExtract({ readings: value.bpReadings }).readings;
+  return { medications, appointments, glucoseReadings, bpReadings };
 }
 
 /** Validate the client request envelope (image bytes are checked separately). */
+export function validateMedicationsTextRequest(body) {
+  if (!isRecord(body)) throw new HttpError(400, 'invalid_request', 'Request body must be a JSON object.');
+  const extra = Object.keys(body).filter((k) => !['text', 'language', 'consent'].includes(k));
+  if (extra.length) throw new HttpError(400, 'invalid_request', `Unexpected field(s): ${extra.join(', ')}.`);
+  if (body.consent !== true) throw new HttpError(400, 'consent_required', 'AI consent is required to send dictated text for reading.');
+  if (typeof body.text !== 'string' || body.text.trim().length < 3 || body.text.length > 4000) {
+    throw new HttpError(400, 'invalid_request', 'text must be 3-4000 characters.');
+  }
+  if (body.language === undefined) body.language = 'en';
+  if (!LANGUAGES.includes(body.language)) throw new HttpError(400, 'invalid_request', `language must be one of: ${LANGUAGES.join(', ')}.`);
+  return { text: body.text.trim(), language: body.language };
+}
+
 export function validateClientRequest(body, kind) {
   if (!isRecord(body)) throw new HttpError(400, 'invalid_request', 'Request body must be a JSON object.');
   const allowed = kind === 'detect'

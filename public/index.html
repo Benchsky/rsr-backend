@@ -72,6 +72,14 @@
   button.test-results { background:#fff; border:1.5px solid #f28bb4; color:var(--ink); width:100%;
     display:flex; align-items:center; justify-content:center; gap:10px; }
   button.test-results svg { width:28px; height:28px; flex:none; }
+  .quick-add-wrap { display:flex; flex-direction:column; align-items:center; margin:14px auto 0; }
+  .quick-add-btn { display:flex; align-items:center; justify-content:center;
+    width:84px; height:84px; padding:0;
+    border-radius:50%; border:0; background:#f28bb4; color:#fff; cursor:pointer; }
+  .quick-add-btn .dictate-icon { width:84px; height:84px; display:block; }
+  .quick-add-caption { margin-top:8px; font-size:16px; font-weight:700; text-align:center; }
+  .quick-panel { margin-top:14px; border:1.5px solid #f28bb4; border-radius:18px; padding:14px; text-align:left; }
+  .quick-panel textarea { width:100%; box-sizing:border-box; }
   .test-results-subtitle { color:var(--muted); font-size:13.5px; line-height:1.5; text-align:center; margin:10px 4px 0; }
   /* Ruthy frame on home, comparable to the X-Ray frame, with a quick
      calendar preview (mini month + today + next) filling it. */
@@ -246,9 +254,46 @@
     </div>
     <div class="also-divider" id="also-divider">and also</div>
     <div class="ruthy-frame">
-    <button type="button" class="big test-results" id="open-glucose"><svg viewBox="0 0 72 72" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z" stroke="#f28bb4"/><path d="M25 45 h8 l3-7 4 12 3-5 h6" stroke="#0ea6aa"/></svg><span id="open-glucose-label">Ruthy (Routine): glucose, blood pressure and care routines</span></button>
+    <button type="button" class="big test-results" id="open-glucose"><svg viewBox="0 0 72 72" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z" stroke="#f28bb4"/><path d="M25 45 h8 l3-7 4 12 3-5 h6" stroke="#0ea6aa"/></svg><span id="open-glucose-label">Ruthy — care calendar assistant: glucose, blood pressure and care routines</span></button>
     <p class="test-results-subtitle" id="test-results-subtitle">Diary, reminders, medication calendar, appointments and care checks</p>
-    <button type="button" class="ruthy-preview" id="ruthy-home-preview" aria-label="Ruthy (Routine)"></button>
+    <button type="button" class="ruthy-preview" id="ruthy-home-preview" aria-label="Ruthy — care calendar assistant"></button>
+    <div class="quick-add-wrap">
+      <button type="button" class="quick-add-btn" id="quick-add-open" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><g stroke="#fff" stroke-width="9" stroke-linecap="round"><line x1="64" y1="132" x2="64" y2="168"/><line x1="94" y1="118" x2="94" y2="182"/><line x1="206" y1="118" x2="206" y2="182"/><line x1="236" y1="132" x2="236" y2="168"/></g><rect x="137" y="76" width="26" height="82" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
+      <span class="quick-add-caption" id="quick-add-label">Add to calendar</span>
+    </div>
+    <div class="quick-panel" id="quick-panel" hidden>
+      <h3 id="quick-heading" style="margin-top:0"></h3>
+      <p class="hint" id="quick-intro" style="text-align:left"></p>
+      <div class="g-grid">
+        <label><span id="quick-type-label"></span><select id="quick-type">
+          <option value="voice"></option><option value="note"></option><option value="reminder"></option>
+          <option value="med"></option><option value="appointment"></option>
+          <option value="reading"></option>
+        </select></label>
+        <label><span id="quick-person-label"></span><select id="quick-person"></select></label>
+        <label><span id="quick-date-label"></span><input type="date" id="quick-date"></label>
+        <label><span id="quick-time-label"></span><input type="time" id="quick-time"></label>
+      </div>
+      <label><span id="quick-text-label"></span>
+        <textarea id="quick-text" rows="3" maxlength="4000"></textarea></label>
+      <label class="consent" for="quick-consent" id="quick-consent-wrap" hidden>
+        <input type="checkbox" id="quick-consent"><span id="quick-consent-text"></span>
+      </label>
+      <div class="actions">
+        <button type="button" class="big secondary" id="quick-dictate"></button>
+        <button type="button" class="big primary" id="quick-check"></button>
+      </div>
+      <p class="hint" id="quick-status" role="status"></p>
+      <div id="quick-confirm" hidden>
+        <h3 id="quick-confirm-heading"></h3>
+        <div id="quick-confirm-body"></div>
+        <div class="actions" style="margin-top:12px">
+          <button type="button" class="big primary" id="quick-save"></button>
+          <button type="button" class="big secondary" id="quick-discard"></button>
+        </div>
+      </div>
+      <div id="quick-notes-list" style="margin-top:12px"></div>
+    </div>
     </div>
     <input type="file" id="file-choose" accept="image/jpeg,image/png,image/webp" hidden>
     <input type="file" id="file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
@@ -590,10 +635,11 @@
 
   <section id="ruthy" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="r-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button><button type="button" class="big secondary" id="r-back" hidden></button></div>
-    <h2 class="scan-type" id="r-title">Ruthy (Routine)</h2>
+    <h2 class="scan-type" id="r-title">Ruthy — care calendar assistant</h2>
     <p class="hint" id="r-intro"></p>
     <div id="r-top-calendar"></div>
     <div class="actions" id="r-hub">
+      <div class="quick-add-wrap"><button type="button" class="quick-add-btn" id="r-open-voice"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><g stroke="#fff" stroke-width="9" stroke-linecap="round"><line x1="64" y1="132" x2="64" y2="168"/><line x1="94" y1="118" x2="94" y2="182"/><line x1="206" y1="118" x2="206" y2="182"/><line x1="236" y1="132" x2="236" y2="168"/></g><rect x="137" y="76" width="26" height="82" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button><span class="quick-add-caption" id="r-open-voice-label">Add to calendar</span></div>
       <button type="button" class="big test-results" id="r-open-diary"></button>
       <button type="button" class="big test-results" id="r-open-reminders"></button>
       <button type="button" class="big test-results" id="r-open-meds"></button>
@@ -603,6 +649,17 @@
       <button type="button" class="big test-results" id="r-open-daily"></button>
       <button type="button" class="big test-results" id="r-open-period"></button>
       <button type="button" class="big test-results" id="r-open-profiles"></button>
+    </div>
+    <div id="r-voice-choice">
+      <h3 id="r-voice-heading"></h3>
+      <p class="hint" id="r-voice-intro" style="text-align:left"></p>
+      <div class="g-grid">
+        <label><span id="r-voice-label"></span><select id="r-voice-select"></select></label>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button type="button" class="big secondary" id="r-voice-preview"></button>
+      </div>
+      <p class="hint" id="r-voice-status" role="status"></p>
     </div>
 
     <div id="r-panel-reminders" hidden>
@@ -642,6 +699,14 @@
       <input type="file" id="r-med-file-choose" accept="image/jpeg,image/png,image/webp" hidden>
       <input type="file" id="r-med-file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
       <p class="hint" id="r-med-photo-status" role="status"></p>
+      <h3 id="r-med-voice-heading"></h3>
+      <p class="hint" id="r-med-voice-intro" style="text-align:left"></p>
+      <label><span id="r-med-voice-label"></span><textarea id="r-med-voice-text" rows="4" maxlength="4000" style="width:100%"></textarea></label>
+      <div class="actions">
+        <button type="button" class="big secondary" id="r-med-voice-start"></button>
+        <button type="button" class="big primary" id="r-med-voice-parse"></button>
+      </div>
+      <p class="hint" id="r-med-voice-status" role="status"></p>
       <div id="r-med-confirm-wrap" hidden>
         <h3 id="r-med-confirm-heading"></h3>
         <p class="hint" id="r-med-confirm-intro" style="text-align:left"></p>
@@ -649,6 +714,12 @@
           <label><span id="r-med-confirm-person-label"></span><select id="r-med-confirm-person"></select></label>
         </div>
         <div style="overflow-x:auto"><table id="r-med-confirm-table" class="g-confirm"></table></div>
+        <h3 id="r-appt-confirm-heading" hidden></h3>
+        <div style="overflow-x:auto"><table id="r-appt-confirm-table" class="g-confirm"></table></div>
+        <h3 id="r-glucose-confirm-heading" hidden></h3>
+        <div style="overflow-x:auto"><table id="r-glucose-confirm-table" class="g-confirm"></table></div>
+        <h3 id="r-bp-confirm-heading" hidden></h3>
+        <div style="overflow-x:auto"><table id="r-bp-confirm-table" class="g-confirm"></table></div>
         <div class="actions" style="margin-top:14px">
           <button type="button" class="big primary" id="r-med-save-confirmed"></button>
           <button type="button" class="big secondary" id="r-med-discard"></button>
@@ -808,7 +879,7 @@
 'use strict';
 var STRINGS = {
   en: {
-    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy (Routine): glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder'}, xraySide:'X-Ray — medical images',
+    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy — care calendar assistant: glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder',notes:'Note'}, quickAdd:'Add to calendar', quickAddLabel:'Voice note — doctor recommendations', xraySide:'X-Ray — medical images',
     consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
     privacyPolicyLink:'Privacy Policy',
     hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound, liver CT, liver ultrasound, pancreas CT or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
@@ -839,11 +910,11 @@ var STRINGS = {
     reportNeedDescription:'Please describe the problem first.', reportNeedConsent:'Please tick the consent box for the attached photo, or remove the photo.',
     reportTooLarge:'The photo is larger than 5 MB. Please choose a smaller photo.',
     reportNotConfigured:'Problem reports are not switched on yet. Please try again later.',
-    reportFailed:'Your report could not be sent. Please try again later.', reportBack:'‹ Back', backHome:'Back to home', calAsk:'Add to calendar?', calYes:'Yes', calNo:'No', calAdded:'Added to the calendar.',
+    reportFailed:'Your report could not be sent. Please try again later.', reportBack:'‹ Back', backHome:'Back to home', calAsk:'Add to calendar?', calYes:'Yes', calNo:'No', calAdded:'Added to the calendar.', openFull:'Open full description', scanGone:'The full description is no longer in Previous results — it may have been deleted.',
         locale:'en-US'
   },
   pl: {
-    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy (Routine — rutyna): cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', previewToday:'Dziś', previewNext:'Następne', previewEmpty:'Nic jeszcze nie zaplanowano — dotknij, aby dodać leki, wizyty i przypomnienia.', previewMore:function(n){return '+'+n+' więcej';}, previewDays:['pon','wt','śr','czw','pt','sob','ndz'], previewTypes:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Lek',appointments:'Wizyta',reminders:'Przypomnienie'}, xraySide:'X-Ray — zdjęcia medyczne',
+    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy — asystentka kalendarza pielęgnacyjnego: cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', previewToday:'Dziś', previewNext:'Następne', previewEmpty:'Nic jeszcze nie zaplanowano — dotknij, aby dodać leki, wizyty i przypomnienia.', previewMore:function(n){return '+'+n+' więcej';}, previewDays:['pon','wt','śr','czw','pt','sob','ndz'], previewTypes:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Lek',appointments:'Wizyta',reminders:'Przypomnienie',notes:'Notatka'}, quickAdd:'Dodaj do kalendarza', quickAddLabel:'Notatka głosowa — zalecenia lekarza', xraySide:'X-Ray — zdjęcia medyczne',
     consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu utworzenia edukacyjnego opisu. Nie wgram danych osobowych. To nie jest diagnoza.',
     privacyPolicyLink:'Polityka prywatności',
     hint:'RTG klatki piersiowej, MRI mózgu, TK nerek, mammografia piersi, USG, TK wątroby, USG wątroby, TK trzustki lub inne zdjęcie medyczne (np. RTG kości lub zęba, badanie oka, endoskopia, zdjęcie skóry) — typ jest wykrywany automatycznie.',
@@ -874,11 +945,11 @@ var STRINGS = {
     reportNeedDescription:'Najpierw opisz usterkę.', reportNeedConsent:'Zaznacz zgodę na załączone zdjęcie albo usuń zdjęcie.',
     reportTooLarge:'Zdjęcie jest większe niż 5 MB. Wybierz mniejsze zdjęcie.',
     reportNotConfigured:'Zgłoszenia usterek nie są jeszcze włączone. Spróbuj ponownie później.',
-    reportFailed:'Nie udało się wysłać zgłoszenia. Spróbuj ponownie później.', reportBack:'‹ Wróć', backHome:'Wróć do strony głównej', calAsk:'Dodać do kalendarza?', calYes:'Tak', calNo:'Nie', calAdded:'Dodano do kalendarza.',
+    reportFailed:'Nie udało się wysłać zgłoszenia. Spróbuj ponownie później.', reportBack:'‹ Wróć', backHome:'Wróć do strony głównej', calAsk:'Dodać do kalendarza?', calYes:'Tak', calNo:'Nie', calAdded:'Dodano do kalendarza.', openFull:'Otwórz pełny opis', scanGone:'Pełnego opisu nie ma już w Poprzednich wynikach — mógł zostać usunięty.',
         locale:'pl-PL'
   },
   ga: {
-    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf', also:'agus freisin', testResultsHome:'Ruthy (Routine — gnáthamh): glúcós, brú fola agus gnáthaimh chúraim', testResultsSubtitle:'Dialann, meabhrúcháin, féilire cógais, coinní agus seiceálacha cúraim', previewToday:'Inniu', previewNext:'Ar aghaidh', previewEmpty:'Níl aon rud pleanáilte go fóill — tapáil chun cógas, coinní agus meabhrúcháin a chur leis.', previewMore:function(n){return '+'+n+' eile';}, previewDays:['Luan','Máirt','Céad','Déard','Aoine','Sath','Domh'], previewTypes:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinne',reminders:'Meabhrúchán'}, xraySide:'X-Ray — íomhánna leighis',
+    selectLanguage:'Roghnaigh teanga', choosePhoto:'Roghnaigh grianghraf', takePhoto:'Glac grianghraf', also:'agus freisin', testResultsHome:'Ruthy — cúntóir féilire cúraim: glúcós, brú fola agus gnáthaimh chúraim', testResultsSubtitle:'Dialann, meabhrúcháin, féilire cógais, coinní agus seiceálacha cúraim', previewToday:'Inniu', previewNext:'Ar aghaidh', previewEmpty:'Níl aon rud pleanáilte go fóill — tapáil chun cógas, coinní agus meabhrúcháin a chur leis.', previewMore:function(n){return '+'+n+' eile';}, previewDays:['Luan','Máirt','Céad','Déard','Aoine','Sath','Domh'], previewTypes:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinne',reminders:'Meabhrúchán',notes:'Nóta'}, quickAdd:'Cuir leis an bhféilire', quickAddLabel:'Nóta gutha — moltaí dochtúra', xraySide:'X-Ray — íomhánna leighis',
     consentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun tuairisc oideachais a ghiniúint. Ní uaslódálfaidh mé sonraí pearsanta. Ní diagnóis é seo.',
     privacyPolicyLink:'Polasaí Príobháideachais',
     hint:'X-gha cliabhraigh, MRI inchinne, CT duáin, mamagram cíche, ultrafhuaim, CT ae, ultrafhuaim ae, CT briseáin nó íomhá leighis eile (m.sh. X-gha cnámh nó fiacla, scan súl, ionscópacht, grianghraf den chraiceann) — braitear an cineál go huathoibríoch.',
@@ -909,7 +980,7 @@ var STRINGS = {
     reportNeedDescription:'Déan cur síos ar an bhfadhb ar dtús, le do thoil.', reportNeedConsent:'Cuir tic sa bhosca toilithe don ghrianghraf ceangailte, nó bain an grianghraf.',
     reportTooLarge:'Tá an grianghraf níos mó ná 5 MB. Roghnaigh grianghraf níos lú, le do thoil.',
     reportNotConfigured:'Níl tuairiscí fadhbanna curtha ar siúl go fóill. Bain triail eile as níos déanaí, le do thoil.',
-    reportFailed:'Níorbh fhéidir do thuairisc a sheoladh. Bain triail eile as níos déanaí, le do thoil.', reportBack:'‹ Ar ais', backHome:'Ar ais chuig an leathanach baile', calAsk:'Cuir leis an bhféilire?', calYes:'Sea', calNo:'Ní hea', calAdded:'Curtha leis an bhféilire.',
+    reportFailed:'Níorbh fhéidir do thuairisc a sheoladh. Bain triail eile as níos déanaí, le do thoil.', reportBack:'‹ Ar ais', backHome:'Ar ais chuig an leathanach baile', calAsk:'Cuir leis an bhféilire?', calYes:'Sea', calNo:'Ní hea', calAdded:'Curtha leis an bhféilire.', openFull:'Oscail an cur síos iomlán', scanGone:'Níl an cur síos iomlán i dTorthaí roimhe seo a thuilleadh — b’fhéidir gur scriosadh é.',
         locale:'ga-IE'
   }
 };
@@ -1098,7 +1169,7 @@ function fillRelationshipSelect(select, selected) {
    Tapping it opens Ruthy. Local data only. */
 var R_PREVIEW_COLORS = { glucose:'#e91e63', bp:'#1976d2', meds:'#2e7d32',
   appointments:'#f9a825', care:'#8e24aa', daily:'#00838f', reminders:'#fb8c00',
-  period:'#b71c1c', scan:'#0ea6aa' };
+  period:'#b71c1c', scan:'#0ea6aa', notes:'#6d4c41' };
 function rPreviewLoad(key) {
   try { var v = JSON.parse(window.localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
   catch (e) { return []; }
@@ -1120,7 +1191,8 @@ function renderRuthyHomePreview() {
     care: rPreviewLoad('rsr-ruthy-care-v1'),
     daily: rPreviewLoad('rsr-ruthy-daily-v1'),
     period: rPreviewLoad(PERIOD_KEY),
-    scans: rPreviewLoad('rsr-ruthy-scans-v1')
+    scans: rPreviewLoad('rsr-ruthy-scans-v1'),
+    notes: rPreviewLoad('rsr-ruthy-notes-v1')
   }, today);
   var monthName = now.toLocaleDateString(s.locale, { month: 'long', year: 'numeric' });
   var grid = window.RSRRuthy.monthGrid(now.getFullYear(), now.getMonth() + 1);
@@ -1191,6 +1263,9 @@ function applyLanguage() {
   $('marked-places').textContent = s.markedPlaces;
   $('also-divider').textContent = s.also;
   $('open-glucose-label').textContent = s.testResultsHome;
+  $('quick-add-label').textContent = s.quickAdd;
+  $('quick-add-open').setAttribute('aria-label', s.quickAddLabel);
+  if (typeof renderQuickAdd === 'function') renderQuickAdd();
   $('xray-side').textContent = s.xraySide;
   if (typeof renderRuthy === 'function' && !$('ruthy').hidden) renderRuthy();
   $('test-results-subtitle').textContent = s.testResultsSubtitle;
@@ -1303,7 +1378,7 @@ function answerScanCal(yes) {
       date: now.toISOString().slice(0, 10),
       time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'),
       heading: pendingScanCal.heading, summary: pendingScanCal.summary,
-      scanType: pendingScanCal.scanType,
+      scanType: pendingScanCal.scanType, historyId: pendingScanCal.historyId || '',
       personId: personSelectValue('scan-cal-person'),
     });
     if (entry) {
@@ -1349,14 +1424,6 @@ function analyse(file) {
     lastResult = result;
     saveToHistory(result);
     renderResult(result);
-    if (result.description && result.description.verdict !== 'not_a_scan') {
-      pendingScanCal = {
-        heading: $('result-type').textContent,
-        summary: result.description.summary || '',
-        scanType: result.scanType, personId: 'me',
-      };
-    }
-    renderScanCalPrompt();
     show('result');
   }).catch(function(err) {
     lastResult = { error: err };
@@ -1460,7 +1527,7 @@ function renderResult(result) {
   if (d.verdict !== 'not_a_scan' && scanCalAnsweredKey !== calKey) {
     if (!pendingScanCal || pendingScanCal.key !== calKey) {
       pendingScanCal = { key: calKey, heading: heading, summary: d.summary || '',
-        scanType: result.scanType, personId: 'me' };
+        scanType: result.scanType, historyId: result.historyId || '', personId: 'me' };
     }
   } else if (scanCalAnsweredKey === calKey) {
     pendingScanCal = null;
@@ -1487,6 +1554,49 @@ $('result-home').addEventListener('click', goHome);
 $('loading-home').addEventListener('click', goHome);
 $('g-home').addEventListener('click', goHome);
 $('bp-home').addEventListener('click', goHome);
+
+/* Ruthy voice choice: device voices per language, saved in this browser. */
+var RUTHY_VOICE_KEY = 'rsr-ruthy-voice-v1';
+function loadRuthyVoices() {
+  try { return JSON.parse(localStorage.getItem(RUTHY_VOICE_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function ruthyVoicesForLanguage() {
+  if (!window.speechSynthesis) return [];
+  var prefix = language + '-';
+  return window.speechSynthesis.getVoices().filter(function (v) {
+    return (v.lang || '').toLowerCase().indexOf(prefix) === 0;
+  });
+}
+function applyRuthyVoice(utterance) {
+  var uri = loadRuthyVoices()[language];
+  if (!uri || !window.speechSynthesis) return;
+  var match = window.speechSynthesis.getVoices().filter(function (v) {
+    return v.voiceURI === uri;
+  })[0];
+  if (match) utterance.voice = match;
+}
+function renderRuthyVoiceChoice() {
+  var s = rt();
+  $('r-voice-heading').textContent = s.voiceChoice;
+  $('r-voice-intro').textContent = s.voiceChoiceIntro;
+  $('r-voice-label').textContent = s.voiceChoice;
+  $('r-voice-preview').textContent = s.voicePreview;
+  $('r-voice-choice').hidden = ruthyPanel !== 'hub';
+  var sel = $('r-voice-select');
+  var saved = loadRuthyVoices()[language] || '';
+  var voices = ruthyVoicesForLanguage();
+  sel.textContent = '';
+  var def = document.createElement('option');
+  def.value = ''; def.textContent = s.voiceDefault; sel.appendChild(def);
+  voices.forEach(function (v) {
+    var o = document.createElement('option');
+    o.value = v.voiceURI; o.textContent = v.name + ' (' + v.lang + ')';
+    sel.appendChild(o);
+  });
+  sel.value = voices.some(function (v) { return v.voiceURI === saved; }) ? saved : '';
+  $('r-voice-status').textContent = voices.length ? '' : s.voiceNone;
+}
 $('read-aloud').addEventListener('click', function() {
   if (speaking) { stopSpeaking(); return; }
   if (!lastResult || lastResult.error || !window.speechSynthesis) return;
@@ -1495,7 +1605,7 @@ $('read-aloud').addEventListener('click', function() {
   d.findings.forEach(function(f, i){ parts.push((i + 1) + '. ' + f.title + '. ' + f.location + '. ' + f.appearance); });
   parts.push(d.uncertainty);
   var utterance = new SpeechSynthesisUtterance(parts.filter(Boolean).join(' '));
-  utterance.lang = t().locale;
+  utterance.lang = t().locale; applyRuthyVoice(utterance);
   utterance.onend = stopSpeaking;
   utterance.onerror = stopSpeaking;
   speaking = true;
@@ -1570,10 +1680,11 @@ function downscaleImage(dataUrl) {
 }
 function saveToHistory(result) {
   if (!result || result.error || !result.description) return;
+  if (!result.historyId) result.historyId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var d = result.description;
   downscaleImage(result.dataUrl).then(function(image) {
     var entry = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      id: result.historyId,
       date: new Date().toISOString(),
       language: language,
       scanType: result.scanType,
@@ -1669,6 +1780,7 @@ function openHistoryEntry(entry) {
   stopSpeaking();
   var d = entry.description || {};
   lastResult = {
+    historyId: entry.id,
     scanType: entry.scanType,
     imageKind: entry.imageKind || null,
     dataUrl: entry.image || '',
@@ -1856,7 +1968,7 @@ $('compare-read-aloud').addEventListener('click', function() {
     d.findings.forEach(function(f, j){ parts.push((j + 1) + '. ' + f.title + '. ' + f.location + '. ' + f.appearance); });
   });
   var utterance = new SpeechSynthesisUtterance(parts.filter(Boolean).join(' '));
-  utterance.lang = t().locale;
+  utterance.lang = t().locale; applyRuthyVoice(utterance);
   utterance.onend = stopSpeaking;
   utterance.onerror = stopSpeaking;
   speaking = true;
@@ -2687,7 +2799,7 @@ $('g-read-aloud').addEventListener('click', function() {
   }
   if (!window.speechSynthesis) return;
   var utterance = new SpeechSynthesisUtterance(glucoseSummaryLines().join(' '));
-  utterance.lang = t().locale;
+  utterance.lang = t().locale; applyRuthyVoice(utterance);
   utterance.onend = utterance.onerror = function() { glucoseSpeaking = false; renderGlucose(); };
   glucoseSpeaking = true; renderGlucose();
   window.speechSynthesis.speak(utterance);
@@ -3345,7 +3457,7 @@ $('bp-read-aloud').addEventListener('click', function() {
   }
   if (!window.speechSynthesis) return;
   var utterance = new SpeechSynthesisUtterance(bpSummaryLines().join(' '));
-  utterance.lang = t().locale;
+  utterance.lang = t().locale; applyRuthyVoice(utterance);
   utterance.onend = utterance.onerror = function() { bpSpeaking = false; renderBp(); };
   bpSpeaking = true; renderBp();
   window.speechSynthesis.speak(utterance);
@@ -3419,7 +3531,8 @@ function currentBackupData() {
   return { glucoseReadings: glucoseReadings, bpReadings: bpReadings,
     glucoseSettings: glucoseSettings, bpSettings: bpSettings,
     profiles: loadProfiles(), period: loadPeriodEntries(),
-    scans: (function(){ try { var v = JSON.parse(window.localStorage.getItem('rsr-ruthy-scans-v1') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })() };
+    scans: (function(){ try { var v = JSON.parse(window.localStorage.getItem('rsr-ruthy-scans-v1') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
+    notes: (function(){ try { var v = JSON.parse(window.localStorage.getItem('rsr-ruthy-notes-v1') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })() };
 }
 function applyBackupData(data) {
   glucoseReadings = data.glucoseReadings; bpReadings = data.bpReadings;
@@ -3428,6 +3541,9 @@ function applyBackupData(data) {
   if (Array.isArray(data.period) && data.period.length) savePeriodEntries(data.period);
   if (Array.isArray(data.scans) && data.scans.length) {
     try { window.localStorage.setItem('rsr-ruthy-scans-v1', JSON.stringify(data.scans)); } catch (e) { /* quota */ }
+  }
+  if (Array.isArray(data.notes) && data.notes.length) {
+    try { window.localStorage.setItem('rsr-ruthy-notes-v1', JSON.stringify(data.notes)); } catch (e) { /* quota */ }
   }
   saveGlucose(); saveBp(); renderGlucose(); renderBp();
   if (typeof renderRuthy === 'function') renderRuthy();
@@ -3510,6 +3626,7 @@ function renderBackup() {
       profiles: pendingBackup.profiles,
       period: pendingBackup.period,
       scans: pendingBackup.scans,
+      notes: pendingBackup.notes,
     });
     pendingBackup = null;
     $(p + '-import-preview').hidden = true;
@@ -3615,7 +3732,7 @@ $('report-send').addEventListener('click', function() {
 /* ---- Ruthy (Routine): care routines, local only ---- */
 var RUTHY_STRINGS = {
   en: {
-    back:'‹ Back to X-Ray', backHub:'‹ Back to Ruthy', title:'Ruthy (Routine)',
+    back:'‹ Back to X-Ray', backHub:'‹ Back to Ruthy', title:'Ruthy — care calendar assistant',
     intro:'Your care routines in one place: glucose and blood pressure, reminders, medication calendar, appointments, a calendar of your readings, care checks and daily sleep, weight and mood. Everything stays in this browser.',
     diary:'Glucose and blood pressure diary', reminders:'Reminders', meds:'Medication calendar',
     appts:'Doctor appointments', calendar:'Calendar of readings',
@@ -3640,6 +3757,15 @@ var RUTHY_STRINGS = {
     medPhotoIntro:'Photograph the recommendations or prescription note. The photo is sent for reading only with your consent below, names and personal data are ignored, and nothing is saved until you check and confirm every medication. Confirmed medications go straight into the Ruthy calendar. Do not include your name in the photo.',
     medConsentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to read the medications. I will not upload personal data such as my name.',
     medPhotoChoose:'Choose a photo', medPhotoTake:'Take a photo',
+    medVoice:'Dictate the recommendations', medVoiceIntro:'Read the doctor recommendations aloud or type them — medications, appointments and readings, e.g. “I have a doctor visit on 20 January”. Only the text is sent for reading, with your consent above; check it before sending and do not say your name. Confirmed medications, appointments and readings go into the calendar. You can also say e.g. “glucose 120 fasting, blood pressure 130 over 85”.', medVoiceStart:'Start dictating', medVoiceStop:'Stop', medVoiceParse:'Read medications and appointments from text', medVoicePlaceholder:'e.g. Metformin 500 mg every day, 60 tablets. I have a doctor visit on 20 January', medVoiceUnsupported:'Voice dictation is not available in this browser — type or paste the text instead.', medVoiceListening:'Listening… speak now.', medVoiceEmpty:'Please dictate or type the recommendations first.', apptConfirm:'Check the appointments', glucoseConfirm:'Check the glucose readings', bpConfirm:'Check the blood-pressure readings', readingsSavedToCalendar:function(n){return n+' reading(s) added to the diary and calendar.';}, readingsConfirmError:'Some readings were not saved: each needs a valid value, date and time.', apptSavedToCalendar:function(n){return n+' appointment(s) added to the Ruthy calendar.';}, apptConfirmError:'Some appointments were not saved: each needs a title and a date.', voiceChoice:'Ruthy voice', voiceChoiceIntro:'Choose the voice Ruthy uses for reading aloud in this language. The list comes from your device; your choice is saved in this browser.', voiceDefault:'Default voice', voicePreview:'▶ Preview voice', voiceSample:'Hello, I am Ruthy. I will read your results aloud.', voiceNone:'No voices for this language on this device — the default voice will be used.',
+    quickDictate:'Add to calendar', quickTitle:'Quick add to calendar', quickIntro:'Tap the microphone and say what the doctor told you — the full transcript is saved as a calendar note (including “stop if…”), and medications, appointments and readings found in it are shown for checking. Or add a note, reminder, medication, appointment or reading straight from the home screen — dictate or type it, check it, then confirm. Notes and reminders stay on this device; medication, appointments and readings are read by AI only with your consent.',
+    quickType:'Type', quickTypes:{voice:'Voice note (doctor recommendations)',note:'Quick note',reminder:'Reminder',med:'Medication',appointment:'Appointment',reading:'Glucose / blood-pressure reading'},
+    quickDate:'Date', quickTime:'Time (optional)', quickText:'Note / dictate here',
+    quickPlaceholder:'e.g. Buy test strips tomorrow. Or: Metformin 500 mg every day, 60 tablets. Doctor visit 20 January. Glucose 120 fasting',
+    quickCheck:'Check', quickConfirm:'Check before adding', quickSave:'Confirm and add to calendar',
+    quickEmpty:'Please dictate or type something first.', quickConsentNeeded:'Please tick the AI consent to read medication, appointments or readings.',
+    quickSaved:'Added to the calendar.', quickNoteSaved:'Note added to the calendar.', quickReminderSaved:'Reminder added to the calendar.',
+    quickError:'Could not add that — please check the date, time and text.',
     medReading:'Reading the recommendations…', medNoFound:'No medications were found in that photo.',
     medExtractFailed:function(m){return 'Could not read the photo: '+m;},
     medConfirm:'Check the medications',
@@ -3664,7 +3790,7 @@ var RUTHY_STRINGS = {
     calendarIntro:'Your glucose and blood-pressure readings, medication, appointments, care checks and daily entries, day by day.',
     calendarEmpty:'No readings yet. Add glucose or blood-pressure readings in the diary and they will appear here.',
     filterShow:'Show:', filterAll:'All', noneFiltered:'Nothing to show for the selected filters.',
-    filters:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointments & examinations',care:'Care checks',daily:'Sleep, weight & mood',reminders:'Reminders',period:'Period',scan:'Scans'},
+    filters:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointments & examinations',care:'Care checks',daily:'Sleep, weight & mood',reminders:'Reminders',period:'Period',scan:'Scans',notes:'Notes'},
     glucose:'Glucose', bp:'Blood pressure',
     careIntro:'A local diary of how your teeth colour and smile, skin and nails look over time. Educational and cosmetic only — not a diagnosis. A photo stays in this browser and is never uploaded.',
     careType:'Check type', careTypes:{teeth:'Teeth colour / smile',skin:'Skin',nails:'Nails'},
@@ -3675,7 +3801,7 @@ var RUTHY_STRINGS = {
     disclaimer:'Educational prototype only — not a diagnosis and no medication or dose advice.'
   },
   pl: {
-    back:'‹ Wróć do X-Ray', backHub:'‹ Wróć do Ruthy', title:'Ruthy (Routine — rutyna)',
+    back:'‹ Wróć do X-Ray', backHub:'‹ Wróć do Ruthy', title:'Ruthy — asystentka kalendarza pielęgnacyjnego',
     intro:'Twoje rutyny pielęgnacyjne w jednym miejscu: cukier i ciśnienie, przypomnienia, kalendarz leków, wizyty, kalendarz pomiarów, kontrole pielęgnacyjne oraz sen, waga i nastrój. Wszystko zostaje w tej przeglądarce.',
     diary:'Dziennik cukru i ciśnienia krwi', reminders:'Przypomnienia', meds:'Kalendarz leków',
     appts:'Wizyty lekarskie', calendar:'Kalendarz pomiarów',
@@ -3700,6 +3826,15 @@ var RUTHY_STRINGS = {
     medPhotoIntro:'Sfotografuj zalecenia lub kartkę z receptą. Zdjęcie jest wysyłane do odczytania tylko za zgodą poniżej, imiona i dane osobowe są ignorowane, a nic nie zapisuje się, dopóki nie sprawdzisz i nie potwierdzisz każdego leku. Potwierdzone leki trafiają od razu do kalendarza Ruthy. Nie umieszczaj na zdjęciu swojego nazwiska.',
     medConsentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu odczytania leków. Nie wgram danych osobowych, np. imienia i nazwiska.',
     medPhotoChoose:'Wybierz zdjęcie', medPhotoTake:'Zrób zdjęcie',
+    medVoice:'Podyktuj zalecenia', medVoiceIntro:'Przeczytaj zalecenia lekarza na głos albo wpisz je — leki, wizyty i pomiary, np. „mam wizytę u lekarza 20 stycznia”. Wysyłany jest tylko tekst, za zgodą powyżej; sprawdź go przed wysłaniem i nie podawaj nazwiska. Potwierdzone leki, wizyty i pomiary trafią do kalendarza. Możesz też powiedzieć np. „cukier 120 na czczo, ciśnienie 130 na 85”.', medVoiceStart:'Zacznij dyktować', medVoiceStop:'Stop', medVoiceParse:'Odczytaj leki i wizyty z tekstu', medVoicePlaceholder:'np. Metformina 500 mg codziennie, 60 tabletek. Mam wizytę u lekarza 20 stycznia', medVoiceUnsupported:'Dyktowanie głosowe nie jest dostępne w tej przeglądarce — wpisz lub wklej tekst.', medVoiceListening:'Słucham… mów teraz.', medVoiceEmpty:'Najpierw podyktuj lub wpisz zalecenia.', apptConfirm:'Sprawdź wizyty', glucoseConfirm:'Sprawdź pomiary cukru', bpConfirm:'Sprawdź pomiary ciśnienia', readingsSavedToCalendar:function(n){return 'Dodano do dziennika i kalendarza: '+n+' pomiar(y/ów).';}, readingsConfirmError:'Część pomiarów nie została zapisana: każdy potrzebuje prawidłowej wartości, daty i godziny.', apptSavedToCalendar:function(n){return 'Dodano do kalendarza Ruthy: '+n+' wizyt(a/y).';}, apptConfirmError:'Część wizyt nie została zapisana: każda potrzebuje tytułu i daty.', voiceChoice:'Głos Ruthy', voiceChoiceIntro:'Wybierz głos, którym Ruthy czyta na głos w tym języku. Lista pochodzi z Twojego urządzenia; wybór zapisuje się w tej przeglądarce.', voiceDefault:'Głos domyślny', voicePreview:'▶ Posłuchaj głosu', voiceSample:'Cześć, jestem Ruthy. Przeczytam Ci wyniki na głos.', voiceNone:'Brak głosów dla tego języka na tym urządzeniu — użyty zostanie głos domyślny.',
+    quickDictate:'Dodaj do kalendarza', quickTitle:'Szybka notatka do kalendarza', quickIntro:'Dotknij mikrofonu i powiedz, co powiedział lekarz — cała transkrypcja zapisze się jako notatka w kalendarzu (także „przestać, jeśli…”), a znalezione leki, wizyty i pomiary pokażą się do sprawdzenia. Możesz też dodać notatkę, przypomnienie, lek, wizytę lub pomiar prosto ze strony głównej — podyktuj lub wpisz, sprawdź i potwierdź. Notatki i przypomnienia zostają na tym urządzeniu; leki, wizyty i pomiary odczytuje AI tylko za Twoją zgodą.',
+    quickType:'Rodzaj', quickTypes:{voice:'Notatka głosowa (zalecenia lekarza)',note:'Szybka notatka',reminder:'Przypomnienie',med:'Lek',appointment:'Wizyta',reading:'Pomiar cukru / ciśnienia'},
+    quickDate:'Data', quickTime:'Godzina (opcjonalnie)', quickText:'Notatka / dyktuj tutaj',
+    quickPlaceholder:'np. Kupić paski jutro. Albo: Metformina 500 mg codziennie, 60 tabletek. Wizyta u lekarza 20 stycznia. Cukier 120 na czczo',
+    quickCheck:'Sprawdź', quickConfirm:'Sprawdź przed dodaniem', quickSave:'Potwierdź i dodaj do kalendarza',
+    quickEmpty:'Najpierw podyktuj lub wpisz coś.', quickConsentNeeded:'Zaznacz zgodę AI, aby odczytać leki, wizyty lub pomiary.',
+    quickSaved:'Dodano do kalendarza.', quickNoteSaved:'Notatka dodana do kalendarza.', quickReminderSaved:'Przypomnienie dodane do kalendarza.',
+    quickError:'Nie udało się dodać — sprawdź datę, godzinę i tekst.',
     medReading:'Odczytuję zalecenia…', medNoFound:'Na tym zdjęciu nie znaleziono leków.',
     medExtractFailed:function(m){return 'Nie udało się odczytać zdjęcia: '+m;},
     medConfirm:'Sprawdź leki',
@@ -3724,7 +3859,7 @@ var RUTHY_STRINGS = {
     calendarIntro:'Twoje pomiary cukru i ciśnienia, leki, wizyty, kontrole pielęgnacyjne i wpisy dzienne, dzień po dniu.',
     calendarEmpty:'Brak pomiarów. Dodaj pomiary cukru lub ciśnienia w dzienniku, a pojawią się tutaj.',
     filterShow:'Pokaż:', filterAll:'Wszystko', noneFiltered:'Brak wpisów dla wybranych filtrów.',
-    filters:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Leki',appointments:'Wizyty i badania',care:'Kontrole pielęgnacyjne',daily:'Sen, waga i nastrój',reminders:'Przypomnienia',period:'Miesiączka',scan:'Zdjęcia medyczne'},
+    filters:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Leki',appointments:'Wizyty i badania',care:'Kontrole pielęgnacyjne',daily:'Sen, waga i nastrój',reminders:'Przypomnienia',period:'Miesiączka',scan:'Zdjęcia medyczne',notes:'Notatki'},
     glucose:'Cukier', bp:'Ciśnienie krwi',
     careIntro:'Lokalny dziennik wyglądu koloru zębów i uśmiechu, skóry i paznokci w czasie. Tylko edukacyjnie i kosmetycznie — to nie diagnoza. Zdjęcie zostaje w tej przeglądarce i nigdy nie jest wysyłane.',
     careType:'Rodzaj kontroli', careTypes:{teeth:'Kolor zębów / uśmiech',skin:'Skóra',nails:'Paznokcie'},
@@ -3735,7 +3870,7 @@ var RUTHY_STRINGS = {
     disclaimer:'Tylko prototyp edukacyjny — to nie diagnoza i nie porada o lekach ani dawkach.'
   },
   ga: {
-    back:'‹ Ar ais chuig X-Ray', backHub:'‹ Ar ais chuig Ruthy', title:'Ruthy (Routine — gnáthamh)',
+    back:'‹ Ar ais chuig X-Ray', backHub:'‹ Ar ais chuig Ruthy', title:'Ruthy — cúntóir féilire cúraim',
     intro:'Do ghnáthaimh chúraim in aon áit amháin: glúcós agus brú fola, meabhrúcháin, féilire cógais, coinní, féilire de do léamha, seiceálacha cúraim agus codladh, meáchan agus giúmar laethúil. Fanann gach rud sa bhrabhsálaí seo.',
     diary:'Dialann glúcóis agus brú fola', reminders:'Meabhrúcháin', meds:'Féilire cógais',
     appts:'Coinní dochtúra', calendar:'Féilire léamha',
@@ -3760,6 +3895,15 @@ var RUTHY_STRINGS = {
     medPhotoIntro:'Tóg grianghraf de na moltaí nó den nóta oideas. Ní sheoltar an grianghraf lena léamh ach le do thoiliú thíos, déantar neamhaird d’ainmneacha agus de shonraí pearsanta, agus ní shábháiltear aon rud go seiceálann agus go ndeimhníonn tú gach cógas. Téann cógais deimhnithe díreach isteach i bhféilire Ruthy. Ná cuir d’ainm sa ghrianghraf.',
     medConsentText:'Aontaím go seolfar mo ghrianghraf tríd an gcúltaca RSR chuig soláthraí AI seachtrach (OpenAI) chun na cógais a léamh. Ní uaslódálfaidh mé sonraí pearsanta amhail m’ainm.',
     medPhotoChoose:'Roghnaigh grianghraf', medPhotoTake:'Tóg grianghraf',
+    medVoice:'Deachtaigh na moltaí', medVoiceIntro:'Léigh moltaí an dochtúra os ard nó clóscríobh iad — cógais, coinní agus léamha, m.sh. “tá coinne dochtúra agam ar 20 Eanáir”. Ní sheoltar ach an téacs, le do thoiliú thuas; seiceáil é roimh sheoladh agus ná habair d’ainm. Téann cógais, coinní agus léamha deimhnithe isteach san fhéilire. Is féidir leat a rá freisin m.sh. “glúcós 120 ar troscadh, brú fola 130 ar 85”.', medVoiceStart:'Tosaigh ag deachtú', medVoiceStop:'Stop', medVoiceParse:'Léigh cógais agus coinní ón téacs', medVoicePlaceholder:'m.sh. Metformin 500 mg gach lá, 60 táibléad. Tá coinne dochtúra agam ar 20 Eanáir', medVoiceUnsupported:'Níl deachtú gutha ar fáil sa bhrabhsálaí seo — clóscríobh nó greamaigh an téacs.', medVoiceListening:'Ag éisteacht… labhair anois.', medVoiceEmpty:'Deachtaigh nó clóscríobh na moltaí ar dtús.', apptConfirm:'Seiceáil na coinní', glucoseConfirm:'Seiceáil na léamha glúcóis', bpConfirm:'Seiceáil na léamha brú fola', readingsSavedToCalendar:function(n){return 'Cuireadh '+n+' léamh leis an dialann agus leis an bhféilire.';}, readingsConfirmError:'Níor sábháladh roinnt léamha: teastaíonn luach, dáta agus am bailí ó gach ceann.', apptSavedToCalendar:function(n){return 'Cuireadh '+n+' coinne le féilire Ruthy.';}, apptConfirmError:'Níor sábháladh roinnt coinní: teastaíonn teideal agus dáta ó gach ceann.', voiceChoice:'Guth Ruthy', voiceChoiceIntro:'Roghnaigh an guth a úsáideann Ruthy chun léamh os ard sa teanga seo. Tagann an liosta ó do ghléas; sábháiltear do rogha sa bhrabhsálaí seo.', voiceDefault:'Guth réamhshocraithe', voicePreview:'▶ Éist leis an nguth', voiceSample:'Dia duit, is mise Ruthy. Léifidh mé do thorthaí os ard.', voiceNone:'Níl guthanna don teanga seo ar an ngléas seo — úsáidfear an guth réamhshocraithe.',
+    quickDictate:'Cuir leis an bhféilire', quickTitle:'Cuir go tapa leis an bhféilire', quickIntro:'Tapáil an micreafón agus abair cad a dúirt an dochtúir — sábhálfar an tras-scríbhinn iomlán mar nóta féilire (lena n-áirítear “stop má…”), agus taispeánfar cógais, coinní agus léamha a aimsítear inti le seiceáil. Nó cuir nóta, meabhrúchán, cógas, coinne nó léamh díreach ón leathanach baile — deachtaigh nó clóscríobh é, seiceáil é, ansin deimhnigh. Fanann nótaí agus meabhrúcháin ar an ngléas seo; ní léann AI cógais, coinní agus léamha ach le do thoiliú.',
+    quickType:'Cineál', quickTypes:{voice:'Nóta gutha (moltaí dochtúra)',note:'Nóta tapa',reminder:'Meabhrúchán',med:'Cógas',appointment:'Coinne',reading:'Léamh glúcóis / brú fola'},
+    quickDate:'Dáta', quickTime:'Am (roghnach)', quickText:'Nóta / deachtaigh anseo',
+    quickPlaceholder:'m.sh. Ceannaigh stiallacha amárach. Nó: Metformin 500 mg gach lá, 60 táibléad. Coinne dochtúra 20 Eanáir. Glúcós 120 ar troscadh',
+    quickCheck:'Seiceáil', quickConfirm:'Seiceáil roimh chur leis', quickSave:'Deimhnigh agus cuir leis an bhféilire',
+    quickEmpty:'Deachtaigh nó clóscríobh rud éigin ar dtús.', quickConsentNeeded:'Cuir tic sa toiliú AI chun cógais, coinní nó léamha a léamh.',
+    quickSaved:'Cuireadh leis an bhféilire é.', quickNoteSaved:'Cuireadh an nóta leis an bhféilire.', quickReminderSaved:'Cuireadh an meabhrúchán leis an bhféilire.',
+    quickError:'Níorbh fhéidir é a chur leis — seiceáil an dáta, an t-am agus an téacs.',
     medReading:'Ag léamh na moltaí…', medNoFound:'Níor aimsíodh aon chógas sa ghrianghraf sin.',
     medExtractFailed:function(m){return 'Níorbh fhéidir an grianghraf a léamh: '+m;},
     medConfirm:'Seiceáil na cógais',
@@ -3784,7 +3928,7 @@ var RUTHY_STRINGS = {
     calendarIntro:'Do léamha glúcóis agus brú fola, cógas, coinní, seiceálacha cúraim agus iontrálacha laethúla, lá i ndiaidh lae.',
     calendarEmpty:'Níl aon léamha go fóill. Cuir léamha glúcóis nó brú fola leis sa dialann agus beidh siad le feiceáil anseo.',
     filterShow:'Taispeáin:', filterAll:'Gach rud', noneFiltered:'Níl aon rud le taispeáint do na scagairí roghnaithe.',
-    filters:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinní & scrúduithe',care:'Seiceálacha cúraim',daily:'Codladh, meáchan & giúmar',reminders:'Meabhrúcháin',period:'Míosta',scan:'Scantaí'},
+    filters:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinní & scrúduithe',care:'Seiceálacha cúraim',daily:'Codladh, meáchan & giúmar',reminders:'Meabhrúcháin',period:'Míosta',scan:'Scantaí',notes:'Nótaí'},
     glucose:'Glúcós', bp:'Brú fola',
     careIntro:'Dialann áitiúil ar dhath do chuid fiacla agus do mheangadh, do chraiceann agus d’ingne le himeacht ama. Oideachasúil agus cosmaideach amháin — ní diagnóis í. Fanann grianghraf sa bhrabhsálaí seo agus ní sheoltar riamh é.',
     careType:'Cineál seiceála', careTypes:{teeth:'Dath fiacla / meangadh',skin:'Craiceann',nails:'Ingne'},
@@ -3800,7 +3944,7 @@ var R_KEYS = {
   reminders:'rsr-ruthy-reminders-v1', meds:'rsr-ruthy-medications-v1',
   doses:'rsr-ruthy-dose-log-v1', appts:'rsr-ruthy-appointments-v1',
   care:'rsr-ruthy-care-v1', daily:'rsr-ruthy-daily-v1',
-  profiles:'rsr-ruthy-profiles-v1', period:'rsr-ruthy-period-v1', scans:'rsr-ruthy-scans-v1'
+  profiles:'rsr-ruthy-profiles-v1', period:'rsr-ruthy-period-v1', scans:'rsr-ruthy-scans-v1', notes:'rsr-ruthy-notes-v1'
 };
 function rLoad(key) {
   try { var v = JSON.parse(window.localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
@@ -3811,8 +3955,10 @@ function rSave(key, list) {
 }
 var ruthyPanel = 'hub';
 // Calendar filters: null = All (default); otherwise list of selected types.
-var R_CAL_TYPES = ['glucose','bp','scan','period','meds','appointments','care','daily','reminders'];
-var ruthyCalPerson = 'all'; // 'all' = whole family, otherwise a personId
+var R_CAL_TYPES = ['glucose','bp','scan','period','meds','appointments','care','daily','reminders','notes'];
+var ruthyCalPersons = null; // null = whole family, otherwise selected personIds
+var ruthyCalPersonOpen = false;
+function rCalPersonMatches(personId) { return !ruthyCalPersons || ruthyCalPersons.indexOf(personId || 'me') >= 0; }
 var ruthyCalFilters = null;
 var ruthyCalFilterOpen = false;
 // Month calendar state: visible month (YYYY-MM) and selected day.
@@ -3820,7 +3966,7 @@ var ruthyCalMonth = rToday().slice(0, 7);
 var ruthyCalSelected = rToday();
 var R_CAL_COLORS = { glucose:'#e91e63', bp:'#1976d2', meds:'#2e7d32',
   appointments:'#f9a825', care:'#8e24aa', daily:'#00838f', reminders:'#fb8c00',
-  period:'#b71c1c', scan:'#0ea6aa' };
+  period:'#b71c1c', scan:'#0ea6aa', notes:'#6d4c41' };
 function rCalShow(type) { return !ruthyCalFilters || ruthyCalFilters.indexOf(type) >= 0; }
 function rCalChips(s) {
   // Expandable dropdown: All, or ticked types only.
@@ -3834,16 +3980,23 @@ function rCalChips(s) {
       '<input type="checkbox" data-r-filter-check="' + value + '"' + (checked ? ' checked' : '') + '> ' +
       rEsc(label) + '</label>';
   }
-  var personOptions = '<option value="all"' +
-    (ruthyCalPerson === 'all' ? ' selected' : '') + '>' + rEsc(ft().allFamily) + '</option>' +
-    loadProfiles().map(function (profile) {
-      return '<option value="' + rEsc(profile.id) + '"' +
-        (ruthyCalPerson === profile.id ? ' selected' : '') + '>' +
-        rEsc(profileDisplayName(profile)) + '</option>';
-    }).join('');
-  return '<label style="display:flex;gap:9px;align-items:center;margin:10px 0;font-weight:700;border:1.5px solid #f28bb4;border-radius:14px;padding:8px 12px">' +
-    rEsc(ft().person) + ': <select data-r-cal-person style="flex:1">' + personOptions + '</select></label>' +
-    '<details' + (ruthyCalFilterOpen ? ' open' : '') + ' style="margin:10px 0;border:1.5px solid #f28bb4;border-radius:14px;padding:8px 12px">' +
+  var profiles = loadProfiles();
+  var personSummary = !ruthyCalPersons ? ft().allFamily
+    : (ruthyCalPersons.length ? profiles.filter(function (pr) { return ruthyCalPersons.indexOf(pr.id) >= 0; })
+        .map(profileDisplayName).join(', ') : '—');
+  function personRow(value, label, checked, bold) {
+    return '<label style="display:flex;gap:9px;align-items:center;padding:7px 4px;cursor:pointer' +
+      (bold ? ';font-weight:700;border-bottom:1px solid var(--line)' : '') + '">' +
+      '<input type="checkbox" data-r-cal-person-check="' + rEsc(value) + '"' + (checked ? ' checked' : '') + '> ' +
+      rEsc(label) + '</label>';
+  }
+  return '<details data-r-person-details' + (ruthyCalPersonOpen ? ' open' : '') + ' style="margin:10px 0;border:1.5px solid #f28bb4;border-radius:14px;padding:8px 12px">' +
+    '<summary style="cursor:pointer;font-weight:700">' + rEsc(ft().person) + ': ' + rEsc(personSummary) + '</summary>' +
+    '<div style="margin-top:6px">' +
+    personRow('all', ft().allFamily, !ruthyCalPersons, true) +
+    profiles.map(function (pr) { return personRow(pr.id, profileDisplayName(pr), rCalPersonMatches(pr.id)); }).join('') +
+    '</div></details>' +
+    '<details data-r-filter-details' + (ruthyCalFilterOpen ? ' open' : '') + ' style="margin:10px 0;border:1.5px solid #f28bb4;border-radius:14px;padding:8px 12px">' +
     '<summary style="cursor:pointer;font-weight:700">' + rEsc(s.filterShow) + ' ' + rEsc(summary) + '</summary>' +
     '<div style="margin-top:6px">' +
     row('all', s.filterAll, !ruthyCalFilters, true) +
@@ -3873,6 +4026,8 @@ function renderRuthy() {
   $('r-back').hidden = ruthyPanel === 'hub';
   $('r-title').textContent = s.title;
   $('r-intro').textContent = s.intro;
+  $('r-open-voice-label').textContent = s.quickDictate;
+  $('r-open-voice').setAttribute('aria-label', s.quickTitle);
   $('r-open-diary').textContent = s.diary;
   $('r-open-reminders').textContent = s.reminders;
   $('r-open-meds').textContent = s.meds;
@@ -3888,6 +4043,7 @@ function renderRuthy() {
     $('r-panel-' + name).hidden = ruthyPanel !== name;
   });
   $('r-hub').hidden = ruthyPanel !== 'hub';
+  renderRuthyVoiceChoice();
   // Person selectors in every form; the user profile is always first.
   [['r-rem-person','r-rem-person-label'],['r-med-person','r-med-person-label'],
    ['r-med-confirm-person','r-med-confirm-person-label'],
@@ -3960,11 +4116,18 @@ function renderRuthy() {
   $('r-med-take').textContent = s.medPhotoTake;
   $('r-med-choose').disabled = !$('r-med-consent').checked;
   $('r-med-take').disabled = !$('r-med-consent').checked;
+  $('r-med-voice-heading').textContent = s.medVoice;
+  $('r-med-voice-intro').textContent = s.medVoiceIntro;
+  $('r-med-voice-label').textContent = s.medVoice;
+  $('r-med-voice-text').placeholder = s.medVoicePlaceholder;
+  $('r-med-voice-start').textContent = s.medVoiceStart;
+  $('r-med-voice-parse').textContent = s.medVoiceParse;
+  $('r-med-voice-parse').disabled = !$('r-med-consent').checked;
   $('r-med-confirm-heading').textContent = s.medConfirm;
   $('r-med-confirm-intro').textContent = s.medConfirmIntro;
   $('r-med-save-confirmed').textContent = s.saveConfirmedMeds;
   $('r-med-discard').textContent = s.discard;
-  if (typeof pendingMeds !== 'undefined' && pendingMeds && pendingMeds.length) renderMedConfirmTable();
+  if (typeof pendingMeds !== 'undefined' && ((pendingMeds && pendingMeds.length) || (typeof pendingAppts !== 'undefined' && pendingAppts && pendingAppts.length))) renderMedConfirmTable();
   var freqSel = $('r-med-frequency');
   if (!freqSel.options.length) {
     RSRRuthy.MED_FREQUENCIES.forEach(function (k) {
@@ -4066,7 +4229,7 @@ function renderRuthy() {
     glucose: rLoad(G_READINGS_KEY), bloodPressure: rLoad(BP_READINGS_KEY),
     care: rLoad(R_KEYS.care), daily: rLoad(R_KEYS.daily),
     doses: doseLog, appointments: rLoad(R_KEYS.appts),
-    period: rLoad(R_KEYS.period), scans: rLoad(R_KEYS.scans)
+    period: rLoad(R_KEYS.period), scans: rLoad(R_KEYS.scans), notes: rLoad(R_KEYS.notes)
   });
   var dayByDate = {};
   days.forEach(function (d) { dayByDate[d.date] = d; });
@@ -4074,12 +4237,12 @@ function renderRuthy() {
   // medication schedule repeat, so they appear on their days even when
   // nothing was saved for that date.
   function rCalLines(date) {
-    var day = dayByDate[date] || { glucose: [], bloodPressure: [], care: [], daily: [], appointments: [], period: [], scans: [] };
+    var day = dayByDate[date] || { glucose: [], bloodPressure: [], care: [], daily: [], appointments: [], period: [], scans: [], notes: [] };
     var lines = [];
-    function push(type, time, text, personId) {
+    function push(type, time, text, personId, scanLink) {
       var pid = personId || 'me';
-      if (ruthyCalPerson !== 'all' && pid !== ruthyCalPerson) return;
-      lines.push({ type: type, time: time || '', personId: pid,
+      if (!rCalPersonMatches(pid)) return;
+      lines.push({ type: type, time: time || '', personId: pid, scanLink: scanLink || null,
         text: text + ' · ' + personName(pid) });
     }
     if (rCalShow('reminders')) {
@@ -4117,7 +4280,11 @@ function renderRuthy() {
     });
     if (rCalShow('scan')) (day.scans || []).forEach(function (entry) {
       push('scan', entry.time, (entry.time ? entry.time + ' · ' : '') + entry.heading +
-        (entry.summary ? ' · ' + entry.summary : ''), entry.personId);
+        (entry.summary ? ' · ' + entry.summary : ''), entry.personId,
+        { historyId: entry.historyId || '', heading: entry.heading, summary: entry.summary || '' });
+    });
+    if (rCalShow('notes')) (day.notes || []).forEach(function (entry) {
+      push('notes', entry.time, (entry.time ? entry.time + ' · ' : '') + s.filters.notes + ' · ' + entry.text, entry.personId);
     });
     if (rCalShow('period')) (day.period || []).forEach(function (entry) {
       push('period', '', ft().period + (entry.note ? ' · ' + entry.note : ''), entry.personId);
@@ -4166,7 +4333,11 @@ function renderRuthy() {
     return '<div class="r-cal-dayhead">' + rEsc(label) + ' · ' + rEsc(date) + '</div>' +
       (lines.length ? lines.map(function (l) {
         return '<div class="r-cal-line"><span class="r-cal-dot" style="background:' +
-          R_CAL_COLORS[l.type] + '"></span><span>' + rEsc(l.text) + '</span></div>';
+          R_CAL_COLORS[l.type] + '"></span><span>' + rEsc(l.text) +
+          (l.scanLink ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
+            rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
+            '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
+          '</span></div>';
       }).join('') : '<p class="hint" style="text-align:left">' +
         rEsc(ruthyCalFilters ? s.noneFiltered : s.noneYet) + '</p>');
   }
@@ -4178,7 +4349,10 @@ function renderRuthy() {
         var lines = rCalLines(day.date);
         return lines.length
           ? '<div class="verdict"><strong>' + rEsc(day.date) + '</strong><br>' +
-            lines.map(function (l) { return rEsc(l.text); }).join('<br>') + '</div>'
+            lines.map(function (l) { return rEsc(l.text) + (l.scanLink
+              ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
+                rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
+                '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : ''); }).join('<br>') + '</div>'
           : '';
       }).filter(Boolean);
   $('r-calendar-list').innerHTML = calDays.length
@@ -4190,7 +4364,7 @@ function renderRuthy() {
   var upcomingLines = (rCalShow('appointments')
     ? appts.filter(function (a) {
         return a.date > ruthyCalSelected &&
-          (ruthyCalPerson === 'all' || (a.personId || 'me') === ruthyCalPerson);
+          rCalPersonMatches(a.personId);
       }).slice(0, 3) : [])
     .map(function (a) {
       return a.date + (a.time ? ' ' + a.time : '') + ' · ' + s.apptKinds[a.kind] + ' · ' +
@@ -4338,6 +4512,16 @@ $('r-home').addEventListener('click', function () {
   ruthyPanel = 'hub';
   show('home');
 });
+$('r-open-voice').addEventListener('click', function () {
+  ruthyPanel = 'hub';
+  show('home');
+  $('quick-type').value = 'voice';
+  $('quick-panel').hidden = false;
+  $('quick-add-open').setAttribute('aria-expanded', 'true');
+  renderQuickAdd();
+  $('quick-panel').scrollIntoView();
+  $('quick-text').focus();
+});
 $('r-open-diary').addEventListener('click', openDiary);
 $('r-open-reminders').addEventListener('click', function () { rShowPanel('reminders'); });
 $('r-open-meds').addEventListener('click', function () { rShowPanel('meds'); });
@@ -4449,10 +4633,14 @@ $('r-med-add').addEventListener('click', function () {
    nothing saves without confirmation; confirmed meds go straight into
    the Ruthy calendar (they are part of the medication schedule). */
 var pendingMeds = [];
+var pendingAppts = [];
+var pendingDictGlucose = [];
+var pendingDictBp = [];
 function setMedConsentEnabled() {
   var ok = $('r-med-consent').checked;
   $('r-med-choose').disabled = !ok;
   $('r-med-take').disabled = !ok;
+  $('r-med-voice-parse').disabled = !ok;
 }
 function renderMedConfirmTable() {
   var s = rt();
@@ -4505,8 +4693,130 @@ function renderMedConfirmTable() {
     cell(conf);
     table.appendChild(tr);
   });
-  $('r-med-confirm-wrap').hidden = pendingMeds.length === 0;
+  $('r-med-confirm-wrap').hidden = pendingMeds.length === 0 && pendingAppts.length === 0 && pendingDictGlucose.length === 0 && pendingDictBp.length === 0;
+  renderApptConfirmTable();
+  renderReadingConfirmTables();
 }
+function renderApptConfirmTable() {
+  var s = rt();
+  $('r-appt-confirm-heading').textContent = s.apptConfirm;
+  $('r-appt-confirm-heading').hidden = pendingAppts.length === 0;
+  var table = $('r-appt-confirm-table'); table.textContent = '';
+  if (!pendingAppts.length) return;
+  var head = document.createElement('tr');
+  [s.include, s.apptTitle, s.apptDate, s.apptTime, s.apptType, s.apptPlace, s.confidence]
+    .forEach(function (h) {
+      var th = document.createElement('th'); th.textContent = h; head.appendChild(th);
+    });
+  table.appendChild(head);
+  pendingAppts.forEach(function (a, i) {
+    var tr = document.createElement('tr');
+    function cell(node) { var td = document.createElement('td'); td.appendChild(node); tr.appendChild(td); }
+    function input(type, value, cls) {
+      var n = document.createElement('input'); n.type = type;
+      n.value = value == null ? '' : value; n.className = cls;
+      n.dataset.index = String(i); return n;
+    }
+    var include = input('checkbox', '', 'r-ac-inc'); include.checked = true;
+    cell(include);
+    cell(input('text', a.title, 'r-ac-title'));
+    cell(input('date', a.date, 'r-ac-date'));
+    cell(input('time', a.time, 'r-ac-time'));
+    var typeSel = document.createElement('select');
+    typeSel.className = 'r-ac-type'; typeSel.dataset.index = String(i);
+    RSRRuthy.DOCTOR_TYPES.forEach(function (dt) {
+      var o = document.createElement('option'); o.value = dt;
+      o.textContent = s.doctorTypes[dt] || dt;
+      if (dt === a.doctorType) o.selected = true;
+      typeSel.appendChild(o);
+    });
+    cell(typeSel);
+    cell(input('text', a.place, 'r-ac-place'));
+    var conf = document.createElement('span');
+    conf.textContent = a.confidence + (a.confidence === 'low' ? ' · ' + s.check : '');
+    if (a.confidence === 'low') conf.className = 'g-check';
+    cell(conf);
+    table.appendChild(tr);
+  });
+}
+function rNowTime() {
+  var d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function renderReadingConfirmTables() {
+  var s = rt();
+  function build(tableId, headingId, heading, rows, headers, cellsFn) {
+    $(headingId).textContent = heading;
+    $(headingId).hidden = rows.length === 0;
+    var table = $(tableId); table.textContent = '';
+    if (!rows.length) return;
+    var head = document.createElement('tr');
+    headers.forEach(function (h) {
+      var th = document.createElement('th'); th.textContent = h; head.appendChild(th);
+    });
+    table.appendChild(head);
+    rows.forEach(function (r, i) {
+      var tr = document.createElement('tr');
+      function cell(node) { var td = document.createElement('td'); td.appendChild(node); tr.appendChild(td); }
+      function input(type, value, cls) {
+        var n = document.createElement('input'); n.type = type;
+        n.value = value == null ? '' : value; n.className = cls;
+        n.dataset.index = String(i); return n;
+      }
+      var include = input('checkbox', '', cellsFn.incCls); include.checked = true;
+      cell(include);
+      cellsFn(r, i, cell, input);
+      var conf = document.createElement('span');
+      conf.textContent = r.confidence + (r.confidence === 'low' ? ' · ' + s.check : '');
+      if (r.confidence === 'low') conf.className = 'g-check';
+      cell(conf);
+      table.appendChild(tr);
+    });
+  }
+  build('r-glucose-confirm-table', 'r-glucose-confirm-heading', s.glucoseConfirm,
+    pendingDictGlucose,
+    [s.include, gt().date, gt().time, gt().value, gt().unit, gt().context, s.confidence],
+    Object.assign(function (r, i, cell, input) {
+      cell(input('date', r.date || rToday(), 'r-gc-date'));
+      cell(input('time', r.time || rNowTime(), 'r-gc-time'));
+      var val = input('number', r.value, 'r-gc-value'); val.step = 'any'; val.inputMode = 'decimal';
+      cell(val);
+      var unit = document.createElement('select');
+      unit.className = 'r-gc-unit'; unit.dataset.index = String(i);
+      ['mg/dl', 'mmol/l'].forEach(function (u) {
+        var o = document.createElement('option'); o.value = u; o.textContent = u;
+        if (u === r.unit) o.selected = true; unit.appendChild(o);
+      });
+      cell(unit);
+      var ctx = document.createElement('select');
+      ctx.className = 'r-gc-context'; ctx.dataset.index = String(i);
+      G.CONTEXTS.forEach(function (c) {
+        var o = document.createElement('option'); o.value = c;
+        o.textContent = gt().contexts[c] || c;
+        if (c === r.context) o.selected = true; ctx.appendChild(o);
+      });
+      cell(ctx);
+    }, { incCls: 'r-gc-inc' }));
+  build('r-bp-confirm-table', 'r-bp-confirm-heading', s.bpConfirm,
+    pendingDictBp,
+    [s.include, bpt().date, bpt().time, bpt().systolic, bpt().diastolic, bpt().pulse, bpt().context, s.confidence],
+    Object.assign(function (r, i, cell, input) {
+      cell(input('date', r.date || rToday(), 'r-bpc-date'));
+      cell(input('time', r.time || rNowTime(), 'r-bpc-time'));
+      cell(input('number', r.systolic, 'r-bpc-sys'));
+      cell(input('number', r.diastolic, 'r-bpc-dia'));
+      cell(input('number', r.pulse, 'r-bpc-pulse'));
+      var ctx = document.createElement('select');
+      ctx.className = 'r-bpc-context'; ctx.dataset.index = String(i);
+      BP.CONTEXTS.forEach(function (c) {
+        var o = document.createElement('option'); o.value = c;
+        o.textContent = bpt().contexts[c] || c;
+        if (c === r.context) o.selected = true; ctx.appendChild(o);
+      });
+      cell(ctx);
+    }, { incCls: 'r-bpc-inc' }));
+}
+
 function extractMedications(file) {
   if (!file) return;
   var s = rt();
@@ -4524,6 +4834,75 @@ function extractMedications(file) {
       ? t().dailyLimit : s.medExtractFailed(err.message);
   }).then(function () { setMedConsentEnabled(); });
 }
+
+$('r-voice-select').addEventListener('change', function () {
+  var all = loadRuthyVoices();
+  if ($('r-voice-select').value) all[language] = $('r-voice-select').value;
+  else delete all[language];
+  try { localStorage.setItem(RUTHY_VOICE_KEY, JSON.stringify(all)); } catch (e) {}
+});
+$('r-voice-preview').addEventListener('click', function () {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  var utterance = new SpeechSynthesisUtterance(rt().voiceSample);
+  utterance.lang = t().locale; applyRuthyVoice(utterance);
+  window.speechSynthesis.speak(utterance);
+});
+if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
+  window.speechSynthesis.addEventListener('voiceschanged', function () {
+    if (!$('ruthy').hidden) renderRuthyVoiceChoice();
+  });
+}
+var medRecognition = null;
+$('r-med-voice-start').addEventListener('click', function () {
+  var s = rt();
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $('r-med-voice-status').textContent = s.medVoiceUnsupported; return; }
+  if (medRecognition) { medRecognition.stop(); return; }
+  var rec = new SR();
+  rec.lang = language === 'pl' ? 'pl-PL' : language === 'ga' ? 'ga-IE' : 'en-US';
+  rec.interimResults = true; rec.continuous = true;
+  var base = $('r-med-voice-text').value;
+  rec.onresult = function (ev) {
+    var finalText = ''; var interim = '';
+    for (var i = 0; i < ev.results.length; i++) {
+      if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript + ' ';
+      else interim += ev.results[i][0].transcript;
+    }
+    $('r-med-voice-text').value = (base ? base + ' ' : '') + finalText + interim;
+  };
+  rec.onerror = function () { $('r-med-voice-status').textContent = s.medVoiceUnsupported; };
+  rec.onend = function () {
+    medRecognition = null;
+    $('r-med-voice-start').textContent = rt().medVoiceStart;
+    if ($('r-med-voice-status').textContent === rt().medVoiceListening) $('r-med-voice-status').textContent = '';
+  };
+  medRecognition = rec;
+  $('r-med-voice-start').textContent = s.medVoiceStop;
+  $('r-med-voice-status').textContent = s.medVoiceListening;
+  rec.start();
+});
+$('r-med-voice-parse').addEventListener('click', function () {
+  var s = rt();
+  var text = $('r-med-voice-text').value.trim();
+  if (text.length < 3) { $('r-med-voice-status').textContent = s.medVoiceEmpty; return; }
+  if (medRecognition) medRecognition.stop();
+  $('r-med-voice-status').textContent = s.medReading;
+  $('r-med-voice-parse').disabled = true;
+  postJson('/v1/extract-medications', { text: text, language: language, consent: true }).then(function (result) {
+    pendingMeds = (result && result.medications) || [];
+    pendingAppts = (result && result.appointments) || [];
+    pendingDictGlucose = (result && result.glucoseReadings) || [];
+    pendingDictBp = (result && result.bpReadings) || [];
+    $('r-med-voice-status').textContent =
+      (pendingMeds.length || pendingAppts.length || pendingDictGlucose.length || pendingDictBp.length) ? '' : s.medNoFound;
+    renderMedConfirmTable();
+  }).catch(function (err) {
+    pendingMeds = []; pendingAppts = []; pendingDictGlucose = []; pendingDictBp = []; renderMedConfirmTable();
+    $('r-med-voice-status').textContent = err.code === 'daily_limit_reached'
+      ? t().dailyLimit : s.medExtractFailed(err.message);
+  }).then(function () { setMedConsentEnabled(); });
+});
 $('r-med-consent').addEventListener('change', function () {
   $('consent').checked = $('r-med-consent').checked;
   setConsentEnabled(); setMedConsentEnabled();
@@ -4537,7 +4916,7 @@ $('r-med-file-take').addEventListener('change', function () {
   extractMedications($('r-med-file-take').files[0]); $('r-med-file-take').value = '';
 });
 $('r-med-discard').addEventListener('click', function () {
-  pendingMeds = []; renderMedConfirmTable(); $('r-med-photo-status').textContent = '';
+  pendingMeds = []; pendingAppts = []; pendingDictGlucose = []; pendingDictBp = []; renderMedConfirmTable(); $('r-med-photo-status').textContent = '';
 });
 $('r-med-save-confirmed').addEventListener('click', function () {
   var s = rt(); var saved = 0; var skipped = 0;
@@ -4569,11 +4948,66 @@ $('r-med-save-confirmed').addEventListener('click', function () {
     list.push(entry); saved += 1;
   });
   if (saved) rSave(R_KEYS.meds, list);
-  if (!skipped) { pendingMeds = []; renderMedConfirmTable(); }
+  var apptSaved = 0; var apptSkipped = 0;
+  var apptList = rLoad(R_KEYS.appts);
+  pendingAppts.forEach(function (a, i) {
+    function afield(cls) {
+      return document.querySelector('.' + cls + '[data-index="' + i + '"]');
+    }
+    if (!afield('r-ac-inc').checked) return;
+    var entry = RSRRuthy.normaliseAppointment({
+      id: rNewId('a'), date: afield('r-ac-date').value,
+      time: afield('r-ac-time').value, title: afield('r-ac-title').value,
+      doctorType: afield('r-ac-type').value, place: afield('r-ac-place').value,
+      note: a.note || '', personId: personSelectValue('r-med-confirm-person')
+    });
+    if (!entry) { apptSkipped += 1; return; }
+    apptList.push(entry); apptSaved += 1;
+  });
+  if (apptSaved) rSave(R_KEYS.appts, apptList);
+  var readingSaved = 0; var readingSkipped = 0;
+  pendingDictGlucose.forEach(function (r, i) {
+    function gfield(cls) { return document.querySelector('.' + cls + '[data-index="' + i + '"]'); }
+    if (!gfield('r-gc-inc').checked) return;
+    var value = parseFloat(String(gfield('r-gc-value').value).replace(',', '.'));
+    var date = gfield('r-gc-date').value; var time = gfield('r-gc-time').value;
+    if (!date || !time || !isFinite(value) || value <= 0) { readingSkipped += 1; return; }
+    addGlucoseReading({ date: date, time: time,
+      valueMgDl: Math.round(G.toMgDl(value, gfield('r-gc-unit').value) * 10) / 10,
+      context: gfield('r-gc-context').value, tags: r.tags || [], note: '',
+      personId: personSelectValue('r-med-confirm-person'), calendarVisible: true });
+    readingSaved += 1;
+  });
+  if (readingSaved) saveGlucose();
+  var bpSavedBefore = readingSaved;
+  pendingDictBp.forEach(function (r, i) {
+    function bfield(cls) { return document.querySelector('.' + cls + '[data-index="' + i + '"]'); }
+    if (!bfield('r-bpc-inc').checked) return;
+    var sys = parseInt(bfield('r-bpc-sys').value, 10);
+    var dia = parseInt(bfield('r-bpc-dia').value, 10);
+    var pulseRaw = bfield('r-bpc-pulse').value;
+    var date = bfield('r-bpc-date').value; var time = bfield('r-bpc-time').value;
+    if (!date || !time || !isFinite(sys) || !isFinite(dia)) { readingSkipped += 1; return; }
+    addBpReading({ date: date, time: time, systolic: sys, diastolic: dia,
+      pulse: pulseRaw === '' ? null : parseInt(pulseRaw, 10),
+      context: bfield('r-bpc-context').value, arm: r.arm || 'unknown', note: '',
+      personId: personSelectValue('r-med-confirm-person'), calendarVisible: true });
+    readingSaved += 1;
+  });
+  if (readingSaved > bpSavedBefore) saveBp();
+  if (!skipped) pendingMeds = [];
+  if (!apptSkipped) pendingAppts = [];
+  if (!readingSkipped) { pendingDictGlucose = []; pendingDictBp = []; }
+  renderMedConfirmTable();
   renderRuthy();
-  $('r-med-photo-status').textContent = saved
-    ? s.medSavedToCalendar(saved) + (skipped ? ' ' + s.medConfirmError : '')
-    : s.medConfirmError;
+  var parts = [];
+  if (saved) parts.push(s.medSavedToCalendar(saved));
+  if (apptSaved) parts.push(s.apptSavedToCalendar(apptSaved));
+  if (readingSaved) parts.push(s.readingsSavedToCalendar(readingSaved));
+  if (readingSkipped) parts.push(s.readingsConfirmError);
+  if (skipped) parts.push(s.medConfirmError);
+  if (apptSkipped) parts.push(s.apptConfirmError);
+  $('r-med-photo-status').textContent = parts.length ? parts.join(' ') : s.medConfirmError;
 });
 $('r-appt-add').addEventListener('click', function () {
   var entry = RSRRuthy.normaliseAppointment({
@@ -4644,6 +5078,17 @@ $('r-daily-add').addEventListener('click', function () {
   renderRuthy();
 });
 $('ruthy').addEventListener('click', function (event) {
+  var openScanBtn = event.target.closest ? event.target.closest('[data-r-open-scan]') : null;
+  if (openScanBtn) {
+    var hid = openScanBtn.getAttribute('data-r-open-scan');
+    var hSummary = openScanBtn.getAttribute('data-scan-summary');
+    var entries = loadHistory();
+    var found = entries.filter(function (e) { return hid && e.id === hid; })[0] ||
+      entries.filter(function (e) { return hSummary && e.summary === hSummary; })[0];
+    if (found) openHistoryEntry(found);
+    else window.alert(t().scanGone);
+    return;
+  }
   var calDay = event.target.closest ? event.target.closest('[data-r-cal-day]') : null;
   if (calDay) {
     ruthyCalSelected = calDay.getAttribute('data-r-cal-day');
@@ -4660,7 +5105,11 @@ $('ruthy').addEventListener('click', function (event) {
   }
   var calSummary = event.target.closest ? event.target.closest('summary') : null;
   if (calSummary && calSummary.parentElement) {
-    ruthyCalFilterOpen = !calSummary.parentElement.open;
+    if (calSummary.parentElement.hasAttribute('data-r-person-details')) {
+      ruthyCalPersonOpen = !calSummary.parentElement.open;
+    } else if (calSummary.parentElement.hasAttribute('data-r-filter-details')) {
+      ruthyCalFilterOpen = !calSummary.parentElement.open;
+    }
   }
   var filterBtn = event.target.closest ? event.target.closest('[data-r-filter]') : null;
   if (filterBtn) {
@@ -4701,7 +5150,7 @@ $('ruthy').addEventListener('click', function (event) {
       saveProfiles(loadProfiles().filter(function (profile) {
         return profile.id !== profileId;
       }));
-      if (ruthyCalPerson === profileId) ruthyCalPerson = 'all';
+      if (ruthyCalPersons) ruthyCalPersons = ruthyCalPersons.filter(function (id) { return id !== profileId; });
       renderRuthy();
     }
     return;
@@ -4720,9 +5169,21 @@ $('ruthy').addEventListener('click', function (event) {
 
 $('ruthy').addEventListener('change', function (event) {
   if (event.target.id === 'r-period-person') { renderRuthy(); return; }
-  var personSel = event.target.closest
-    ? event.target.closest('[data-r-cal-person]') : null;
-  if (personSel) { ruthyCalPerson = personSel.value || 'all'; renderRuthy(); return; }
+  var personBox = event.target.closest
+    ? event.target.closest('[data-r-cal-person-check]') : null;
+  if (personBox) {
+    ruthyCalPersonOpen = true;
+    var pid = personBox.getAttribute('data-r-cal-person-check');
+    if (pid === 'all') ruthyCalPersons = null;
+    else {
+      var allIds = loadProfiles().map(function (pr) { return pr.id; });
+      var cur = ruthyCalPersons ? ruthyCalPersons.slice() : allIds.slice();
+      if (cur.indexOf(pid) >= 0) cur = cur.filter(function (x) { return x !== pid; });
+      else cur.push(pid);
+      ruthyCalPersons = cur.length === allIds.length ? null : cur;
+    }
+    renderRuthy(); return;
+  }
   var box = event.target.closest ? event.target.closest('[data-r-filter-check]') : null;
   if (!box) return;
   var f = box.getAttribute('data-r-filter-check');
@@ -4735,6 +5196,293 @@ $('ruthy').addEventListener('change', function (event) {
   }
   renderRuthy();
 });
+
+/* Quick add from the home screen: note / reminder saved locally after
+ * confirmation; medication / appointment / reading dictated or typed,
+ * read by AI only with consent, editable confirmation, then calendar.
+ * The user never has to enter Ruthy for this. */
+var quickPending = null;
+var quickRecognition = null;
+function quickNeedsAi() {
+  var type = $('quick-type').value;
+  return type === 'voice' || type === 'med' || type === 'appointment' || type === 'reading';
+}
+function renderQuickAdd() {
+  var s = rt();
+  $('quick-heading').textContent = s.quickTitle;
+  $('quick-intro').textContent = s.quickIntro;
+  $('quick-type-label').textContent = s.quickType;
+  Array.prototype.forEach.call($('quick-type').options, function (o) {
+    o.textContent = s.quickTypes[o.value];
+  });
+  $('quick-person-label').textContent = ft().person;
+  fillPersonSelect($('quick-person'), $('quick-person').value);
+  $('quick-date-label').textContent = s.quickDate;
+  $('quick-time-label').textContent = s.quickTime;
+  $('quick-text-label').textContent = s.quickText;
+  $('quick-text').placeholder = s.quickPlaceholder;
+  $('quick-consent-text').textContent = s.medConsentText;
+  $('quick-consent-wrap').hidden = !quickNeedsAi();
+  $('quick-dictate').textContent = quickRecognition ? s.medVoiceStop : s.medVoiceStart;
+  $('quick-check').textContent = s.quickCheck;
+  $('quick-confirm-heading').textContent = s.quickConfirm;
+  $('quick-save').textContent = s.quickSave;
+  $('quick-discard').textContent = s.discard;
+  if (!$('quick-date').value) $('quick-date').value = rToday();
+  var notes = rLoad(R_KEYS.notes).map(RSRRuthy.normaliseNote).filter(Boolean)
+    .sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); })
+    .slice(0, 5);
+  $('quick-notes-list').innerHTML = notes.map(function (n) {
+    return rRow(rEsc(n.date) + (n.time ? ' ' + rEsc(n.time) : '') + ' · ' +
+      rEsc(personName(n.personId)) + ' · ' + rEsc(n.text), 'notes:' + n.id);
+  }).join('');
+}
+$('quick-add-open').addEventListener('click', function () {
+  var panel = $('quick-panel');
+  panel.hidden = !panel.hidden;
+  $('quick-add-open').setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+  if (!panel.hidden) {
+    renderQuickAdd();
+    $('quick-text').focus();
+  }
+});
+$('quick-type').addEventListener('change', function () {
+  quickPending = null; $('quick-confirm').hidden = true;
+  $('quick-status').textContent = '';
+  renderQuickAdd();
+});
+$('quick-consent').addEventListener('change', function () {
+  $('consent').checked = $('quick-consent').checked;
+  setConsentEnabled();
+});
+$('quick-dictate').addEventListener('click', function () {
+  var s = rt();
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $('quick-status').textContent = s.medVoiceUnsupported; return; }
+  if (quickRecognition) { quickRecognition.stop(); return; }
+  var rec = new SR();
+  rec.lang = language === 'pl' ? 'pl-PL' : language === 'ga' ? 'ga-IE' : 'en-US';
+  rec.interimResults = true; rec.continuous = true;
+  var base = $('quick-text').value;
+  rec.onresult = function (ev) {
+    var finalText = ''; var interim = '';
+    for (var i = 0; i < ev.results.length; i++) {
+      if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript + ' ';
+      else interim += ev.results[i][0].transcript;
+    }
+    $('quick-text').value = (base ? base + ' ' : '') + finalText + interim;
+  };
+  rec.onerror = function () { $('quick-status').textContent = s.medVoiceUnsupported; };
+  rec.onend = function () {
+    quickRecognition = null;
+    $('quick-dictate').textContent = rt().medVoiceStart;
+    if ($('quick-status').textContent === rt().medVoiceListening) $('quick-status').textContent = '';
+  };
+  quickRecognition = rec;
+  $('quick-dictate').textContent = s.medVoiceStop;
+  $('quick-status').textContent = s.medVoiceListening;
+  rec.start();
+});
+function quickField(cls, i, value, label, type) {
+  return '<label>' + rEsc(label) + '<input type="' + (type || 'text') + '" class="' + cls +
+    '" data-index="' + i + '" value="' + rEsc(value == null ? '' : value) + '"></label>';
+}
+function renderQuickConfirm() {
+  var s = rt();
+  var wrap = $('quick-confirm');
+  if (!quickPending) { wrap.hidden = true; return; }
+  var html = '';
+  if (quickPending.kind === 'note' || quickPending.kind === 'reminder') {
+    html = '<div class="g-grid">' +
+      quickField('q-c-date', 0, quickPending.date, s.quickDate, 'date') +
+      quickField('q-c-time', 0, quickPending.time, s.quickTime, 'time') + '</div>' +
+      '<label>' + rEsc(s.quickText) + '<textarea class="q-c-text" rows="3" maxlength="4000" style="width:100%">' +
+      rEsc(quickPending.text) + '</textarea></label>';
+  } else {
+    if (quickPending.transcript != null) {
+      html += '<div class="g-grid">' +
+        quickField('q-c-date', 0, quickPending.date, s.quickDate, 'date') +
+        quickField('q-c-time', 0, quickPending.time, s.quickTime, 'time') + '</div>' +
+        '<label>' + rEsc(s.quickTypes.voice) +
+        '<textarea class="q-c-text" rows="4" maxlength="4000" style="width:100%">' +
+        rEsc(quickPending.transcript) + '</textarea></label>';
+    }
+    quickPending.meds.forEach(function (m, i) {
+      html += '<div class="g-grid">' +
+        quickField('q-m-name', i, m.name, s.medName) +
+        quickField('q-m-dose', i, m.doseText, s.medDose) +
+        quickField('q-m-times', i, (m.times || []).join(', '), s.medTimes) +
+        quickField('q-m-stock', i, m.stock == null ? '' : m.stock, s.medStock, 'number') +
+        '</div>';
+    });
+    quickPending.appts.forEach(function (a, i) {
+      html += '<div class="g-grid">' +
+        quickField('q-a-title', i, a.title, s.apptTitle) +
+        quickField('q-a-date', i, a.date || '', s.quickDate, 'date') +
+        quickField('q-a-time', i, a.time || '', s.quickTime, 'time') +
+        quickField('q-a-place', i, a.place || '', s.apptPlace) + '</div>';
+    });
+    quickPending.glucose.forEach(function (r, i) {
+      html += '<div class="g-grid">' +
+        quickField('q-g-value', i, r.value, s.glucose + ' (' + r.unit + ')') +
+        quickField('q-g-date', i, r.date || rToday(), s.quickDate, 'date') +
+        quickField('q-g-time', i, r.time || '', s.quickTime, 'time') + '</div>';
+    });
+    quickPending.bp.forEach(function (r, i) {
+      html += '<div class="g-grid">' +
+        quickField('q-b-sys', i, r.systolic, s.bp) +
+        quickField('q-b-dia', i, r.diastolic, s.bp) +
+        quickField('q-b-pulse', i, r.pulse == null ? '' : r.pulse, 'Pulse') +
+        quickField('q-b-date', i, r.date || rToday(), s.quickDate, 'date') +
+        quickField('q-b-time', i, r.time || '', s.quickTime, 'time') + '</div>';
+    });
+  }
+  $('quick-confirm-body').innerHTML = html;
+  wrap.hidden = false;
+}
+$('quick-check').addEventListener('click', function () {
+  var s = rt();
+  var text = $('quick-text').value.trim();
+  if (text.length < 3) { $('quick-status').textContent = s.quickEmpty; return; }
+  if (quickRecognition) quickRecognition.stop();
+  var type = $('quick-type').value;
+  if (type === 'note' || type === 'reminder') {
+    quickPending = { kind: type, text: text,
+      date: $('quick-date').value || rToday(), time: $('quick-time').value || '' };
+    $('quick-status').textContent = '';
+    renderQuickConfirm();
+    return;
+  }
+  if (!$('quick-consent').checked) {
+    $('quick-status').textContent = s.quickConsentNeeded; return;
+  }
+  $('quick-status').textContent = s.medReading;
+  $('quick-check').disabled = true;
+  postJson('/v1/extract-medications', { text: text, language: language, consent: true })
+    .then(function (result) {
+      quickPending = { kind: 'parsed',
+        transcript: type === 'voice' ? text : null,
+        date: $('quick-date').value || rToday(), time: $('quick-time').value || '',
+        meds: (result && result.medications) || [],
+        appts: (result && result.appointments) || [],
+        glucose: (result && result.glucoseReadings) || [],
+        bp: (result && result.bpReadings) || [] };
+      var found = quickPending.meds.length + quickPending.appts.length +
+        quickPending.glucose.length + quickPending.bp.length;
+      $('quick-status').textContent = found ? '' : s.medNoFound;
+      if (!found && type !== 'voice') quickPending = null;
+      renderQuickConfirm();
+    }).catch(function (err) {
+      quickPending = null; renderQuickConfirm();
+      $('quick-status').textContent = err.code === 'daily_limit_reached'
+        ? t().dailyLimit : s.medExtractFailed(err.message);
+    }).then(function () { $('quick-check').disabled = false; });
+});
+$('quick-discard').addEventListener('click', function () {
+  quickPending = null; renderQuickConfirm(); $('quick-status').textContent = '';
+});
+$('quick-save').addEventListener('click', function () {
+  var s = rt();
+  if (!quickPending) return;
+  var personId = personSelectValue('quick-person');
+  function field(cls, i) {
+    return document.querySelector('.' + cls + '[data-index="' + i + '"]');
+  }
+  if (quickPending.kind === 'note') {
+    var note = RSRRuthy.normaliseNote({ id: rNewId('n'), personId: personId,
+      date: field('q-c-date', 0).value,
+      time: field('q-c-time', 0).value,
+      text: document.querySelector('.q-c-text').value });
+    if (!note) { $('quick-status').textContent = s.quickError; return; }
+    var notes = rLoad(R_KEYS.notes); notes.push(note); rSave(R_KEYS.notes, notes);
+    quickPending = null; $('quick-text').value = '';
+    renderQuickConfirm(); renderQuickAdd(); renderRuthyHomePreview();
+    $('quick-status').textContent = s.quickNoteSaved;
+    return;
+  }
+  if (quickPending.kind === 'reminder') {
+    var reminder = RSRRuthy.normaliseReminder({ id: rNewId('r'), personId: personId,
+      kind: 'other', label: document.querySelector('.q-c-text').value.trim().slice(0, 80),
+      time: field('q-c-time', 0).value || '08:00', days: [] });
+    if (!reminder) { $('quick-status').textContent = s.quickError; return; }
+    var reminders = rLoad(R_KEYS.reminders); reminders.push(reminder);
+    rSave(R_KEYS.reminders, reminders);
+    quickPending = null; $('quick-text').value = '';
+    renderQuickConfirm(); renderQuickAdd(); renderRuthyHomePreview();
+    $('quick-status').textContent = s.quickReminderSaved;
+    return;
+  }
+  var saved = 0; var skipped = 0; var noteSaved = 0;
+  if (quickPending.transcript != null) {
+    var vNote = RSRRuthy.normaliseNote({ id: rNewId('n'), personId: personId,
+      date: field('q-c-date', 0).value, time: field('q-c-time', 0).value,
+      text: document.querySelector('.q-c-text').value });
+    if (vNote) {
+      var vNotes = rLoad(R_KEYS.notes); vNotes.push(vNote);
+      rSave(R_KEYS.notes, vNotes); noteSaved = 1;
+    } else skipped += 1;
+  }
+  var medList = rLoad(R_KEYS.meds);
+  quickPending.meds.forEach(function (m, i) {
+    var stockRaw = field('q-m-stock', i).value;
+    var entry = stockRaw === '' ? null : RSRRuthy.normaliseMedication({
+      id: rNewId('m'), personId: personId, name: field('q-m-name', i).value,
+      doseText: field('q-m-dose', i).value,
+      times: field('q-m-times', i).value.split(',').map(function (x) { return x.trim(); }),
+      stock: parseInt(stockRaw, 10), frequency: m.frequency, days: m.days,
+      intervalDays: m.intervalDays, startDate: m.startDate || rToday() });
+    if (entry) { medList.push(entry); saved += 1; } else skipped += 1;
+  });
+  if (saved) rSave(R_KEYS.meds, medList);
+  var apptList = rLoad(R_KEYS.appts); var apptSaved = 0;
+  quickPending.appts.forEach(function (a, i) {
+    var entry = RSRRuthy.normaliseAppointment({
+      id: rNewId('a'), personId: personId, date: field('q-a-date', i).value,
+      time: field('q-a-time', i).value, title: field('q-a-title', i).value,
+      doctorType: a.doctorType, place: field('q-a-place', i).value, note: a.note || '' });
+    if (entry) { apptList.push(entry); apptSaved += 1; } else skipped += 1;
+  });
+  if (apptSaved) rSave(R_KEYS.appts, apptList);
+  var readingSaved = 0;
+  quickPending.glucose.forEach(function (r, i) {
+    var value = parseFloat(String(field('q-g-value', i).value).replace(',', '.'));
+    var date = field('q-g-date', i).value; var time = field('q-g-time', i).value;
+    if (!date || !time || !isFinite(value) || value <= 0) { skipped += 1; return; }
+    addGlucoseReading({ date: date, time: time,
+      valueMgDl: Math.round(G.toMgDl(value, r.unit) * 10) / 10,
+      context: r.context, tags: r.tags || [], note: '',
+      personId: personId, calendarVisible: true });
+    readingSaved += 1;
+  });
+  if (readingSaved) saveGlucose();
+  var bpSaved = 0;
+  quickPending.bp.forEach(function (r, i) {
+    var sys = parseInt(field('q-b-sys', i).value, 10);
+    var dia = parseInt(field('q-b-dia', i).value, 10);
+    var date = field('q-b-date', i).value; var time = field('q-b-time', i).value;
+    var pulseRaw = field('q-b-pulse', i).value;
+    if (!date || !time || !isFinite(sys) || !isFinite(dia)) { skipped += 1; return; }
+    addBpReading({ date: date, time: time, systolic: sys, diastolic: dia,
+      pulse: pulseRaw === '' ? null : parseInt(pulseRaw, 10),
+      context: r.context, arm: r.arm || 'unknown', note: '',
+      personId: personId, calendarVisible: true });
+    bpSaved += 1;
+  });
+  if (bpSaved) saveBp();
+  var total = noteSaved + saved + apptSaved + readingSaved + bpSaved;
+  if (total && !skipped) { quickPending = null; $('quick-text').value = ''; }
+  renderQuickConfirm(); renderQuickAdd(); renderRuthyHomePreview();
+  $('quick-status').textContent = total
+    ? s.quickSaved + (skipped ? ' ' + s.quickError : '') : s.quickError;
+});
+$('quick-notes-list').addEventListener('click', function (event) {
+  var btn = event.target.closest ? event.target.closest('[data-r-delete]') : null;
+  if (!btn) return;
+  var id = btn.getAttribute('data-r-delete').slice('notes:'.length);
+  rSave(R_KEYS.notes, rLoad(R_KEYS.notes).filter(function (n) { return n.id !== id; }));
+  renderQuickAdd(); renderRuthyHomePreview();
+});
+
 </script>
 </body>
 </html>

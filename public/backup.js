@@ -112,6 +112,25 @@
     });
     return { entries: entries, skipped: skipped };
   }
+  // Quick calendar notes: free text with a date, local only.
+  function cleanNoteEntry(r, i) {
+    if (!isObj(r) || !validDate(r.date)) return null;
+    var text = typeof r.text === 'string' ? r.text.trim().slice(0, 4000) : '';
+    if (!text) return null;
+    return {
+      id: cleanId(r.id, 'imported-note-' + i + '-' + r.date),
+      personId: cleanPersonId(r.personId) || 'me',
+      date: r.date, time: validTime(r.time) ? r.time : '', text: text,
+    };
+  }
+  function cleanNotes(list) {
+    var entries = []; var skipped = 0;
+    (Array.isArray(list) ? list.slice(0, MAX_READINGS) : []).forEach(function (r, i) {
+      var c = cleanNoteEntry(r, i);
+      if (c) entries.push(c); else skipped += 1;
+    });
+    return { entries: entries, skipped: skipped };
+  }
   function cleanGlucoseReading(r, i) {
     if (!isObj(r) || !validDate(r.date) || !validTime(r.time)) return null;
     var v = num(r.valueMgDl);
@@ -192,6 +211,7 @@
       profiles: cleanProfiles(data.profiles).profiles,
       period: cleanPeriod(data.period || data.periods).entries,
       scans: cleanScans(data.scans).entries,
+      notes: cleanNotes(data.notes).entries,
     };
   }
 
@@ -211,9 +231,10 @@
     var profiles = cleanProfiles(obj.profiles);
     var period = cleanPeriod(obj.period || obj.periods);
     var scans = cleanScans(obj.scans);
+    var notes = cleanNotes(obj.notes);
     return {
       ok: true,
-      skipped: g.skipped + bp.skipped + profiles.skipped + period.skipped + scans.skipped,
+      skipped: g.skipped + bp.skipped + profiles.skipped + period.skipped + scans.skipped + notes.skipped,
       backup: {
         app: APP, version: VERSION,
         exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : null,
@@ -222,6 +243,7 @@
         profiles: profiles.profiles,
         period: period.entries,
         scans: scans.entries,
+        notes: notes.entries,
       },
     };
   }
@@ -275,10 +297,15 @@
     cleanScans(backup.scans).entries.forEach(function (e) { scanById[e.id] = e; });
     var scans = Object.keys(scanById).map(function (id) { return scanById[id]; })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var noteById = {};
+    cleanNotes(current.notes).entries.forEach(function (e) { noteById[e.id] = e; });
+    cleanNotes(backup.notes).entries.forEach(function (e) { noteById[e.id] = e; });
+    var notes = Object.keys(noteById).map(function (id) { return noteById[id]; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     return {
       glucoseReadings: g.readings, bpReadings: bp.readings,
       glucoseSettings: backup.glucose.settings, bpSettings: backup.bloodPressure.settings,
-      profiles: profiles, period: period, scans: scans,
+      profiles: profiles, period: period, scans: scans, notes: notes,
       added: g.added + bp.added, duplicates: g.duplicates + bp.duplicates,
     };
   }
