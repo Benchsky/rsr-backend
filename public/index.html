@@ -5224,9 +5224,6 @@ $('r-chat-live').addEventListener('click', function () {
   var t = ruthyChatTexts();
   if (!$('r-chat-consent').checked) { $('r-chat-status').textContent = t.needConsent; return; }
   try { localStorage.setItem('rsr-ai-consent', '1'); } catch (e) {}
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    $('r-chat-status').textContent = t.liveError; return;
-  }
   $('live-overlay').hidden = false;
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
@@ -5237,13 +5234,13 @@ $('r-chat-live').addEventListener('click', function () {
       body: JSON.stringify({ consent:true, language:document.documentElement.lang || 'en',
         context:ruthyChatContext(), mode:window.liveMode||'ruthy', today:new Date().toISOString().slice(0,10) }) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.token) throw new Error('token'); return j; }); }),
-    navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } })
+    navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }).catch(function(){ return null; })
   ]).then(function (parts) {
     var j = parts[0];
     return { token:j.token, model:j.model, instruction:j.instruction, stream:parts[1] };
   })
   .then(function (cfg) {
-    if (!liveActive) { cfg.stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
+    if (!liveActive) { if (cfg.stream) cfg.stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
     liveStream = cfg.stream;
     var wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + cfg.token;
     liveWs = new WebSocket(wsUrl);
@@ -5272,6 +5269,7 @@ $('r-chat-live').addEventListener('click', function () {
         if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
         else if (window.guideGreeting) { opening = window.guideGreeting === 'xray' ? 'Przywitaj się dokładnie: Cześć, jestem X-Ray, your guide. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.' : 'Przywitaj się dokładnie: Cześć, jestem Ruthy, your guide. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.'; window.guideGreeting = null; }
         if (opening) setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:opening}]}],turnComplete:true}})); },600);
+        if (!liveStream) { $('live-status').textContent = 'Połączono. Mikrofon niedostępny — możesz pisać.'; return; }
         liveCtx = new (window.AudioContext || window.webkitAudioContext)();
         liveSource = liveCtx.createMediaStreamSource(liveStream);
         liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
