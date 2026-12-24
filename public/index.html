@@ -352,7 +352,7 @@
   .home-icon-btn { border:0; border-radius:16px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
   .notices { border-top:0; }
   @media print { body { background:#fff; } #g-doctor-text, #bp-doctor-text { background:#fff; } }
-.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:none;box-sizing:border-box;display:inline-block;min-width:52px;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:5px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:26px}</style>
+.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:none;box-sizing:border-box;display:inline-block;min-width:52px;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:50%;left:4px;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:26px}</style>
 </head>
 <body>
 <main>
@@ -5143,7 +5143,33 @@ $('live-confirm-btn').addEventListener('click', function () {
     }
     renderQuickConfirm();
     box.innerHTML = '';
-    var side = $('live-calendar').querySelector('.ruthy-preview-side');
+    var info = document.createElement('div');
+    info.textContent = 'Do dodania: ' + (quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')}).concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || said);
+    var save = document.createElement('button');
+    save.type='button'; save.textContent='Zapisz w kalendarzu';
+    save.style.cssText='margin-top:12px;border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
+    save.onclick=function(){
+      $('quick-save').click();
+      setTimeout(function(){
+        renderRuthyHomePreview();
+        box.innerHTML = $('ruthy-home-preview').innerHTML;
+        $('live-user-text').textContent='';
+      }, 600);
+    };
+    box.appendChild(info); box.appendChild(save);
+  }).catch(function(){ box.textContent='Nie udało się sprawdzić. Spróbuj jeszcze raz.'; });
+});
+$('live-calendar').addEventListener('click', function (ev) {
+  var cell = ev.target.closest ? ev.target.closest('[data-date]') : null;
+  if (!cell) return;
+  var date = cell.getAttribute('data-date');
+  var items = [];
+  try {
+    (JSON.parse(localStorage.getItem('rsr-ruthy-appointments-v1')||'[]')).forEach(function(a){ if(a.date===date) items.push((a.time||'')+' '+a.title); });
+    (JSON.parse(localStorage.getItem('rsr-ruthy-notes-v1')||'[]')).forEach(function(n){ if(n.date===date) items.push('Notatka: '+String(n.text||'').slice(0,80)); });
+    (JSON.parse(localStorage.getItem('rsr-ruthy-medications-v1')||'[]')).forEach(function(m){ items.push('Lek: '+m.name+' '+((m.times||[]).join(', '))); });
+  } catch(e) {}
+  var side = $('live-calendar').querySelector('.ruthy-preview-side');
   if (side) {
     var d = new Date(date + 'T12:00:00');
     var label = d.toLocaleDateString(language === 'pl' ? 'pl-PL' : language === 'ga' ? 'ga-IE' : 'en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
