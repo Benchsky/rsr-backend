@@ -1430,7 +1430,7 @@ function renderRuthyHomePreview() {
     scans: rPreviewLoad('rsr-ruthy-scans-v1'),
     notes: rPreviewLoad('rsr-ruthy-notes-v1'),
     meals: rPreviewLoad('rsr-ruthy-meals-v1')
-  }, today); } catch (e) {
+  }, window.rPreviewSelected || today); } catch (e) {
     preview = { today: [], nextAppointment: null, nextMed: null, dots: {} };
   }
   var monthName = now.toLocaleDateString(s.locale, { month: 'long', year: 'numeric' });
@@ -1443,7 +1443,7 @@ function renderRuthyHomePreview() {
         return '<span class="ruthy-mini-dot" style="background:' + R_PREVIEW_COLORS[type] + '"></span>';
       }).join('');
       return '<div data-date="' + cell.date + '" class="ruthy-mini-day' + (cell.inMonth ? '' : ' out') +
-        (cell.date === today ? ' today' : '') + '">' + cell.day +
+        (cell.date === (window.rPreviewSelected || today) ? ' today' : '') + '">' + cell.day +
         '<div class="ruthy-mini-dots">' + dots + '</div></div>';
     }).join('') + '</div></div>';
   function row(item, prefix) {
@@ -1477,7 +1477,7 @@ function renderRuthyHomePreview() {
       next.join('') + '</div>';
   }
   side += '</div>';
-  el.innerHTML = '<span class="ruthy-preview-main">' + cal + side + '</span>';
+  el.innerHTML = '<span class="ruthy-preview-main">' + cal + side + '</span>'; el.querySelectorAll('.ruthy-mini-day').forEach(function(d){d.style.cursor='pointer';d.addEventListener('click',function(e){e.stopPropagation();window.rPreviewSelected=d.getAttribute('data-date');renderRuthyHomePreview();});});
   el.setAttribute('aria-label', s.testResultsHome);
 }
 
@@ -4682,7 +4682,7 @@ function renderRuthy() {
     var cells = RSRRuthy.monthGrid(year, month, 1).map(function (cell) {
       var types = rCalTypes(cell.date);
       var cls = 'r-cal-day' + (cell.inMonth ? '' : ' other-month') +
-        (cell.date === today ? ' today' : '') +
+        (cell.date === (window.rPreviewSelected || today) ? ' today' : '') +
         (cell.date === ruthyCalSelected ? ' selected' : '');
       return '<button type="button" class="' + cls + '" data-r-cal-day="' + cell.date + '"' +
         ' aria-label="' + rEsc(cell.date + (types.length
