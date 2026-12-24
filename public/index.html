@@ -532,6 +532,7 @@
     <p class="hint" id="scan-cal-status" role="status"></p>
     <div class="result-actions">
       <button type="button" class="big secondary" id="read-aloud">Read aloud</button>
+      <button type="button" class="big secondary" id="xray-live">🎙 Talk to X-Ray live</button>
       <button type="button" class="big primary" id="new-scan">New scan</button>
     </div>
     <div class="notices">
@@ -4987,7 +4988,8 @@ $('r-chat-consent').addEventListener('change', function () {
   try { localStorage.setItem('rsr-ai-consent', $('r-chat-consent').checked ? '1' : '0'); } catch (e) {}
   $('quick-consent').checked = $('r-chat-consent').checked;
 });
-function ruthyChatContext() {
+window.xrayLiveContext='';
+function ruthyChatContext() { if (window.xrayLiveContext) return window.xrayLiveContext;
   var lines = [];
   try {
     var notes = rLoad(R_KEYS.notes).slice(-20);
@@ -5183,6 +5185,12 @@ $('live-calendar-btn').addEventListener('click', function () {
   box.hidden = !box.hidden;
   $('live-orb').style.width = box.hidden ? '190px' : '110px';
   $('live-orb').style.height = box.hidden ? '190px' : '110px';
+});
+$('xray-live').addEventListener('click', function(){
+  var resultText = document.querySelector('#result') ? document.querySelector('#result').innerText.slice(0,4000) : '';
+  window.xrayLiveContext = 'You are X-Ray, explaining this medical image result in plain language. Educational only, never diagnose. Result: ' + resultText;
+  $('r-chat-consent').checked = true;
+  $('r-chat-live').click();
 });
 $('r-chat-live').addEventListener('click', function () {
   var t = ruthyChatTexts();
