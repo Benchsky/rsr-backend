@@ -401,6 +401,10 @@
     <div class="quick-add-wrap">
       <button type="button" class="quick-add-btn" id="quick-add-open" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="76" width="26" height="82" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
       <span class="quick-add-caption" id="quick-add-label">Add to calendar</span>
+      <label class="consent" for="home-live-consent" style="margin-top:12px;max-width:520px;text-align:left">
+        <input type="checkbox" id="home-live-consent" class="consent-switch">
+        <span id="home-live-consent-text"></span>
+      </label>
     </div>
     <div class="quick-panel" id="quick-panel" hidden>
       <h3 id="quick-heading" style="margin-top:0"></h3>
@@ -1476,6 +1480,7 @@ function applyLanguage() {
   $('also-divider').textContent = s.also;
   $('open-glucose-label').textContent = s.testResultsHome;
   $('quick-add-label').textContent = s.quickAdd;
+  $('home-live-consent-text').textContent = language === 'pl' ? 'Zgadzam się na rozmowę na żywo z Ruthy (AI) i wysłanie podsumowania kalendarza w celu odpowiedzi.' : language === 'ga' ? 'Aontaím le comhrá beo le Ruthy (AI) agus achoimre féilire a sheoladh le haghaidh freagra.' : 'I agree to a live conversation with Ruthy (AI) and sending a calendar summary for the reply.';
   $('quick-add-open').setAttribute('aria-label', s.quickAddLabel);
   $('xray-side').textContent = s.xraySide;
   if (typeof renderRuthy === 'function' && !$('ruthy').hidden) renderRuthy();
@@ -4912,10 +4917,17 @@ $('r-home').addEventListener('click', function () {
   ruthyPanel = 'hub';
   show('home');
 });
+try { if (localStorage.getItem('rsr-ai-consent') === '1') $('home-live-consent').checked = true; } catch (e) {}
+$('home-live-consent').addEventListener('change', function () {
+  try { localStorage.setItem('rsr-ai-consent', $('home-live-consent').checked ? '1' : '0'); } catch (e) {}
+  $('r-chat-consent').checked = $('home-live-consent').checked;
+  $('quick-consent').checked = $('home-live-consent').checked;
+});
 function openLiveFromHome() {
+  var remembered = false;
+  try { remembered = localStorage.getItem('rsr-ai-consent') === '1'; } catch (e) {}
+  if (remembered) { $('r-chat-consent').checked = true; $('r-chat-live').click(); return; }
   show('ruthy'); renderRuthyChat(); rShowPanel('chat');
-  try { if (localStorage.getItem('rsr-ai-consent') === '1') $('r-chat-consent').checked = true; } catch (e) {}
-  $('r-chat-live').click();
 }
 $('r-open-voice').addEventListener('click', openLiveFromHome);
 $('r-open-voice-label').addEventListener('click', openLiveFromHome);
@@ -5043,11 +5055,13 @@ function stopLiveConversation() {
   if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
   liveStopPlayback();
   $('live-overlay').hidden = true;
+  show('ruthy'); rShowPanel('calendar');
 }
 $('live-stop').addEventListener('click', stopLiveConversation);
 $('r-chat-live').addEventListener('click', function () {
   var t = ruthyChatTexts();
   if (!$('r-chat-consent').checked) { $('r-chat-status').textContent = t.needConsent; return; }
+  try { localStorage.setItem('rsr-ai-consent', '1'); } catch (e) {}
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     $('r-chat-status').textContent = t.liveError; return;
   }
@@ -5132,6 +5146,7 @@ $('r-chat-send').addEventListener('click', function () {
   var msg = $('r-chat-input').value.trim();
   if (!msg) return;
   if (!$('r-chat-consent').checked) { $('r-chat-status').textContent = t.needConsent; return; }
+  try { localStorage.setItem('rsr-ai-consent', '1'); } catch (e) {}
   ruthyChatBubble(msg, true);
   $('r-chat-input').value = '';
   $('r-chat-status').textContent = t.thinking;
