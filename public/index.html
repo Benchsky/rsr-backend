@@ -365,7 +365,7 @@
     </select>
   </div>
 
-  <section id="account-card" style="background:#fff;border-radius:20px;padding:12px 16px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.06)">
+  <div style="text-align:center;margin:8px 0"><button type="button" id="account-toggle" style="border:0;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 14px rgba(0,0,0,.08);font-weight:700">👤 Account</button></div><section id="account-card" hidden style="background:#fff;border-radius:20px;padding:12px 16px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.06)">
 <h2 id="account-title" style="margin:0 0 8px;font-size:17px">Account and sync</h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <input id="account-email" type="email" autocomplete="email" style="flex:2;min-width:180px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
@@ -6599,14 +6599,14 @@ function render(){el('account-title').textContent=txt('Konto i synchronizacja','
  el('account-login').textContent=txt('Zaloguj','Log in','Logáil isteach');
  el('account-logout').textContent=txt('Wyloguj','Log out','Logáil amach');
  el('account-logout').hidden=!user;el('account-send').hidden=!!user;el('account-login').hidden=!!user;el('account-email').hidden=!!user;el('account-code').hidden=true;el('account-login').hidden=true;
- if(user)status(txt('Zalogowano: ','Logged in: ','Logáilte isteach: ')+user.email)}
+ if(user){status(txt('Zalogowano: ','Logged in: ','Logáilte isteach: ')+user.email);el('account-toggle').textContent='✓ '+user.email}else{el('account-toggle').textContent='👤 '+txt('Zaloguj się','Log in','Logáil isteach')}}
 el('account-send').addEventListener('click',async function(){var email=el('account-email').value.trim();if(!email)return;status(txt('Wysyłam link…','Sending link…','Ag seoladh naisc…'));var r=await sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:true,emailRedirectTo:'https://rsr-med.com/'}});status(r.error?r.error.message:txt('Link logowania wysłany na e-mail. Kliknij go.','Login link sent to your email. Click it.','Seoladh nasc logála isteach. Cliceáil air.'))});
 el('account-login').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.verifyOtp({email:email,token:code,type:'email'});if(r.error){status(r.error.message);return}user=r.data.user;render();await pull()});
 el('account-logout').addEventListener('click',async function(){await sb.auth.signOut();user=null;render();status(txt('Wylogowano. Dane zostają na tym urządzeniu.','Logged out. Data stays on this device.','Logáilte amach. Fanann sonraí ar an ngléas seo.'))});
 document.querySelectorAll('#lang-top-slider button').forEach(function(b){b.addEventListener('click',function(){setTimeout(render,50)})});
 sb.auth.getSession().then(async function(r){user=r.data.session?r.data.session.user:null;render();if(user)await pull()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&user)pull()});
-render();
+render();el('account-toggle').addEventListener('click',function(){el('account-card').hidden=!el('account-card').hidden});
 })();
 </script>
 </body>
