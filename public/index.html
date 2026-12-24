@@ -5228,13 +5228,13 @@ $('r-chat-live').addEventListener('click', function () {
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
-  liveActive = true;
+  liveActive = true; window.liveSetupDone = false;
   Promise.all([
     fetch('/v1/gemini-live-token', { method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ consent:true, language:document.documentElement.lang || 'en',
         context:ruthyChatContext(), mode:window.liveMode||'ruthy', today:new Date().toISOString().slice(0,10) }) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.token) throw new Error('token'); return j; }); }),
-    navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }).catch(function(){ return null; })
+    (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }).catch(function(){ return null; }) : Promise.resolve(null))
   ]).then(function (parts) {
     var j = parts[0];
     return { token:j.token, model:j.model, instruction:j.instruction, stream:parts[1] };
@@ -5263,7 +5263,7 @@ $('r-chat-live').addEventListener('click', function () {
     function handleLiveMessage(raw) {
       var msg;
       try { msg = JSON.parse(raw); } catch (e) { return; }
-      if (msg.setupComplete) {
+      if (msg.setupComplete) { window.liveSetupDone = true;
         $('live-status').textContent = t.liveListening;
         var opening = null;
         if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
