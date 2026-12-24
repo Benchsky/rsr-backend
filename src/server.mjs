@@ -483,11 +483,11 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           return;
         }
         const lang = ['en','pl','ga'].includes(rawBody.language) ? rawBody.language : 'en';
-        const today = /^\d{4}-\d{2}-\d{2}$/.test(rawBody.today || '') ? rawBody.today : new Date().toISOString().slice(0,10);
+        const chatToday = /^\d{4}-\d{2}-\d{2}$/.test(rawBody.today || '') ? rawBody.today : new Date().toISOString().slice(0,10);
         const prompt = [
           'You are Ruthy, a friendly health-calendar assistant in an educational app.',
           'Reply in language code: ' + lang + ' (pl=Polish, ga=Irish, en=English).',
-          'Today is ' + today + '. Resolve relative dates from today.',
+          'Today is ' + chatToday + '. Resolve relative dates from today.',
           'You may answer questions using ONLY the calendar summary below. If it is not there, say you do not have that information.',
           'Never diagnose, never advise changing medication doses, never say everything is fine. For medical concerns suggest talking to a doctor.',
           'If the user asks to add a note, walk, exercise or reminder, propose ONE action; the app will ask the user to confirm before saving. Do not claim it is already saved.',
@@ -499,13 +499,14 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           prompt, imageBuffer: null, mimeType: null,
           repairHint: 'JSON only with reply string and action object type none/add_note/add_reminder, title, date YYYY-MM-DD or empty, time HH:MM or empty.',
         }, (raw) => {
-          if (!raw || typeof raw.reply !== 'string' || !raw.reply.trim()) throw new HttpError(502, 'invalid_provider_response', 'Invalid chat reply.');
+          const replyText = raw && (raw.reply || raw.message || raw.summary || raw.text);
+          if (typeof replyText !== 'string' || !replyText.trim()) throw new HttpError(502, 'invalid_provider_response', 'Invalid chat reply.');
           const a = raw.action || {};
           const type = ['add_note','add_reminder'].includes(a.type) ? a.type : 'none';
-          return { reply: raw.reply.slice(0, 2000), action: {
+          return { reply: replyText.slice(0, 2000), action: {
             type,
             title: type === 'none' ? '' : String(a.title || '').slice(0, 200),
-            date: /^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : today,
+            date: /^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : chatToday,
             time: /^\d{2}:\d{2}$/.test(a.time || '') ? a.time : '',
           } };
         });
