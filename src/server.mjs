@@ -521,7 +521,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
         let tokenName = null;
         for (const attemptBody of attempts) {
           try {
-            const tokenRes = await fetch('https://generativelanguage.googleapis.com/v1alpha/authTokens', {
+            const tokenRes = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
               body: JSON.stringify(attemptBody),

@@ -5066,7 +5066,7 @@ $('r-chat-live').addEventListener('click', function () {
   .then(function (cfg) {
     if (!liveActive) { cfg.stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
     liveStream = cfg.stream;
-    var wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=' + cfg.token;
+    var wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + cfg.token;
     liveWs = new WebSocket(wsUrl);
     liveWs.onopen = function () {
       liveWs.send(JSON.stringify({ setup: {
