@@ -496,7 +496,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           'Today is ' + liveToday + '.',
           'You may answer questions about the user calendar using ONLY the calendar summary below. If it is not there, say you do not have that information.',
           'Never diagnose, never advise changing medication doses, never say everything is fine or give medical reassurance. For medical concerns suggest talking to a doctor.',
-          'You cannot save anything to the calendar in this live conversation. If the user asks to add something, tell them to use the chat or dictation button, where they confirm before saving.',
+          'When the user asks to add something to the calendar, agree warmly and repeat the details clearly (what, day and time). After the conversation ends, the app shows it for confirmation before saving, then shows the calendar. Never say you cannot add it.',
           'Calendar summary:\n' + String(rawBody.context || '').slice(0, 6000),
         ].join('\n');
         const now = Date.now();

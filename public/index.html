@@ -5055,7 +5055,16 @@ function stopLiveConversation() {
   if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
   liveStopPlayback();
   $('live-overlay').hidden = true;
-  show('ruthy'); rShowPanel('calendar');
+  var said = $('live-user-text').textContent.trim();
+  if (said.length > 3) {
+    show('home');
+    $('quick-panel').hidden = false;
+    $('quick-text').value = said;
+    $('quick-consent').checked = true;
+    renderQuickAdd();
+    $('quick-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('quick-check').click();
+  } else { show('ruthy'); rShowPanel('calendar'); }
 }
 $('live-stop').addEventListener('click', stopLiveConversation);
 $('r-chat-live').addEventListener('click', function () {
