@@ -444,7 +444,8 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
       const isBloodPressure = path === '/v1/extract-blood-pressure';
       const isMedications = path === '/v1/extract-medications';
       const isRuthyChat = path === '/v1/ruthy-chat';
-      if (!isDetect && !isDescribe && !isGlucose && !isBloodPressure && !isMedications && !isRuthyChat) throw new HttpError(404, 'not_found', `No route for ${req.method} ${path}.`);
+      const isGeminiLiveToken = path === '/v1/gemini-live-token';
+      if (!isDetect && !isDescribe && !isGlucose && !isBloodPressure && !isMedications && !isRuthyChat && !isGeminiLiveToken) throw new HttpError(404, 'not_found', `No route for ${req.method} ${path}.`);
       if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed', `Use POST for ${path}.`);
       if (!(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
         throw new HttpError(400, 'invalid_content_type', 'Content-Type must be application/json.');
@@ -470,6 +471,75 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           repairHint: 'Medications and appointments arrays only, same shape as medication extraction plus appointments (title, date YYYY-MM-DD or null, time HH:MM or null, doctorType enum, place, note, confidence), glucoseReadings (value, unit mg/dl or mmol/l, context, tags, date/time or null, confidence) and bpReadings (systolic, diastolic, pulse or null, context, arm, date/time or null, confidence); no personal data, never invent doses, times, quantities, dates or appointments.',
         }, (raw) => validateMedicationsExtract(raw));
         status = 200; sendJson(res, 200, result, cors); return;
+      }
+
+      if (isGeminiLiveToken) {
+        if (!rawBody || rawBody.consent !== true) {
+          throw new HttpError(400, 'invalid_request', 'Consent is required.');
+        }
+        const geminiKey = process.env.GEMINI_API_KEY;
+        if (!geminiKey) {
+          throw new HttpError(503, 'gemini_not_configured', 'Live conversation is not configured.');
+        }
+        const daily = allowAnalysis();
+        if (!daily.allowed) {
+          status = 429;
+          sendJson(res, 429, { error: { code: 'daily_limit_reached', message: 'The daily limit has been reached. Please try again tomorrow.' } }, { ...cors, 'Retry-After': String(daily.retryAfterSeconds) });
+          return;
+        }
+        const lang = ['en','pl','ga'].includes(rawBody.language) ? rawBody.language : 'en';
+        const liveToday = /^\d{4}-\d{2}-\d{2}$/.test(rawBody.today || '') ? rawBody.today : new Date().toISOString().slice(0,10);
+        const liveModel = process.env.GEMINI_LIVE_MODEL || 'models/gemini-live-1';
+        const instruction = [
+          'You are Ruthy, a friendly health-calendar assistant in an educational app. Speak warmly and briefly, like a natural voice conversation.',
+          'Reply in language code: ' + lang + ' (pl=Polish, ga=Irish, en=English), unless the user speaks another language, then follow the user.',
+          'Today is ' + liveToday + '.',
+          'You may answer questions about the user calendar using ONLY the calendar summary below. If it is not there, say you do not have that information.',
+          'Never diagnose, never advise changing medication doses, never say everything is fine or give medical reassurance. For medical concerns suggest talking to a doctor.',
+          'You cannot save anything to the calendar in this live conversation. If the user asks to add something, tell them to use the chat or dictation button, where they confirm before saving.',
+          'Calendar summary:\n' + String(rawBody.context || '').slice(0, 6000),
+        ].join('\n');
+        const now = Date.now();
+        const baseToken = {
+          uses: 1,
+          expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
+          newSessionExpireTime: new Date(now + 2 * 60 * 1000).toISOString(),
+        };
+        const liveConfig = {
+          responseModalities: ['AUDIO'],
+          systemInstruction: { parts: [{ text: instruction }] },
+          inputAudioTranscription: {},
+          outputAudioTranscription: {},
+        };
+        // Try fully constrained token first, then model-only, then plain:
+        // field support differs between API versions.
+        const attempts = [
+          { ...baseToken, liveConnectConstraints: { model: liveModel, config: liveConfig } },
+          { ...baseToken, liveConnectConstraints: { model: liveModel } },
+          baseToken,
+        ];
+        let tokenName = null;
+        for (const attemptBody of attempts) {
+          try {
+            const tokenRes = await fetch('https://generativelanguage.googleapis.com/v1alpha/authTokens', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+              body: JSON.stringify(attemptBody),
+            });
+            if (!tokenRes.ok) continue;
+            const tokenJson = await tokenRes.json().catch(() => null);
+            if (tokenJson && typeof tokenJson.name === 'string' && tokenJson.name) {
+              tokenName = tokenJson.name;
+              break;
+            }
+          } catch (e) { /* try next attempt */ }
+        }
+        if (!tokenName) {
+          throw new HttpError(502, 'gemini_token_failed', 'Could not start a live conversation. Please try again later.');
+        }
+        status = 200;
+        sendJson(res, 200, { token: tokenName, model: liveModel, instruction }, cors);
+        return;
       }
 
       if (isRuthyChat) {

@@ -468,6 +468,19 @@
       </div>
     </div>
     <style>#voice-overlay:not([hidden]){display:flex}@keyframes voicePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}</style>
+
+    <div id="live-overlay" hidden style="position:fixed;inset:0;z-index:1001;background:rgba(255,255,255,.97);flex-direction:column;align-items:center;justify-content:space-between;padding:48px 20px 28px">
+      <div id="live-orb" style="width:190px;height:190px;border-radius:50%;margin-top:14vh;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite">
+        <svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg>
+      </div>
+      <div style="max-width:640px;width:100%;text-align:center">
+        <div id="live-status" style="font-size:18px;font-weight:600;color:#d6336c;min-height:26px"></div>
+        <div id="live-user-text" style="font-size:17px;color:#555;min-height:26px;margin-top:6px"></div>
+        <div id="live-ruthy-text" style="font-size:19px;line-height:1.45;min-height:56px;margin-top:6px"></div>
+      </div>
+      <button type="button" id="live-stop" aria-label="Stop" style="width:64px;height:64px;border-radius:50%;border:0;background:#111;color:#fff;font-size:28px">×</button>
+    </div>
+    <style>#live-overlay:not([hidden]){display:flex}</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -1019,6 +1032,7 @@
       <h3 id="r-chat-heading">Ruthy</h3>
       <p class="hint" id="r-chat-intro" style="text-align:left"></p>
       <div id="r-chat-log" style="display:flex;flex-direction:column;gap:8px;margin:12px 0"></div>
+      <button type="button" class="big primary" id="r-chat-live" style="width:100%;margin:4px 0 12px;background:#d6336c"></button>
       <label class="consent" for="r-chat-consent"><input type="checkbox" id="r-chat-consent" class="consent-switch"><span id="r-chat-consent-text"></span></label>
       <div style="display:flex;gap:8px"><input type="text" id="r-chat-input" maxlength="1000" style="flex:1"><button type="button" class="big primary" id="r-chat-send" style="width:auto;padding:0 20px"></button></div>
       <div id="r-chat-action" style="margin-top:12px"></div>
@@ -4930,9 +4944,9 @@ $('r-open-fit').addEventListener('click', function () {
 var ruthyChatPending = null;
 function ruthyChatTexts() {
   var lang = document.documentElement.lang;
-  if (lang === 'pl') return { tile:'Zapytaj Ruthy', intro:'Zapytaj o swój kalendarz albo poproś o dodanie notatki lub przypomnienia. Ruthy nie diagnozuje i nie zmienia dawek leków. Nic nie zapisze bez Twojego potwierdzenia.', consent:'Zgadzam się, aby moja wiadomość i podsumowanie kalendarza zostały wysłane do usługi AI w celu odpowiedzi. Nie są zapisywane na serwerze.', send:'Wyślij', placeholder:'Np. Dodaj spacer jutro o 18:00', confirm:'Dodaj do kalendarza', added:'Dodane do kalendarza.', needConsent:'Zaznacz zgodę, aby wysłać wiadomość.', thinking:'Ruthy myśli…', error:'Nie udało się. Spróbuj ponownie.' };
-  if (lang === 'ga') return { tile:'Fiafraigh de Ruthy', intro:'Fiafraigh faoi d’fhéilire nó iarr nóta nó meabhrúchán a chur leis. Ní dhéanann Ruthy diagnóis. Ní shábhálfar aon rud gan do dheimhniú.', consent:'Aontaím go seolfar mo theachtaireacht agus achoimre féilire chuig seirbhís AI chun freagra a fháil.', send:'Seol', placeholder:'M.sh. Cuir siúlóid leis amárach ag 18:00', confirm:'Cuir leis an bhféilire', added:'Curtha leis an bhféilire.', needConsent:'Cuir tic leis an toiliú.', thinking:'Tá Ruthy ag smaoineamh…', error:'Theip air. Bain triail eile as.' };
-  return { tile:'Ask Ruthy', intro:'Ask about your calendar or ask Ruthy to add a note or reminder. Ruthy does not diagnose or change medication doses. Nothing is saved without your confirmation.', consent:'I agree that my message and a calendar summary are sent to the AI service to answer. They are not stored on the server.', send:'Send', placeholder:'E.g. Add a walk tomorrow at 18:00', confirm:'Add to calendar', added:'Added to calendar.', needConsent:'Tick the consent box to send.', thinking:'Ruthy is thinking…', error:'That did not work. Please try again.' };
+  if (lang === 'pl') return { tile:'Zapytaj Ruthy', intro:'Zapytaj o swój kalendarz albo poproś o dodanie notatki lub przypomnienia. Ruthy nie diagnozuje i nie zmienia dawek leków. Nic nie zapisze bez Twojego potwierdzenia.', consent:'Zgadzam się, aby moja wiadomość i podsumowanie kalendarza zostały wysłane do usługi AI w celu odpowiedzi. Nie są zapisywane na serwerze.', send:'Wyślij', placeholder:'Np. Dodaj spacer jutro o 18:00', confirm:'Dodaj do kalendarza', added:'Dodane do kalendarza.', needConsent:'Zaznacz zgodę, aby wysłać wiadomość.', thinking:'Ruthy myśli…', error:'Nie udało się. Spróbuj ponownie.', live:'🎙 Rozmowa na żywo', liveConnecting:'Łączę z Ruthy…', liveListening:'Słucham… mów śmiało', liveError:'Nie udało się połączyć. Spróbuj ponownie.' };
+  if (lang === 'ga') return { tile:'Fiafraigh de Ruthy', intro:'Fiafraigh faoi d’fhéilire nó iarr nóta nó meabhrúchán a chur leis. Ní dhéanann Ruthy diagnóis. Ní shábhálfar aon rud gan do dheimhniú.', consent:'Aontaím go seolfar mo theachtaireacht agus achoimre féilire chuig seirbhís AI chun freagra a fháil.', send:'Seol', placeholder:'M.sh. Cuir siúlóid leis amárach ag 18:00', confirm:'Cuir leis an bhféilire', added:'Curtha leis an bhféilire.', needConsent:'Cuir tic leis an toiliú.', thinking:'Tá Ruthy ag smaoineamh…', error:'Theip air. Bain triail eile as.', live:'🎙 Comhrá beo', liveConnecting:'Ag nascadh le Ruthy…', liveListening:'Ag éisteacht… labhair', liveError:'Níorbh fhéidir nascadh. Bain triail eile as.' };
+  return { tile:'Ask Ruthy', intro:'Ask about your calendar or ask Ruthy to add a note or reminder. Ruthy does not diagnose or change medication doses. Nothing is saved without your confirmation.', consent:'I agree that my message and a calendar summary are sent to the AI service to answer. They are not stored on the server.', send:'Send', placeholder:'E.g. Add a walk tomorrow at 18:00', confirm:'Add to calendar', added:'Added to calendar.', needConsent:'Tick the consent box to send.', thinking:'Ruthy is thinking…', error:'That did not work. Please try again.', live:'🎙 Live conversation', liveConnecting:'Connecting to Ruthy…', liveListening:'Listening… go ahead', liveError:'Could not connect. Please try again.' };
 }
 function renderRuthyChat() {
   var t = ruthyChatTexts();
@@ -4941,6 +4955,7 @@ function renderRuthyChat() {
   $('r-chat-intro').textContent = t.intro;
   $('r-chat-consent-text').textContent = t.consent;
   $('r-chat-send').textContent = t.send;
+  $('r-chat-live').textContent = t.live;
   $('r-chat-input').placeholder = t.placeholder;
 }
 $('r-open-chat').addEventListener('click', function () { renderRuthyChat(); rShowPanel('chat'); });
@@ -4967,6 +4982,148 @@ function ruthyChatBubble(text, mine) {
     (mine ? 'align-self:flex-end;background:#0ea6aa;color:#fff' : 'align-self:flex-start;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06)');
   $('r-chat-log').appendChild(d);
 }
+
+// ---- Ruthy live conversation (Gemini Live, ephemeral token from our server) ----
+var liveWs = null, liveStream = null, liveCtx = null, liveProcessor = null, liveSource = null;
+var livePlayCtx = null, livePlayAt = 0, liveSources = [], liveActive = false;
+function liveB64FromPcm16(floats, inRate) {
+  var ratio = inRate / 16000;
+  var outLen = Math.floor(floats.length / ratio);
+  var buf = new Int16Array(outLen);
+  for (var i = 0; i < outLen; i++) {
+    var v = floats[Math.floor(i * ratio)] || 0;
+    v = Math.max(-1, Math.min(1, v));
+    buf[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  var bytes = new Uint8Array(buf.buffer);
+  var bin = '';
+  for (var j = 0; j < bytes.length; j += 8192) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(j, j + 8192));
+  }
+  return btoa(bin);
+}
+function livePlayPcm24(b64) {
+  try {
+    if (!livePlayCtx) livePlayCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (livePlayCtx.state === 'suspended') livePlayCtx.resume();
+    var bin = atob(b64);
+    var n = Math.floor(bin.length / 2);
+    var buffer = livePlayCtx.createBuffer(1, n, 24000);
+    var ch = buffer.getChannelData(0);
+    for (var i = 0; i < n; i++) {
+      var v = bin.charCodeAt(i * 2) | (bin.charCodeAt(i * 2 + 1) << 8);
+      if (v >= 0x8000) v -= 0x10000;
+      ch[i] = v / 0x8000;
+    }
+    var src = livePlayCtx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(livePlayCtx.destination);
+    var startAt = Math.max(livePlayCtx.currentTime, livePlayAt);
+    src.start(startAt);
+    livePlayAt = startAt + buffer.duration;
+    liveSources.push(src);
+    src.onended = function () {
+      var k = liveSources.indexOf(src);
+      if (k >= 0) liveSources.splice(k, 1);
+    };
+  } catch (e) {}
+}
+function liveStopPlayback() {
+  liveSources.slice().forEach(function (src) { try { src.stop(); } catch (e) {} });
+  liveSources = [];
+  livePlayAt = 0;
+}
+function stopLiveConversation() {
+  liveActive = false;
+  if (liveProcessor) { try { liveProcessor.disconnect(); } catch (e) {} liveProcessor = null; }
+  if (liveSource) { try { liveSource.disconnect(); } catch (e) {} liveSource = null; }
+  if (liveStream) { liveStream.getTracks().forEach(function (tr) { tr.stop(); }); liveStream = null; }
+  if (liveCtx) { try { liveCtx.close(); } catch (e) {} liveCtx = null; }
+  if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
+  liveStopPlayback();
+  $('live-overlay').hidden = true;
+}
+$('live-stop').addEventListener('click', stopLiveConversation);
+$('r-chat-live').addEventListener('click', function () {
+  var t = ruthyChatTexts();
+  if (!$('r-chat-consent').checked) { $('r-chat-status').textContent = t.needConsent; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('r-chat-status').textContent = t.liveError; return;
+  }
+  $('live-overlay').hidden = false;
+  $('live-status').textContent = t.liveConnecting;
+  $('live-user-text').textContent = '';
+  $('live-ruthy-text').textContent = '';
+  liveActive = true;
+  fetch('/v1/gemini-live-token', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ consent:true, language:document.documentElement.lang || 'en',
+      context:ruthyChatContext(), today:new Date().toISOString().slice(0,10) }) })
+  .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.token) throw new Error('token'); return j; }); })
+  .then(function (j) {
+    return navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } })
+      .then(function (stream) { return { token:j.token, model:j.model, instruction:j.instruction, stream:stream }; });
+  })
+  .then(function (cfg) {
+    if (!liveActive) { cfg.stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
+    liveStream = cfg.stream;
+    var wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=' + cfg.token;
+    liveWs = new WebSocket(wsUrl);
+    liveWs.onopen = function () {
+      liveWs.send(JSON.stringify({ setup: {
+        model: cfg.model || 'models/gemini-live-1',
+        generationConfig: { responseModalities: ['AUDIO'] },
+        systemInstruction: { parts: [{ text: cfg.instruction || 'You are Ruthy, a friendly health assistant. Never diagnose or advise changing medication doses.' }] },
+        inputAudioTranscription: {},
+        outputAudioTranscription: {}
+      } }));
+    };
+    liveWs.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.setupComplete) {
+        $('live-status').textContent = t.liveListening;
+        liveCtx = new (window.AudioContext || window.webkitAudioContext)();
+        liveSource = liveCtx.createMediaStreamSource(liveStream);
+        liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
+        liveProcessor.onaudioprocess = function (e) {
+          if (!liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+          var data = liveB64FromPcm16(e.inputBuffer.getChannelData(0), liveCtx.sampleRate);
+          liveWs.send(JSON.stringify({ realtimeInput: { audio: { data: data, mimeType: 'audio/pcm;rate=16000' } } }));
+        };
+        liveSource.connect(liveProcessor);
+        liveProcessor.connect(liveCtx.destination);
+        return;
+      }
+      var sc = msg.serverContent;
+      if (!sc) return;
+      if (sc.interrupted) liveStopPlayback();
+      if (sc.inputTranscription && sc.inputTranscription.text) {
+        $('live-user-text').textContent = sc.inputTranscription.text;
+      }
+      if (sc.outputTranscription && sc.outputTranscription.text) {
+        $('live-ruthy-text').textContent = sc.outputTranscription.text;
+      }
+      var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+      parts.forEach(function (part) {
+        if (part.inlineData && part.inlineData.data) livePlayPcm24(part.inlineData.data);
+        if (part.text) $('live-ruthy-text').textContent = part.text;
+      });
+    };
+    liveWs.onerror = function () {
+      if (liveActive) $('live-status').textContent = t.liveError;
+    };
+    liveWs.onclose = function () {
+      if (liveActive) {
+        $('live-status').textContent = t.liveError;
+        setTimeout(stopLiveConversation, 2500);
+      }
+    };
+  })
+  .catch(function () {
+    $('live-status').textContent = t.liveError;
+    setTimeout(stopLiveConversation, 2500);
+  });
+});
 $('r-chat-send').addEventListener('click', function () {
   var t = ruthyChatTexts();
   var msg = $('r-chat-input').value.trim();
