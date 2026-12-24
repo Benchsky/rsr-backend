@@ -352,7 +352,7 @@
   .home-icon-btn { border:0; border-radius:16px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
   .notices { border-top:0; }
   @media print { body { background:#fff; } #g-doctor-text, #bp-doctor-text { background:#fff; } }
-.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:none;box-sizing:border-box;display:inline-block;min-width:52px;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:50%;left:4px;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:26px}.ruthy-preview{font-size:20px;background:#fff;border:2px solid #f28bb4;box-shadow:0 10px 30px rgba(0,0,0,.08)}/*cal-border-fix*/#r-top-calendar{background:#fff;border:2px solid #f28bb4;border-radius:24px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.08);font-size:20px}/*ruthy-cal-card*/@media(max-width:640px){.ruthy-preview{flex-direction:column}.ruthy-preview-side{display:block;width:100%}}/*cal-mobile-fix*/</style>
+.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:none;box-sizing:border-box;display:inline-block;min-width:52px;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:50%;left:4px;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:26px}.ruthy-preview{font-size:20px;background:#fff;border:2px solid #f28bb4;box-shadow:0 10px 30px rgba(0,0,0,.08)}/*cal-border-fix*/#r-top-calendar{background:#fff;border:2px solid #f28bb4;border-radius:24px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.08);font-size:20px}/*ruthy-cal-card*/@media(max-width:640px){.ruthy-preview{flex-direction:column}.ruthy-preview-side{display:block;width:100%}}/*cal-mobile-fix*//*home-mode-switch*/</style>
 </head>
 <body>
 <main>
@@ -402,7 +402,7 @@
     <p class="test-results-subtitle" id="test-results-subtitle">Diary, reminders, medication calendar, appointments and care checks</p>
     <button type="button" class="ruthy-preview" id="ruthy-home-preview" aria-label="Ruthy — health assistant"></button>
     <div class="quick-add-wrap">
-      <button type="button" class="quick-add-btn" id="quick-add-open" style="background:#fff;border:3px solid #f28bb4;color:#d6336c" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="76" width="26" height="82" rx="13" fill="#d6336c"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/></svg></button>
+      <button type="button" class="quick-add-btn" id="quick-add-open" data-home-mode-switch="1" style="background:#fff;border:3px solid #f28bb4;color:#d6336c" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="76" width="26" height="82" rx="13" fill="#d6336c"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/></svg></button>
       <span class="quick-add-caption" id="quick-add-label">Add to calendar</span>
       <label class="consent" for="home-live-consent" style="margin-top:12px;max-width:520px;text-align:left">
         <input type="checkbox" id="home-live-consent" class="consent-switch">
@@ -5203,7 +5203,7 @@ $('r-chat-live').addEventListener('click', function () {
     $('r-chat-status').textContent = t.liveError; return;
   }
   $('live-overlay').hidden = false;
-  $('live-status').textContent = t.liveConnecting;
+  $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
   liveActive = true;
