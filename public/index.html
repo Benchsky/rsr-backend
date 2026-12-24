@@ -224,7 +224,7 @@
     #2e7d32 0 75%, #f9a825 0 100%); }
   .r-cal-dayhead { color:#1a73e8; font-size:15px; font-weight:700; text-transform:uppercase;
     letter-spacing:.4px; margin:18px 0 6px; }
-  .r-cal-line { display:flex; gap:10px; align-items:flex-start; padding:5px 0; font-size:15.5px; line-height:1.45; }
+  .r-cal-line { display:flex;gap:8px;align-items:flex-start;background:#e8f4fd;border-left:5px solid #e8f1fe;border-radius:12px;padding:8px 10px;margin:6px 0;box-shadow:0 2px 8px rgba(0,0,0,.04); display:flex; gap:10px; align-items:flex-start; padding:5px 0; font-size:15.5px; line-height:1.45; }
   .r-cal-line .r-cal-dot { margin-top:7px; }
   /* Medication switch on the right of the entry: grey = not taken,
      teal = taken. Height matches the entry text line (15.5px font,
@@ -294,6 +294,8 @@
   .r-tile-care { background:rgba(50,173,230,.14); border-color:rgba(50,173,230,.35); color:#0071a4; }
   .r-tile-daily { background:rgba(88,86,214,.14); border-color:rgba(88,86,214,.35); color:#3634a3; }
   .r-tile-diet { background:rgba(126,211,33,.14); border-color:rgba(126,211,33,.35); color:#417505; }
+  .r-tile-fit { background:rgba(48,209,88,.14); border-color:rgba(48,209,88,.35); color:#1e7a34; }
+  .r-tile-chat { background:rgba(255,45,120,.12); border-color:rgba(255,45,120,.3); color:#c2185b; }
   .r-tile-period { background:rgba(255,100,130,.14); border-color:rgba(255,100,130,.35); color:#d6336c; }
   .r-tile-profiles { background:rgba(255,159,10,.14); border-color:rgba(255,159,10,.35); color:#c93400; grid-column:2; }
   @media (max-width:380px) { .r-tiles-grid { gap:10px; } button.r-tile { border-radius:24%; }
@@ -316,7 +318,7 @@
   button.test-results { border:0; background:#fff7fa; box-shadow:none;
     font-size:clamp(20px,5.2vw,23px); line-height:1.3; font-weight:700;
     padding:18px 20px; }
-  button.test-results svg { width:34px; height:34px; }
+  button.test-results svg { width:56px; height:56px; }
   .test-results-subtitle { font-size:15px; }
   .quick-panel { background:#fff; border:0; border-radius:24px; box-shadow:0 8px 28px rgba(0,0,0,.07); }
   .ruthy-preview { background:#f2f2f7; border:0; border-radius:20px; }
@@ -426,6 +428,12 @@
       <div class="actions">
         <button type="button" class="big secondary" id="quick-dictate"></button>
         <button type="button" class="big primary" id="quick-check"></button>
+        <button type="button" class="big secondary" id="quick-photo"></button>
+      </div>
+      <div id="quick-bubble" hidden style="background:#fff;border:2px solid #f28bb4;border-radius:22px;padding:14px 16px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.08);text-align:left">
+        <div style="font-weight:700;color:#d6336c;margin-bottom:6px">Ruthy</div>
+        <div id="quick-bubble-text" style="white-space:pre-wrap"></div>
+        <div id="quick-bubble-added" style="margin-top:8px;color:#555"></div>
       </div>
       <p class="hint" id="quick-status" role="status"></p>
       <div id="quick-confirm" hidden>
@@ -793,6 +801,8 @@
       <button type="button" class="r-tile r-tile-daily" id="r-open-daily"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M36 30 A15 15 0 1 1 18 12 a12 12 0 0 0 18 18Z"/><path d="M36 8 l1.5 4 L42 13.5 37.5 15 36 19 l-1.5-4 L30 13.5 34.5 12Z"/></svg><span class="r-tile-label"></span></button>
       <button type="button" class="r-tile r-tile-diet" id="r-open-diet"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 15c1-4 4-7 8-8 0 4-3 8-8 8Z"/><path d="M24 17c-2-2-5-3-8-2-6 2-8 9-6 16 2 6 6 11 9 11 2 0 3-1 5-1s3 1 5 1c3 0 7-5 9-11 2-7 0-14-6-16-3-1-6 0-8 2Z"/></svg><span class="r-tile-label"></span></button>
       <button type="button" class="r-tile r-tile-period" id="r-open-period"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M38 18 A15 15 0 1 0 40 29"/><path d="M40 9 v10 H30"/><circle cx="24" cy="24" r="4" fill="#fff" stroke="none"/></svg><span class="r-tile-label"></span></button>
+      <button type="button" class="r-tile r-tile-fit" id="r-open-fit"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="30" cy="8" r="4"/><path d="M28 14 L22 24 L28 30 L26 42 M22 24 L14 30 M28 30 L36 36 L38 44 M27 17 L18 21 L13 17 M27 17 L35 22"/></svg><span class="r-tile-label">Fit</span></button>
+      <button type="button" class="r-tile r-tile-chat" id="r-open-chat"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10 h32 v22 H24 l-9 8 v-8 H8 Z"/><path d="M15 18 h18 M15 25 h12"/></svg><span class="r-tile-label" id="r-chat-tile-label">Ruthy</span></button>
       <button type="button" class="r-tile r-tile-profiles" id="r-open-profiles"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="17" r="7"/><path d="M6 41 c0-7 5-11 12-11 s12 4 12 11"/><circle cx="34" cy="19" r="5.5"/><path d="M33 30 c6 .5 10 4.5 10 11"/></svg><span class="r-tile-label"></span></button>
     </div>
     <div id="r-quick-slot"></div>
@@ -996,6 +1006,15 @@
       </div>
     </div>
 
+    <div id="r-panel-chat" hidden>
+      <h3 id="r-chat-heading">Ruthy</h3>
+      <p class="hint" id="r-chat-intro" style="text-align:left"></p>
+      <div id="r-chat-log" style="display:flex;flex-direction:column;gap:8px;margin:12px 0"></div>
+      <label class="consent" for="r-chat-consent"><input type="checkbox" id="r-chat-consent"><span id="r-chat-consent-text"></span></label>
+      <div style="display:flex;gap:8px"><input type="text" id="r-chat-input" maxlength="1000" style="flex:1"><button type="button" class="big primary" id="r-chat-send" style="width:auto;padding:0 20px"></button></div>
+      <div id="r-chat-action" style="margin-top:12px"></div>
+      <p class="hint" id="r-chat-status" style="text-align:left"></p>
+    </div>
     <div id="r-panel-profiles" hidden>
       <h3 id="r-profiles-heading"></h3>
       <p class="hint" id="r-profiles-intro" style="text-align:left"></p>
@@ -3916,7 +3935,7 @@ var RUTHY_STRINGS = {
     today:'Today', tomorrow:'Tomorrow', prevMonth:'Previous month', nextMonth:'Next month', topCalendar:'Calendar', upcomingShort:'Upcoming',
     months:['January','February','March','April','May','June','July','August','September','October','November','December'], noneToday:'No reminders for today.', noneYet:'Nothing saved yet.',
     remLabel:'Name, e.g. morning tablet', remTime:'Time', remKind:'Type', remDays:'Days (none ticked = every day)',
-    kinds:{medication:'Medication',measurement:'Measurement',water:'Water',gynaecologist:'Gynaecologist', urologist:'Urologist', orthopaedist:'Orthopaedist', ent:'ENT (ear, nose, throat)', psychiatrist_psychologist:'Psychiatrist / psychologist', dietitian:'Dietitian', xray:'X-ray', ct:'CT scan', mri:'MRI', ultrasound:'Ultrasound', mammogram:'Mammogram', blood_test:'Blood test', vaccination:'Vaccination', other:'Other'},
+    kinds:{medication:'Medication',measurement:'Measurement',water:'Water',walk:'Walk',exercise:'Exercise',stretch:'Stretching',gynaecologist:'Gynaecologist', urologist:'Urologist', orthopaedist:'Orthopaedist', ent:'ENT (ear, nose, throat)', psychiatrist_psychologist:'Psychiatrist / psychologist', dietitian:'Dietitian', xray:'X-ray', ct:'CT scan', mri:'MRI', ultrasound:'Ultrasound', mammogram:'Mammogram', blood_test:'Blood test', vaccination:'Vaccination', other:'Other'},
     days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], everyDay:'every day',
     addReminder:'Add reminder', formError:'Please fill in the required fields correctly.',
     delete:'Delete',
@@ -3989,7 +4008,7 @@ var RUTHY_STRINGS = {
     today:'Dziś', tomorrow:'Jutro', prevMonth:'Poprzedni miesiąc', nextMonth:'Następny miesiąc', topCalendar:'Kalendarz', upcomingShort:'Nadchodzące',
     months:['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'], noneToday:'Brak przypomnień na dziś.', noneYet:'Nic jeszcze nie zapisano.',
     remLabel:'Nazwa, np. poranna tabletka', remTime:'Godzina', remKind:'Rodzaj', remDays:'Dni (nic niezaznaczone = codziennie)',
-    kinds:{medication:'Leki',measurement:'Pomiar',water:'Woda',other:'Inne'},
+    kinds:{medication:'Leki',measurement:'Pomiar',water:'Woda',walk:'Spacer',exercise:'Ćwiczenia',stretch:'Rozciąganie',other:'Inne'},
     days:['ndz','pon','wt','śr','czw','pt','sob'], everyDay:'codziennie',
     addReminder:'Dodaj przypomnienie', formError:'Uzupełnij wymagane pola prawidłowo.',
     delete:'Usuń',
@@ -4062,7 +4081,7 @@ var RUTHY_STRINGS = {
     today:'Inniu', tomorrow:'Amárach', prevMonth:'An mhí roimhe', nextMonth:'An chéad mhí eile', topCalendar:'Féilire', upcomingShort:'Atá le teacht',
     months:['Eanáir','Feabhra','Márta','Aibreán','Bealtaine','Meitheamh','Iúil','Lúnasa','Meán Fómhair','Deireadh Fómhair','Samhain','Nollaig'], noneToday:'Níl aon mheabhrúchán ann inniu.', noneYet:'Níl aon rud sábháilte go fóill.',
     remLabel:'Ainm, m.sh. táibléad maidine', remTime:'Am', remKind:'Cineál', remDays:'Laethanta (gan tic = gach lá)',
-    kinds:{medication:'Cógas',measurement:'Tomhas',water:'Uisce',gynaecologist:'Gínéiceolaí', urologist:'Úireolaí', orthopaedist:'Ortapéideach', ent:'ENT (cluas, srón, scornach)', psychiatrist_psychologist:'Síciatraí / síceolaí', dietitian:'Diaitéiteach', xray:'X-gha', ct:'Scan CT', mri:'MRI', ultrasound:'Ultrafhuaim', mammogram:'Mamagram', blood_test:'Tástáil fola', vaccination:'Vacsaíniú', other:'Eile'},
+    kinds:{medication:'Cógas',measurement:'Tomhas',water:'Uisce',walk:'Siúlóid',exercise:'Cleachtadh',stretch:'Síneadh',gynaecologist:'Gínéiceolaí', urologist:'Úireolaí', orthopaedist:'Ortapéideach', ent:'ENT (cluas, srón, scornach)', psychiatrist_psychologist:'Síciatraí / síceolaí', dietitian:'Diaitéiteach', xray:'X-gha', ct:'Scan CT', mri:'MRI', ultrasound:'Ultrafhuaim', mammogram:'Mamagram', blood_test:'Tástáil fola', vaccination:'Vacsaíniú', other:'Eile'},
     days:['Domh','Luan','Máirt','Céad','Déard','Aoine','Sath'], everyDay:'gach lá',
     addReminder:'Cuir meabhrúchán leis', formError:'Líon na réimsí riachtanacha i gceart, le do thoil.',
     delete:'Scrios',
@@ -4330,7 +4349,7 @@ function renderRuthy() {
   $('r-open-profiles').querySelector('.r-tile-label').textContent = ft().profiles; $('r-open-profiles').setAttribute('aria-label', ft().profiles);
   $('r-privacy').textContent = s.privacy;
   $('r-disclaimer').textContent = s.disclaimer;
-  ['reminders','meds','appts','calendar','care','daily','diet','period','profiles'].forEach(function (name) {
+  ['reminders','meds','appts','calendar','care','daily','diet','period','chat','profiles'].forEach(function (name) {
     $('r-panel-' + name).hidden = ruthyPanel !== name;
   });
   $('r-hub').hidden = ruthyPanel !== 'hub';
@@ -4541,10 +4560,10 @@ function renderRuthy() {
   function rCalLines(date) {
     var day = dayByDate[date] || { glucose: [], bloodPressure: [], care: [], daily: [], appointments: [], period: [], scans: [], notes: [], meals: [] };
     var lines = [];
-    function push(type, time, text, personId, scanLink, dose) {
+    function push(type, time, text, personId, scanLink, dose, apptId) {
       var pid = personId || 'me';
       if (!rCalPersonMatches(pid)) return;
-      lines.push({ type: type, time: time || '', personId: pid, scanLink: scanLink || null,
+      lines.push({ type: type, time: time || '', personId: pid, scanLink: scanLink || null, appt: (type==='appointments' ? {date: date, text: text, id: apptId || ''} : null),
         dose: dose || null, text: text + ' · ' + personName(pid) });
     }
     if (rCalShow('reminders')) {
@@ -4556,7 +4575,7 @@ function renderRuthy() {
     if (rCalShow('appointments')) day.appointments.forEach(function (a) {
       push('appointments', a.time, (a.time ? a.time + ' · ' : '') + s.apptKinds[a.kind] + ' · ' +
         s.doctorTypes[a.doctorType] + ' · ' + a.title +
-        (a.place ? ' · ' + a.place : '') + (a.note ? ' · ' + a.note : ''), a.personId);
+        (a.place ? ' · ' + a.place : '') + (a.note ? ' · ' + a.note : ''), a.personId, null, null, a.id);
     });
     if (rCalShow('glucose')) day.glucose.forEach(function (r) {
       push('glucose', r.time, (r.time ? r.time + ' · ' : '') + s.glucose + ' · ' + Math.round(r.valueMgDl) + ' mg/dl', r.personId);
@@ -4662,7 +4681,7 @@ function renderRuthy() {
       (lines.length ? lines.map(function (l) {
         return '<div class="r-cal-line"><span class="r-cal-dot" style="background:' +
           R_CAL_COLORS[l.type] + '"></span>' +
-          (l.dose ? '<button type="button" class="r-cal-med-entry" data-r-med-stock="' +
+          (l.appt ? '<button type="button" class="r-cal-med-entry" data-r-appt-stock="' + rEsc(l.appt.date) + '" data-r-appt-text="' + rEsc(l.appt.text) + '" data-r-appt-id="' + rEsc(l.appt.id) + '">' + rEsc(l.text) + '</button><span>' : l.dose ? '<button type="button" class="r-cal-med-entry" data-r-med-stock="' +
             rEsc(l.dose.medId) + '">' + rEsc(l.text) + '</button><span>' : '<span>' + rEsc(l.text)) +
           (l.scanLink ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
             rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
@@ -4680,7 +4699,7 @@ function renderRuthy() {
         return lines.length
           ? '<div class="verdict"><strong>' + rEsc(day.date) + '</strong><br>' +
             lines.map(function (l) { return '<div class="r-cal-line">' +
-              (l.dose ? '<button type="button" class="r-cal-med-entry" data-r-med-stock="' +
+              (l.appt ? '<button type="button" class="r-cal-med-entry" data-r-appt-stock="' + rEsc(l.appt.date) + '" data-r-appt-text="' + rEsc(l.appt.text) + '" data-r-appt-id="' + rEsc(l.appt.id) + '">' + rEsc(l.text) + '</button><span>' : l.dose ? '<button type="button" class="r-cal-med-entry" data-r-med-stock="' +
                 rEsc(l.dose.medId) + '">' + rEsc(l.text) + '</button><span>' : '<span>' + rEsc(l.text)) + (l.scanLink
               ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
                 rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
@@ -4886,6 +4905,152 @@ $('r-open-daily').addEventListener('click', function () { rShowPanel('daily'); }
 $('r-open-diet').addEventListener('click', function () { rShowPanel('diet'); });
 $('r-open-period').addEventListener('click', function () { rShowPanel('period'); });
 $('r-open-profiles').addEventListener('click', function () { rShowPanel('profiles'); });
+
+
+$('r-open-fit').addEventListener('click', function () {
+  rShowPanel('reminders');
+  $('r-rem-kind').value = 'walk';
+  if (!$('r-rem-label').value) $('r-rem-label').value = rt().kinds.walk;
+  var fitInfo = {
+    en: 'Fresh air on a walk can lower stress, a little sunshine helps vitamin D, and 15 minutes of exercise can improve how you feel. A short walk after a meal can help reduce blood sugar level. Gentle stretching and changing position can help joints, muscles and back. Drink water, take screen breaks, and keep a regular sleep routine. Late coffee can affect sleep and cause morning tiredness, and can raise blood pressure for some people. Educational only — follow your doctor.',
+    pl: 'Świeże powietrze na spacerze obniża stres, trochę słońca podnosi poziom witaminy D, a 15 minut ćwiczeń poprawia samopoczucie. Krótki spacer po posiłku może pomóc zredukować poziom cukru we krwi. Delikatne rozciąganie i zmiana pozycji mogą pomóc stawom, mięśniom i kręgosłupowi. Pij wodę, rób przerwy od ekranu i dbaj o regularny sen. Późna kawa może wpłynąć na sen i powodować poranne zmęczenie, a u niektórych osób podnosi ciśnienie. Tylko edukacyjnie — stosuj się do lekarza.',
+    ga: 'Is féidir le haer úr ar shiúlóid strus a laghdú, cabhraíonn beagán gréine le vitimín D, agus is féidir le 15 nóiméad aclaíochta do ghiúmar a fheabhsú. Oideachasúil amháin — lean do dhochtúir.'
+  };
+  $('r-reminders-intro').textContent = fitInfo[document.documentElement.lang] || fitInfo.en;
+});
+var ruthyChatPending = null;
+function ruthyChatTexts() {
+  var lang = document.documentElement.lang;
+  if (lang === 'pl') return { tile:'Zapytaj Ruthy', intro:'Zapytaj o swój kalendarz albo poproś o dodanie notatki lub przypomnienia. Ruthy nie diagnozuje i nie zmienia dawek leków. Nic nie zapisze bez Twojego potwierdzenia.', consent:'Zgadzam się, aby moja wiadomość i podsumowanie kalendarza zostały wysłane do usługi AI w celu odpowiedzi. Nie są zapisywane na serwerze.', send:'Wyślij', placeholder:'Np. Dodaj spacer jutro o 18:00', confirm:'Dodaj do kalendarza', added:'Dodane do kalendarza.', needConsent:'Zaznacz zgodę, aby wysłać wiadomość.', thinking:'Ruthy myśli…', error:'Nie udało się. Spróbuj ponownie.' };
+  if (lang === 'ga') return { tile:'Fiafraigh de Ruthy', intro:'Fiafraigh faoi d’fhéilire nó iarr nóta nó meabhrúchán a chur leis. Ní dhéanann Ruthy diagnóis. Ní shábhálfar aon rud gan do dheimhniú.', consent:'Aontaím go seolfar mo theachtaireacht agus achoimre féilire chuig seirbhís AI chun freagra a fháil.', send:'Seol', placeholder:'M.sh. Cuir siúlóid leis amárach ag 18:00', confirm:'Cuir leis an bhféilire', added:'Curtha leis an bhféilire.', needConsent:'Cuir tic leis an toiliú.', thinking:'Tá Ruthy ag smaoineamh…', error:'Theip air. Bain triail eile as.' };
+  return { tile:'Ask Ruthy', intro:'Ask about your calendar or ask Ruthy to add a note or reminder. Ruthy does not diagnose or change medication doses. Nothing is saved without your confirmation.', consent:'I agree that my message and a calendar summary are sent to the AI service to answer. They are not stored on the server.', send:'Send', placeholder:'E.g. Add a walk tomorrow at 18:00', confirm:'Add to calendar', added:'Added to calendar.', needConsent:'Tick the consent box to send.', thinking:'Ruthy is thinking…', error:'That did not work. Please try again.' };
+}
+function renderRuthyChat() {
+  var t = ruthyChatTexts();
+  $('r-chat-tile-label').textContent = t.tile;
+  $('r-chat-heading').textContent = t.tile;
+  $('r-chat-intro').textContent = t.intro;
+  $('r-chat-consent-text').textContent = t.consent;
+  $('r-chat-send').textContent = t.send;
+  $('r-chat-input').placeholder = t.placeholder;
+}
+$('r-open-chat').addEventListener('click', function () { renderRuthyChat(); rShowPanel('chat'); });
+function ruthyChatContext() {
+  var lines = [];
+  try {
+    var notes = rLoad(R_KEYS.notes).slice(-20);
+    notes.forEach(function (n) { lines.push('Note ' + n.date + ' ' + (n.time || '') + ': ' + String(n.text || '').slice(0, 200)); });
+    var rems = rLoad(R_KEYS.reminders).slice(-20);
+    rems.forEach(function (r) { lines.push('Reminder ' + (r.time || '') + ' ' + (r.kind || '') + ': ' + String(r.label || '').slice(0, 120)); });
+    var meds = rLoad(R_KEYS.meds).slice(-20);
+    meds.forEach(function (m) { lines.push('Medication ' + String(m.name || '').slice(0, 80) + ' ' + (m.times || []).join(',') + (m.stock != null ? ' stock ' + m.stock : '')); });
+  } catch (e) {}
+  return lines.join('\n').slice(0, 6000);
+}
+function ruthyChatBubble(text, mine) {
+  var d = document.createElement('div');
+  d.textContent = text;
+  d.style.cssText = 'max-width:85%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;' +
+    (mine ? 'align-self:flex-end;background:#0ea6aa;color:#fff' : 'align-self:flex-start;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06)');
+  $('r-chat-log').appendChild(d);
+}
+$('r-chat-send').addEventListener('click', function () {
+  var t = ruthyChatTexts();
+  var msg = $('r-chat-input').value.trim();
+  if (!msg) return;
+  if (!$('r-chat-consent').checked) { $('r-chat-status').textContent = t.needConsent; return; }
+  ruthyChatBubble(msg, true);
+  $('r-chat-input').value = '';
+  $('r-chat-status').textContent = t.thinking;
+  $('r-chat-action').innerHTML = '';
+  fetch('/v1/ruthy-chat', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ consent:true, language:document.documentElement.lang || 'en', message:msg, context:ruthyChatContext(), today:new Date().toISOString().slice(0,10) }) })
+  .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error('bad'); return j; }); })
+  .then(function (j) {
+    $('r-chat-status').textContent = '';
+    ruthyChatBubble(j.reply || '', false);
+    ruthyChatPending = (j.action && j.action.type !== 'none') ? j.action : null;
+    if (ruthyChatPending) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'big primary';
+      b.textContent = t.confirm + ': ' + ruthyChatPending.title + ' · ' + ruthyChatPending.date + (ruthyChatPending.time ? ' ' + ruthyChatPending.time : '');
+      b.addEventListener('click', function () {
+        if (!ruthyChatPending) return;
+        if (ruthyChatPending.type === 'add_reminder') {
+          var rem = RSRRuthy.normaliseReminder({ id:rNewId('r'), kind:'other', label:ruthyChatPending.title, time:ruthyChatPending.time || '09:00', days:[], personId:'me' });
+          if (rem) { var rl = rLoad(R_KEYS.reminders); rl.push(rem); rSave(R_KEYS.reminders, rl); }
+        } else {
+          var note = RSRRuthy.normaliseNote({ id:rNewId('n'), date:ruthyChatPending.date, time:ruthyChatPending.time || '', text:ruthyChatPending.title, personId:'me' });
+          if (note) { var nl = rLoad(R_KEYS.notes); nl.push(note); rSave(R_KEYS.notes, nl); }
+        }
+        ruthyChatPending = null;
+        $('r-chat-action').innerHTML = '';
+        $('r-chat-status').textContent = t.added;
+        renderRuthy();
+      });
+      $('r-chat-action').appendChild(b);
+    }
+  })
+  .catch(function () { $('r-chat-status').textContent = t.error; });
+});
+
+
+$('quick-photo').textContent = language === 'pl' ? 'Zdjęcie zaleceń / recepty' : 'Photo of recommendations / prescription';
+$('quick-photo').addEventListener('click', function () {
+  show('ruthy'); rShowPanel('meds');
+  var h = $('r-med-photo-heading'); if (h) h.scrollIntoView({ behavior:'smooth', block:'center' });
+});
+document.addEventListener('click', function (event) {
+  var btn = event.target.closest ? event.target.closest('[data-r-appt-stock]') : null;
+  if (!btn) return;
+  var date = btn.getAttribute('data-r-appt-stock');
+  var days = Math.max(0, Math.round((new Date(date + 'T12:00:00') - new Date(new Date().toISOString().slice(0,10) + 'T12:00:00')) / 86400000));
+  var meds = [];
+  try { meds = rLoad(R_KEYS.meds); } catch (e) {}
+  var lines = meds.filter(function(m){ return m.stock != null; }).map(function(m){
+    var perDay = (m.times && m.times.length) ? m.times.length : 1;
+    var left = m.stock - perDay * days;
+    return m.name + ': ' + (language === 'pl' ? 'teraz ' : 'now ') + m.stock + ', ' +
+      (language === 'pl' ? 'do wizyty zostanie ok. ' : 'by the visit approx. ') + left +
+      (left < perDay * 7 ? (language === 'pl' ? ' — może trzeba poprosić o receptę' : ' — you may need to ask for a prescription') : '');
+  });
+  var old = document.getElementById('r-appt-bubble'); if (old) old.remove();
+  var d = document.createElement('div');
+  d.id = 'r-appt-bubble';
+  d.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:999;background:#fff;border:2px solid #f28bb4;border-radius:24px;padding:20px;max-width:90vw;box-shadow:0 16px 48px rgba(0,0,0,.2);text-align:left';
+  var apptId = btn.getAttribute('data-r-appt-id');
+  var appts = []; try { appts = rLoad(R_KEYS.appts); } catch (e) {}
+  var appt = appts.filter(function(a){ return a.id === apptId; })[0] || {};
+  d.innerHTML = '<strong>' + rEsc(btn.getAttribute('data-r-appt-text') || '') + '</strong><br>' +
+    rEsc(date) + '<br><br>' + (lines.length ? lines.map(rEsc).join('<br>') :
+      rEsc(language === 'pl' ? 'Brak wpisanych zapasów leków.' : 'No medication stock recorded.')) +
+    '<div style="display:grid;gap:8px;margin-top:14px">' +
+    '<label>' + (language==='pl'?'Data':'Date') + ' <input type="date" id="r-appt-edit-date" value="' + rEsc(appt.date||date) + '"></label>' +
+    '<label>' + (language==='pl'?'Godzina':'Time') + ' <input type="time" id="r-appt-edit-time" value="' + rEsc(appt.time||'') + '"></label>' +
+    '<label>Alert (min) <input type="number" id="r-appt-edit-alert" min="0" value="' + (appt.alertMinutes||0) + '"></label>' +
+    '<label>' + (language==='pl'?'Czas dojazdu (min)':'Travel time (min)') + ' <input type="number" id="r-appt-edit-travel" min="0" value="' + (appt.travelMinutes||0) + '"></label>' +
+    '<button type="button" class="big primary" id="r-appt-edit-save">' + (language==='pl'?'Zapisz':'Save') + '</button>' +
+    '<button type="button" class="big secondary" id="r-appt-edit-delete" style="color:#d32f2f">' + (language==='pl'?'Usuń wydarzenie':'Delete event') + '</button></div>';
+  d.querySelector('#r-appt-edit-save').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    var list = rLoad(R_KEYS.appts).map(function(a){
+      if (a.id !== apptId) return a;
+      a.date = document.getElementById('r-appt-edit-date').value || a.date;
+      a.time = document.getElementById('r-appt-edit-time').value;
+      a.alertMinutes = parseInt(document.getElementById('r-appt-edit-alert').value,10)||0;
+      a.travelMinutes = parseInt(document.getElementById('r-appt-edit-travel').value,10)||0;
+      return a;
+    });
+    rSave(R_KEYS.appts, list); d.remove(); renderRuthy();
+  });
+  d.querySelector('#r-appt-edit-delete').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    rSave(R_KEYS.appts, rLoad(R_KEYS.appts).filter(function(a){ return a.id !== apptId; }));
+    d.remove(); renderRuthy();
+  });
+  d.addEventListener('click', function(){ d.remove(); });
+  document.body.appendChild(d);
+});
 
 $('r-profile-me-save').addEventListener('click', function () {
   var profiles = loadProfiles();
@@ -5757,6 +5922,9 @@ function startQuickDictation() {
       else interim += ev.results[i][0].transcript;
     }
     $('quick-text').value = (base ? base + ' ' : '') + finalText + interim;
+    $('quick-bubble').hidden = false;
+    $('quick-bubble-text').textContent = $('quick-text').value;
+    $('quick-bubble-added').textContent = language === 'pl' ? 'Słucham… po zakończeniu pokażę, co dodać do kalendarza i zapytam o zatwierdzenie.' : 'Listening… when you finish I will show what to add and ask you to confirm.';
   };
   rec.onerror = function () { $('quick-status').textContent = s.medVoiceUnsupported; };
   rec.onend = function () {
@@ -5776,6 +5944,14 @@ function quickField(cls, i, value, label, type) {
 }
 function renderQuickConfirm() {
   var s = rt();
+  if (quickPending) {
+    $('quick-bubble').hidden = false;
+    $('quick-bubble-text').textContent = quickPending.transcript || quickPending.text || $('quick-text').value;
+    var parts = [];
+    if (quickPending.meds) quickPending.meds.forEach(function(m){ parts.push(m.name + ' ' + (m.times||[]).join(', ')); });
+    if (quickPending.appts) quickPending.appts.forEach(function(a){ parts.push((a.date||'') + ' ' + (a.time||'') + ' ' + (a.title||'')); });
+    $('quick-bubble-added').textContent = (language === 'pl' ? 'Dodać do kalendarza? ' : 'Add to calendar? ') + parts.join(' · ');
+  }
   var wrap = $('quick-confirm');
   if (!quickPending) { wrap.hidden = true; return; }
   var html = '';

@@ -9,7 +9,7 @@
  */
 (function (global) {
   'use strict';
-  var REMINDER_KINDS = ['medication', 'measurement', 'water', 'other'];
+  var REMINDER_KINDS = ['medication', 'measurement', 'water', 'walk', 'exercise', 'stretch', 'other'];
   // Family profiles: the user is always first (id 'me'); other profiles
   // are family members or pets (cat/dog). Entries carry personId,
   // default 'me' for older/missing values.
@@ -423,6 +423,8 @@
       doctorType: DOCTOR_TYPES.indexOf(input.doctorType) >= 0 ? input.doctorType : 'other',
       kind: appointmentKind(DOCTOR_TYPES.indexOf(input.doctorType) >= 0 ? input.doctorType : 'other'),
       place: cleanText(input.place, 120),
+      alertMinutes: Number.isFinite(input.alertMinutes) ? Math.max(0, Math.min(10080, input.alertMinutes)) : 0,
+      travelMinutes: Number.isFinite(input.travelMinutes) ? Math.max(0, Math.min(1440, input.travelMinutes)) : 0,
       note: cleanText(input.note, 300),
       personId: cleanPersonId(input.personId),
     };

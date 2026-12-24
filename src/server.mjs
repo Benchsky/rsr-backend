@@ -443,7 +443,8 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
       const isGlucose = path === '/v1/extract-glucose';
       const isBloodPressure = path === '/v1/extract-blood-pressure';
       const isMedications = path === '/v1/extract-medications';
-      if (!isDetect && !isDescribe && !isGlucose && !isBloodPressure && !isMedications) throw new HttpError(404, 'not_found', `No route for ${req.method} ${path}.`);
+      const isRuthyChat = path === '/v1/ruthy-chat';
+      if (!isDetect && !isDescribe && !isGlucose && !isBloodPressure && !isMedications && !isRuthyChat) throw new HttpError(404, 'not_found', `No route for ${req.method} ${path}.`);
       if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed', `Use POST for ${path}.`);
       if (!(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
         throw new HttpError(400, 'invalid_content_type', 'Content-Type must be application/json.');
@@ -468,6 +469,46 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           imageBuffer: null, mimeType: null,
           repairHint: 'Medications and appointments arrays only, same shape as medication extraction plus appointments (title, date YYYY-MM-DD or null, time HH:MM or null, doctorType enum, place, note, confidence), glucoseReadings (value, unit mg/dl or mmol/l, context, tags, date/time or null, confidence) and bpReadings (systolic, diastolic, pulse or null, context, arm, date/time or null, confidence); no personal data, never invent doses, times, quantities, dates or appointments.',
         }, (raw) => validateMedicationsExtract(raw));
+        status = 200; sendJson(res, 200, result, cors); return;
+      }
+
+      if (isRuthyChat) {
+        if (!rawBody || rawBody.consent !== true || typeof rawBody.message !== 'string' || !rawBody.message.trim()) {
+          throw new HttpError(400, 'invalid_request', 'Consent and a message are required.');
+        }
+        const daily = allowAnalysis();
+        if (!daily.allowed) {
+          status = 429;
+          sendJson(res, 429, { error: { code: 'daily_limit_reached', message: 'The daily limit has been reached. Please try again tomorrow.' } }, { ...cors, 'Retry-After': String(daily.retryAfterSeconds) });
+          return;
+        }
+        const lang = ['en','pl','ga'].includes(rawBody.language) ? rawBody.language : 'en';
+        const today = /^\d{4}-\d{2}-\d{2}$/.test(rawBody.today || '') ? rawBody.today : new Date().toISOString().slice(0,10);
+        const prompt = [
+          'You are Ruthy, a friendly health-calendar assistant in an educational app.',
+          'Reply in language code: ' + lang + ' (pl=Polish, ga=Irish, en=English).',
+          'Today is ' + today + '. Resolve relative dates from today.',
+          'You may answer questions using ONLY the calendar summary below. If it is not there, say you do not have that information.',
+          'Never diagnose, never advise changing medication doses, never say everything is fine. For medical concerns suggest talking to a doctor.',
+          'If the user asks to add a note, walk, exercise or reminder, propose ONE action; the app will ask the user to confirm before saving. Do not claim it is already saved.',
+          'Return JSON only: {"reply":"short friendly reply","action":{"type":"none|add_note|add_reminder","title":"short title or empty","date":"YYYY-MM-DD or empty","time":"HH:MM or empty"}}',
+          'Calendar summary:\n' + String(rawBody.context || '').slice(0, 6000),
+          'User message: ' + rawBody.message.slice(0, 1000),
+        ].join('\n');
+        const result = await callVisionValidated(vision, {
+          prompt, imageBuffer: null, mimeType: null,
+          repairHint: 'JSON only with reply string and action object type none/add_note/add_reminder, title, date YYYY-MM-DD or empty, time HH:MM or empty.',
+        }, (raw) => {
+          if (!raw || typeof raw.reply !== 'string' || !raw.reply.trim()) throw new HttpError(502, 'invalid_provider_response', 'Invalid chat reply.');
+          const a = raw.action || {};
+          const type = ['add_note','add_reminder'].includes(a.type) ? a.type : 'none';
+          return { reply: raw.reply.slice(0, 2000), action: {
+            type,
+            title: type === 'none' ? '' : String(a.title || '').slice(0, 200),
+            date: /^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : today,
+            time: /^\d{2}:\d{2}$/.test(a.time || '') ? a.time : '',
+          } };
+        });
         status = 200; sendJson(res, 200, applyExtractionFocus(result, textBody.focus), cors); return;
       }
       const body = validateClientRequest(rawBody, isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : isMedications ? 'medications' : 'describe');
