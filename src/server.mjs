@@ -217,6 +217,7 @@ const PUBLIC_FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/logo-cross.png': ['logo-cross.png', 'image/png'],
+  '/bmi-shadow.png': ['bmi-shadow.png', 'image/png'],
   '/icon-row-pink.png': ['icon-row-pink.png', 'image/png'],
   '/glucose.js': ['glucose.js', 'text/javascript; charset=utf-8'],
   '/blood-pressure.js': ['blood-pressure.js', 'text/javascript; charset=utf-8'],
