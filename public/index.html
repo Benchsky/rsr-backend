@@ -1007,7 +1007,7 @@
         <label><span id="r-daily-date-label"></span><input type="date" id="r-daily-date"></label>
         <label><span id="r-sleep-label"></span><input type="number" id="r-sleep" inputmode="decimal" step="any" min="0"></label>
         <label><span id="r-weight-label"></span><input type="number" id="r-weight" inputmode="decimal" step="any" min="0"></label>
-        <label><span id="r-mood-label"></span><input type="number" id="r-mood" inputmode="numeric" min="1" max="5"></label>
+        <label><span>Wzrost (cm)</span><input type="number" id="r-height" inputmode="decimal" step="any" min="0"></label><label><span id="r-mood-label"></span><input type="number" id="r-mood" inputmode="numeric" min="1" max="5"></label>
         <label><span id="r-daily-note-label"></span><input type="text" id="r-daily-note" maxlength="300"></label>
         <label><span id="r-daily-person-label"></span><select id="r-daily-person"></select></label>
       </div>
@@ -4653,7 +4653,7 @@ function renderRuthy() {
     });
     if (rCalShow('daily')) day.daily.forEach(function (d) {
       push('daily', '', [d.sleepHours !== null ? s.sleep + ': ' + d.sleepHours : '',
-        d.weightKg !== null ? s.weight + ': ' + d.weightKg : '',
+        d.weightKg !== null ? s.weight + ': ' + d.weightKg : '', d.heightCm ? 'BMI: ' + (d.weightKg/Math.pow(d.heightCm/100,2)).toFixed(1) : '',
         d.mood !== null ? s.mood + ': ' + d.mood : '', d.note].filter(Boolean).join(' · '), d.personId);
     });
     if (rCalShow('scan')) (day.scans || []).forEach(function (entry) {
@@ -4830,7 +4830,7 @@ function renderRuthy() {
     ? daily.map(function (d) {
         return rRow(rEsc(d.date) + ' · ' + rEsc(personName(d.personId)) + ' · ' + rEsc([
           d.sleepHours !== null ? s.sleep + ': ' + d.sleepHours : '',
-          d.weightKg !== null ? s.weight + ': ' + d.weightKg : '',
+          d.weightKg !== null ? s.weight + ': ' + d.weightKg : '', d.heightCm ? 'BMI: ' + (d.weightKg/Math.pow(d.heightCm/100,2)).toFixed(1) : '',
           d.mood !== null ? s.mood + ': ' + d.mood : '', d.note
         ].filter(Boolean).join(' · ')), 'daily:' + d.id);
       }).join('')
@@ -5994,7 +5994,7 @@ $('r-daily-add').addEventListener('click', function () {
     mood: num('r-mood'), note: $('r-daily-note').value,
     personId: personSelectValue('r-daily-person')
   });
-  if (!entry || (entry.sleepHours === null && entry.weightKg === null && entry.mood === null)) {
+  entry.heightCm = num('r-height'); if (!entry || (entry.sleepHours === null && entry.weightKg === null && entry.mood === null)) {
     $('r-status').textContent = rt().formError; return;
   }
   var list = rLoad(R_KEYS.daily); list.push(entry);
