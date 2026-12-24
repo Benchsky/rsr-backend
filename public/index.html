@@ -1689,7 +1689,7 @@ function renderResult(result) {
   var d = result.description;
   $('result-error').hidden = true;
   $('result-body').hidden = false;
-  $('read-aloud').hidden = false;
+  $('read-aloud').hidden = true;
   $('image-box').hidden = false;
   var heading = (result.scanType === 'other_medical' && result.imageKind)
     ? result.imageKind : (t().scanLabels[result.scanType] || '');
