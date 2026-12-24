@@ -1452,7 +1452,7 @@ function renderRuthyHomePreview() {
       (item.time ? fEsc(item.time) + ' · ' : '') + fEsc(s.previewTypes[item.type] || '') +
       ' · ' + fEsc(item.label) + ' · ' + fEsc(personName(item.personId)) + '</span></div>';
   }
-  var side = '<div class="ruthy-preview-side"><h3>' + fEsc(s.previewToday) + '</h3>';
+  var side = '<div class="ruthy-preview-side"><h3>' + fEsc((window.rPreviewSelected&&window.rPreviewSelected!==today)?window.rPreviewSelected:s.previewToday) + '</h3>';
   if (preview.today.length) {
     side += preview.today.slice(0, 3).map(function (item) { return row(item, ''); }).join('');
     if (preview.today.length > 3) {
