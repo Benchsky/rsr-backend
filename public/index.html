@@ -4912,12 +4912,13 @@ $('r-home').addEventListener('click', function () {
   ruthyPanel = 'hub';
   show('home');
 });
-$('r-open-voice').addEventListener('click', function (event) {
-  openQuickDictation(event, 'ruthy');
-});
-$('r-open-voice-label').addEventListener('click', function (event) {
-  openQuickDictation(event, 'ruthy');
-});
+function openLiveFromHome() {
+  show('ruthy'); renderRuthyChat(); rShowPanel('chat');
+  try { if (localStorage.getItem('rsr-ai-consent') === '1') $('r-chat-consent').checked = true; } catch (e) {}
+  $('r-chat-live').click();
+}
+$('r-open-voice').addEventListener('click', openLiveFromHome);
+$('r-open-voice-label').addEventListener('click', openLiveFromHome);
 $('r-open-diary').addEventListener('click', openDiary);
 $('r-open-reminders').addEventListener('click', function () { rShowPanel('reminders'); });
 $('r-open-meds').addEventListener('click', function () { rShowPanel('meds'); });
@@ -5098,10 +5099,10 @@ $('r-chat-live').addEventListener('click', function () {
       if (!sc) return;
       if (sc.interrupted) liveStopPlayback();
       if (sc.inputTranscription && sc.inputTranscription.text) {
-        $('live-user-text').textContent = sc.inputTranscription.text;
+        $('live-user-text').textContent += sc.inputTranscription.text;
       }
       if (sc.outputTranscription && sc.outputTranscription.text) {
-        $('live-ruthy-text').textContent = sc.outputTranscription.text;
+        $('live-ruthy-text').textContent += sc.outputTranscription.text;
       }
       var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
       parts.forEach(function (part) {
