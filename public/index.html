@@ -1014,7 +1014,7 @@
       <div class="actions" style="margin-top:14px">
         <button type="button" class="big primary" id="r-daily-add"></button>
       </div>
-      <div id="r-daily-list" style="margin-top:14px"></div>
+      <div id="r-family-bmi"></div><div id="r-daily-list" style="margin-top:14px"></div>
     </div>
 
     <div id="r-panel-diet" hidden>
@@ -4826,6 +4826,8 @@ function renderRuthy() {
   if (!$('r-daily-date').value) $('r-daily-date').value = today;
   var daily = rLoad(R_KEYS.daily).map(function(x){var n=RSRRuthy.normaliseDailyEntry(x);if(n)n.heightCm=x.heightCm;return n}).filter(Boolean)
     .sort(function (a, b) { return b.date.localeCompare(a.date); });
+  var latest={}; daily.forEach(function(d){if(d.weightKg&&d.heightCm&&!latest[d.personId])latest[d.personId]=d});
+  $('r-family-bmi').innerHTML='<h4>Family BMI</h4>'+Object.keys(latest).map(function(k){var d=latest[k];return '<p>'+rEsc(personName(k))+': BMI '+(d.weightKg/Math.pow(d.heightCm/100,2)).toFixed(1)+'</p>'}).join('');
   $('r-daily-list').innerHTML = daily.length
     ? daily.map(function (d) {
         return rRow(rEsc(d.date) + ' · ' + rEsc(personName(d.personId)) + ' · ' + rEsc([
