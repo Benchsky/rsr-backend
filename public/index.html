@@ -5061,7 +5061,19 @@ document.addEventListener('click', function (event) {
   document.body.appendChild(d);
 });
 
-$('voice-stop').addEventListener('click', function () { if (quickRecognition) quickRecognition.stop(); $('voice-overlay').hidden = true; setTimeout(function(){ $('quick-check').click(); }, 400); });
+$('voice-stop').addEventListener('click', function () {
+  if (quickRecognition) quickRecognition.stop();
+  $('voice-overlay').hidden = true;
+  setTimeout(function () {
+    var msg = ($('quick-text').value || '').trim();
+    if (!msg) return;
+    show('ruthy');
+    renderRuthyChat(); rShowPanel('chat');
+    $('r-chat-consent').checked = true;
+    $('r-chat-input').value = msg;
+    $('r-chat-send').click();
+  }, 500);
+});
 $('voice-cancel').addEventListener('click', function () { if (quickRecognition) quickRecognition.stop(); $('voice-overlay').hidden = true; });
 $('r-profile-me-save').addEventListener('click', function () {
   var profiles = loadProfiles();
