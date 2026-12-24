@@ -5246,7 +5246,7 @@ $('r-chat-live').addEventListener('click', function () {
     liveWs = new WebSocket(wsUrl);
     liveWs.onopen = function () {
       liveWs.send(JSON.stringify({ setup: {
-        model: cfg.model || 'models/gemini-live-1',
+        model: 'models/gemini-2.5-flash-native-audio-preview-12-2025',
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: window.liveMode === 'xray' ? 'Puck' : 'Kore' } } } },
         systemInstruction: { parts: [{ text: cfg.instruction || 'You are Ruthy, a friendly health assistant. Never diagnose or advise changing medication doses.' }] },
         inputAudioTranscription: {},
