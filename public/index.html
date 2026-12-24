@@ -352,7 +352,7 @@
   .home-icon-btn { border:0; border-radius:16px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
   .notices { border-top:0; }
   @media print { body { background:#fff; } #g-doctor-text, #bp-doctor-text { background:#fff; } }
-</style>
+.consent-switch{appearance:none;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:23px}</style>
 </head>
 <body>
 <main>
@@ -423,7 +423,7 @@
       <label><span id="quick-text-label"></span>
         <textarea id="quick-text" rows="3" maxlength="4000"></textarea></label>
       <label class="consent" for="quick-consent" id="quick-consent-wrap" hidden>
-        <input type="checkbox" id="quick-consent"><span id="quick-consent-text"></span>
+        <input type="checkbox" id="quick-consent" class="consent-switch"><span id="quick-consent-text"></span>
       </label>
       <div class="actions">
         <button type="button" class="big secondary" id="quick-dictate"></button>
@@ -1019,7 +1019,7 @@
       <h3 id="r-chat-heading">Ruthy</h3>
       <p class="hint" id="r-chat-intro" style="text-align:left"></p>
       <div id="r-chat-log" style="display:flex;flex-direction:column;gap:8px;margin:12px 0"></div>
-      <label class="consent" for="r-chat-consent"><input type="checkbox" id="r-chat-consent"><span id="r-chat-consent-text"></span></label>
+      <label class="consent" for="r-chat-consent"><input type="checkbox" id="r-chat-consent" class="consent-switch"><span id="r-chat-consent-text"></span></label>
       <div style="display:flex;gap:8px"><input type="text" id="r-chat-input" maxlength="1000" style="flex:1"><button type="button" class="big primary" id="r-chat-send" style="width:auto;padding:0 20px"></button></div>
       <div id="r-chat-action" style="margin-top:12px"></div>
       <p class="hint" id="r-chat-status" style="text-align:left"></p>
@@ -4944,6 +4944,10 @@ function renderRuthyChat() {
   $('r-chat-input').placeholder = t.placeholder;
 }
 $('r-open-chat').addEventListener('click', function () { renderRuthyChat(); rShowPanel('chat'); });
+$('r-chat-consent').addEventListener('change', function () {
+  try { localStorage.setItem('rsr-ai-consent', $('r-chat-consent').checked ? '1' : '0'); } catch (e) {}
+  $('quick-consent').checked = $('r-chat-consent').checked;
+});
 function ruthyChatContext() {
   var lines = [];
   try {
@@ -5918,7 +5922,10 @@ $('quick-tag-row').addEventListener('change', function (event) {
   $('quick-status').textContent = '';
   renderQuickAdd();
 });
+try { if (localStorage.getItem('rsr-ai-consent') === '1') { $('quick-consent').checked = true; $('r-chat-consent').checked = true; } } catch (e) {}
 $('quick-consent').addEventListener('change', function () {
+  try { localStorage.setItem('rsr-ai-consent', $('quick-consent').checked ? '1' : '0'); } catch (e) {}
+  $('r-chat-consent').checked = $('quick-consent').checked;
   $('consent').checked = $('quick-consent').checked;
   setConsentEnabled();
 });
