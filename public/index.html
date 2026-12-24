@@ -352,7 +352,7 @@
   .home-icon-btn { border:0; border-radius:16px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
   .notices { border-top:0; }
   @media print { body { background:#fff; } #g-doctor-text, #bp-doctor-text { background:#fff; } }
-.consent-switch{appearance:none;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:23px}</style>
+.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:23px}</style>
 </head>
 <body>
 <main>
@@ -1084,7 +1084,7 @@
 'use strict';
 var STRINGS = {
   en: {
-    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy — health assistant: glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder',notes:'Note',care:'Care check',daily:'Daily',period:'Menstrual cycle',scan:'Scan',diet:'Diet'}, quickAdd:'Add to calendar', quickAddLabel:'Voice note — doctor recommendations', xraySide:'X-Ray — medical images',
+    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy — health assistant: glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder',notes:'Note',care:'Care check',daily:'Daily',period:'Menstrual cycle',scan:'Scan',diet:'Diet'}, quickAdd:'Talk to Ruthy live', quickAddLabel:'Voice note — doctor recommendations', xraySide:'X-Ray — medical images',
     consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
     privacyPolicyLink:'Privacy Policy',
     hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound, liver CT, liver ultrasound, pancreas CT or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
@@ -1119,7 +1119,7 @@ var STRINGS = {
         locale:'en-US'
   },
   pl: {
-    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy — asystentka zdrowia: cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', previewToday:'Dziś', previewNext:'Następne', previewEmpty:'Nic jeszcze nie zaplanowano — dotknij, aby dodać leki, wizyty i przypomnienia.', previewMore:function(n){return '+'+n+' więcej';}, previewDays:['pon','wt','śr','czw','pt','sob','ndz'], previewTypes:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Lek',appointments:'Wizyta',reminders:'Przypomnienie',notes:'Notatka',care:'Kontrola pielęgnacyjna',daily:'Dziennik',period:'Cykl menstruacyjny',scan:'Zdjęcie',diet:'Dieta'}, quickAdd:'Dodaj do kalendarza', quickAddLabel:'Notatka głosowa — zalecenia lekarza', xraySide:'X-Ray — zdjęcia medyczne',
+    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy — asystentka zdrowia: cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', previewToday:'Dziś', previewNext:'Następne', previewEmpty:'Nic jeszcze nie zaplanowano — dotknij, aby dodać leki, wizyty i przypomnienia.', previewMore:function(n){return '+'+n+' więcej';}, previewDays:['pon','wt','śr','czw','pt','sob','ndz'], previewTypes:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Lek',appointments:'Wizyta',reminders:'Przypomnienie',notes:'Notatka',care:'Kontrola pielęgnacyjna',daily:'Dziennik',period:'Cykl menstruacyjny',scan:'Zdjęcie',diet:'Dieta'}, quickAdd:'Rozmowa na żywo z Ruthy', quickAddLabel:'Notatka głosowa — zalecenia lekarza', xraySide:'X-Ray — zdjęcia medyczne',
     consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu utworzenia edukacyjnego opisu. Nie wgram danych osobowych. To nie jest diagnoza.',
     privacyPolicyLink:'Polityka prywatności',
     hint:'RTG klatki piersiowej, MRI mózgu, TK nerek, mammografia piersi, USG, TK wątroby, USG wątroby, TK trzustki lub inne zdjęcie medyczne (np. RTG kości lub zęba, badanie oka, endoskopia, zdjęcie skóry) — typ jest wykrywany automatycznie.',
@@ -5056,13 +5056,15 @@ $('r-chat-live').addEventListener('click', function () {
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
   liveActive = true;
-  fetch('/v1/gemini-live-token', { method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ consent:true, language:document.documentElement.lang || 'en',
-      context:ruthyChatContext(), today:new Date().toISOString().slice(0,10) }) })
-  .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.token) throw new Error('token'); return j; }); })
-  .then(function (j) {
-    return navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } })
-      .then(function (stream) { return { token:j.token, model:j.model, instruction:j.instruction, stream:stream }; });
+  Promise.all([
+    fetch('/v1/gemini-live-token', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ consent:true, language:document.documentElement.lang || 'en',
+        context:ruthyChatContext(), today:new Date().toISOString().slice(0,10) }) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.token) throw new Error('token'); return j; }); }),
+    navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } })
+  ]).then(function (parts) {
+    var j = parts[0];
+    return { token:j.token, model:j.model, instruction:j.instruction, stream:parts[1] };
   })
   .then(function (cfg) {
     if (!liveActive) { cfg.stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
@@ -6064,8 +6066,8 @@ function openQuickDictation(event, origin) {
   panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
   startQuickDictation();
 }
-$('quick-add-open').addEventListener('click', openQuickDictation);
-$('quick-add-label').addEventListener('click', openQuickDictation);
+$('quick-add-open').addEventListener('click', openLiveFromHome);
+$('quick-add-label').addEventListener('click', openLiveFromHome);
 $('quick-type').addEventListener('change', function () {
   quickPending = null; $('quick-confirm').hidden = true;
   $('quick-status').textContent = '';
