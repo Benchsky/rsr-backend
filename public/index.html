@@ -392,6 +392,9 @@
       <button type="button" class="big primary" id="choose" disabled>Choose a photo</button>
       <button type="button" class="big secondary" id="take" disabled>Take a photo</button>
     </div>
+    
+
+    <button type="button" class="report-link" id="open-history">Previous results</button>
     </div>
     <div class="also-divider" id="also-divider">and also</div>
     <div class="ruthy-frame">
@@ -453,8 +456,6 @@
     </div>
     <input type="file" id="file-choose" accept="image/jpeg,image/png,image/webp" hidden>
     <input type="file" id="file-take" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-
-    <button type="button" class="report-link" id="open-history">Previous results</button>
     <p class="hint" id="hint"></p>
     <div class="notices">
       <p id="subtitle"></p>
@@ -494,7 +495,7 @@
         <input id="live-text-input" type="text" placeholder="Napisz do Ruthy…" style="flex:1;border:0;outline:0;padding:10px 4px;font-size:17px;min-width:80px">
         <button type="button" id="live-text-send" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:14px 22px;font-size:17px;font-weight:700">Wyślij</button>
       </div>
-      <button type="button" id="live-stop" aria-label="Stop" style="width:64px;height:64px;border-radius:50%;border:0;background:#111;color:#fff;font-size:28px">×</button>
+      <button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="width:64px;height:64px;border-radius:50%;border:0;background:#111;color:#fff;font-size:28px">×</button>
     </div>
     <style>#live-overlay:not([hidden]){display:flex}</style>
   <section id="loading" hidden>
@@ -5189,7 +5190,7 @@ $('live-calendar-btn').addEventListener('click', function () {
 });
 $('xray-live').addEventListener('click', function(){
   var resultText = document.querySelector('#result') ? document.querySelector('#result').innerText.slice(0,4000) : '';
-  window.xrayLiveContext = 'Result: ' + resultText; var ri=document.querySelector('#result img'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
+  window.xrayLiveContext = 'Result: ' + resultText; var ri=document.getElementById('result-image'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
   $('r-chat-consent').checked = true;
   $('r-chat-live').click();
 });
