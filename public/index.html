@@ -482,6 +482,8 @@
         <div id="live-user-text" style="font-size:17px;color:#555;min-height:26px;margin-top:6px"></div>
         <div id="live-ruthy-text" style="font-size:19px;line-height:1.45;min-height:56px;margin-top:6px"></div>
       </div>
+      <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:#f2f2f7;padding:12px 22px;font-size:17px;font-weight:700">📅 Kalendarz</button>
+      <div id="live-calendar" hidden style="max-width:640px;width:100%;max-height:38vh;overflow:auto;background:#f2f2f7;border-radius:24px;padding:16px;text-align:left"></div>
       <button type="button" id="live-stop" aria-label="Stop" style="width:64px;height:64px;border-radius:50%;border:0;background:#111;color:#fff;font-size:28px">×</button>
     </div>
     <style>#live-overlay:not([hidden]){display:flex}</style>
@@ -5067,6 +5069,14 @@ function stopLiveConversation() {
   } else { show('ruthy'); rShowPanel('calendar'); }
 }
 $('live-stop').addEventListener('click', stopLiveConversation);
+$('live-calendar-btn').addEventListener('click', function () {
+  var box = $('live-calendar');
+  renderRuthyHomePreview();
+  box.innerHTML = $('ruthy-home-preview').innerHTML;
+  box.hidden = !box.hidden;
+  $('live-orb').style.width = box.hidden ? '190px' : '110px';
+  $('live-orb').style.height = box.hidden ? '190px' : '110px';
+});
 $('r-chat-live').addEventListener('click', function () {
   var t = ruthyChatTexts();
   if (!$('r-chat-consent').checked) { $('r-chat-status').textContent = t.needConsent; return; }
