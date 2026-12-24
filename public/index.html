@@ -352,7 +352,7 @@
   .home-icon-btn { border:0; border-radius:16px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
   .notices { border-top:0; }
   @media print { body { background:#fff; } #g-doctor-text, #bp-doctor-text { background:#fff; } }
-.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:none;box-sizing:border-box;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:23px}</style>
+.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:none;box-sizing:border-box;display:inline-block;min-width:52px;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:23px}</style>
 </head>
 <body>
 <main>
@@ -484,7 +484,7 @@
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
       <button type="button" id="live-confirm-btn" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 22px;font-size:17px;font-weight:700">✓ Zatwierdź i dodaj</button>
-      <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:#f2f2f7;padding:12px 22px;font-size:17px;font-weight:700">📅 Kalendarz</button>
+      <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:#f2f2f7;padding:12px 22px;font-size:17px;font-weight:700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:-4px;margin-right:6px"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</button>
       </div>
       <div id="live-calendar" hidden style="max-width:640px;width:100%;max-height:38vh;overflow:auto;background:#f2f2f7;border-radius:24px;padding:16px;text-align:left"></div>
       <button type="button" id="live-stop" aria-label="Stop" style="width:64px;height:64px;border-radius:50%;border:0;background:#111;color:#fff;font-size:28px">×</button>
@@ -1424,7 +1424,7 @@ function renderRuthyHomePreview() {
       var dots = (preview.dots[cell.date] || []).slice(0, 3).map(function (type) {
         return '<span class="ruthy-mini-dot" style="background:' + R_PREVIEW_COLORS[type] + '"></span>';
       }).join('');
-      return '<div class="ruthy-mini-day' + (cell.inMonth ? '' : ' out') +
+      return '<div data-date="' + cell.date + '" class="ruthy-mini-day' + (cell.inMonth ? '' : ' out') +
         (cell.date === today ? ' today' : '') + '">' + cell.day +
         '<div class="ruthy-mini-dots">' + dots + '</div></div>';
     }).join('') + '</div></div>';
@@ -5083,6 +5083,15 @@ $('live-confirm-btn').addEventListener('click', function () {
     quickPending = { kind:'parsed', transcript: said, date: rToday(), time:'',
       meds:(result&&result.medications)||[], appts:(result&&result.appointments)||[],
       glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
+    if (!quickPending.appts.length && /spacer|walk|fit/i.test(said)) {
+      var tm = said.match(/(\d{1,2})[:.](\d{2})/);
+      var daysM = said.match(/(\d+)\s*dni/);
+      var nd = daysM ? Math.min(14, parseInt(daysM[1],10)) : 1;
+      for (var di=0; di<nd; di++) {
+        var dd = new Date(); dd.setDate(dd.getDate()+di);
+        quickPending.appts.push({ title:'Spacer z Ophi (Fit)', date: dd.toISOString().slice(0,10), time: tm ? tm[1].padStart(2,'0')+':'+tm[2] : '', place:'' });
+      }
+    }
     renderQuickConfirm();
     box.innerHTML = '';
     var info = document.createElement('div');
@@ -5100,6 +5109,21 @@ $('live-confirm-btn').addEventListener('click', function () {
     };
     box.appendChild(info); box.appendChild(save);
   }).catch(function(){ box.textContent='Nie udało się sprawdzić. Spróbuj jeszcze raz.'; });
+});
+$('live-calendar').addEventListener('click', function (ev) {
+  var cell = ev.target.closest ? ev.target.closest('[data-date]') : null;
+  if (!cell) return;
+  var date = cell.getAttribute('data-date');
+  var items = [];
+  try {
+    (JSON.parse(localStorage.getItem('rsr-ruthy-appointments-v1')||'[]')).forEach(function(a){ if(a.date===date) items.push((a.time||'')+' '+a.title); });
+    (JSON.parse(localStorage.getItem('rsr-ruthy-notes-v1')||'[]')).forEach(function(n){ if(n.date===date) items.push('Notatka: '+String(n.text||'').slice(0,80)); });
+    (JSON.parse(localStorage.getItem('rsr-ruthy-medications-v1')||'[]')).forEach(function(m){ items.push('Lek: '+m.name+' '+((m.times||[]).join(', '))); });
+  } catch(e) {}
+  var info = document.createElement('div');
+  info.style.cssText='margin-top:12px;background:#fff;border-radius:16px;padding:14px';
+  info.textContent = date + ': ' + (items.length ? items.join(' · ') : 'brak wpisów');
+  $('live-calendar').appendChild(info);
 });
 $('live-calendar-btn').addEventListener('click', function () {
   var box = $('live-calendar');
