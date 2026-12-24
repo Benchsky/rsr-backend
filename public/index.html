@@ -4824,7 +4824,7 @@ function renderRuthy() {
   $('r-daily-note-label').textContent = s.note;
   $('r-daily-add').textContent = s.addDaily;
   if (!$('r-daily-date').value) $('r-daily-date').value = today;
-  var daily = rLoad(R_KEYS.daily).map(RSRRuthy.normaliseDailyEntry).filter(Boolean)
+  var daily = rLoad(R_KEYS.daily).map(function(x){var n=RSRRuthy.normaliseDailyEntry(x);if(n)n.heightCm=x.heightCm;return n}).filter(Boolean)
     .sort(function (a, b) { return b.date.localeCompare(a.date); });
   $('r-daily-list').innerHTML = daily.length
     ? daily.map(function (d) {
