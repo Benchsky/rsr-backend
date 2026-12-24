@@ -322,7 +322,7 @@
   .test-results-subtitle { font-size:15px; }
   .quick-panel { background:#fff; border:0; border-radius:24px; box-shadow:0 8px 28px rgba(0,0,0,.07); }
   .ruthy-preview { background:#f2f2f7; border:0; border-radius:20px; }
-  .ruthy-mini-day.today { background:#007aff; }
+  .ruthy-mini-day.today { background:#0ea6aa; }
   /* Light visible frame on every field, so it is clear where to type
      (borderless grey fields blended into the grey background). */
   select, .g-grid input:not([type=checkbox]), .g-grid select,
@@ -341,7 +341,7 @@
   .tabs button { border:0; border-radius:11px; background:transparent; min-height:44px; }
   .tabs button.active { background:#fff; color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.12); }
   .cal-prompt { border:0; border-radius:24px; box-shadow:0 16px 44px rgba(0,0,0,.20); }
-  .r-cal-day.today .r-cal-num { background:#007aff; }
+  .r-cal-day.today .r-cal-num { background:#0ea6aa; }
   .r-cal-day.selected { background:#e8f1fe; }
   .r-cal-dayhead { color:#007aff; }
   /* Medication switch (right side, teal when taken) — see base rule. */
@@ -476,7 +476,7 @@
 
     <div id="live-overlay" hidden style="position:fixed;inset:0;z-index:1001;background:rgba(255,255,255,.97);flex-direction:column;align-items:center;justify-content:space-between;padding:48px 20px 28px">
       <img id="live-image-preview" alt="" hidden style="max-width:320px;max-height:240px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.18)">
-      <div id="live-orb" style="width:190px;height:190px;border-radius:50%;margin-top:14vh;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite">
+      <input type="range" id="live-zoom" min="240" max="900" value="420" style="width:240px"><div id="live-orb" style="width:190px;height:190px;border-radius:50%;margin-top:14vh;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite">
         <svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg>
       </div>
       <div style="max-width:640px;width:100%;text-align:center">
@@ -5070,7 +5070,7 @@ function stopLiveConversation() {
   if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
   liveStopPlayback();
   $('live-overlay').hidden = true;
-  var said = $('live-user-text').textContent.trim();
+  var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show('result'); return; }
   if (said.length > 3) {
     show('home');
     $('quick-panel').hidden = false;
@@ -5126,7 +5126,7 @@ $('live-file').addEventListener('change', function(){
 });
 $('live-text-input').addEventListener('keydown', function(e){ if(e.key==='Enter') sendLiveText(); });
 $('live-confirm-btn').addEventListener('click', function () {
-  var said = $('live-user-text').textContent.trim();
+  var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show('result'); return; }
   var box = $('live-calendar'); box.hidden = false;
   if (said.length < 3) { box.textContent = 'Najpierw powiedz Ruthy, co dodać.'; return; }
   box.textContent = 'Sprawdzam, co dodać…';
@@ -5180,6 +5180,7 @@ $('live-calendar').addEventListener('click', function (ev) {
     side.innerHTML = '<h3>' + label + '</h3>' + (items.length ? items.map(function(i){ return '<div class="ruthy-preview-row"><span>' + i + '</span></div>'; }).join('') : '<div class="ruthy-preview-empty">brak wpisów</div>');
   }
 });
+$('live-zoom').addEventListener('input',function(){ var lp=$('live-image-preview'); if(lp){lp.style.maxWidth=this.value+'px'; lp.style.maxHeight=(this.value*0.8)+'px';} });
 $('live-calendar-btn').addEventListener('click', function () {
   var box = $('live-calendar');
   renderRuthyHomePreview();
