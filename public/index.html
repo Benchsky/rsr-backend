@@ -352,7 +352,7 @@
   .home-icon-btn { border:0; border-radius:16px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
   .notices { border-top:0; }
   @media print { body { background:#fff; } #g-doctor-text, #bp-doctor-text { background:#fff; } }
-.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:none;box-sizing:border-box;display:inline-block;min-width:52px;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:23px}</style>
+.consent{display:flex;gap:12px;align-items:flex-start}.consent-switch{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:none;box-sizing:border-box;display:inline-block;min-width:52px;width:52px;height:32px;border-radius:999px;background:#d1d1d6;position:relative;cursor:pointer;flex:none;transition:background .2s}.consent-switch:checked{background:#0ea6aa}.consent-switch::after{content:"";position:absolute;top:5px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}.consent-switch:checked::after{left:26px}</style>
 </head>
 <body>
 <main>
@@ -487,10 +487,10 @@
       <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:#f2f2f7;padding:12px 22px;font-size:17px;font-weight:700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:-4px;margin-right:6px"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</button>
       </div>
       <div id="live-calendar" hidden style="max-width:640px;width:100%;max-height:38vh;overflow:auto;background:#f2f2f7;border-radius:24px;padding:16px;text-align:left"></div>
-      <div style="display:flex;gap:8px;max-width:640px;width:100%">
+      <div style="display:flex;gap:8px;max-width:640px;width:100%;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:6px 6px 6px 14px">
         <label style="border:0;border-radius:999px;background:#f2f2f7;padding:14px 18px;font-size:17px;font-weight:700;cursor:pointer">📎<input id="live-file" type="file" accept="image/*" hidden></label>
-        <button type="button" id="live-mute" style="border:0;border-radius:999px;background:#f2f2f7;padding:14px 18px;font-size:17px;font-weight:700">🎙 Włączony</button>
-        <input id="live-text-input" type="text" placeholder="Napisz do Ruthy…" style="flex:1;border:1px solid #d1d1d6;border-radius:999px;padding:14px 18px;font-size:17px">
+        <button type="button" id="live-mute" style="border:0;border-radius:999px;background:#fde7f1;color:#d6336c;padding:14px 18px;font-size:17px;font-weight:700">🎙 Wyłączony</button>
+        <input id="live-text-input" type="text" placeholder="Napisz do Ruthy…" style="flex:1;border:0;outline:0;padding:10px 4px;font-size:17px;min-width:80px">
         <button type="button" id="live-text-send" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:14px 22px;font-size:17px;font-weight:700">Wyślij</button>
       </div>
       <button type="button" id="live-stop" aria-label="Stop" style="width:64px;height:64px;border-radius:50%;border:0;background:#111;color:#fff;font-size:28px">×</button>
@@ -5081,6 +5081,12 @@ $('live-stop').addEventListener('click', stopLiveConversation);
 function sendLiveText() {
   var txt = $('live-text-input').value.trim();
   if (!txt || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+  if (/tylko pisa|tylko odpisy|bez głosu|bez glosu|text only/i.test(txt)) {
+    window.liveMutedFlag = true;
+    if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled=false; });
+    $('live-mute').textContent='🎙 Wyłączony'; $('live-mute').style.background='#fde7f1'; $('live-mute').style.color='#d6336c';
+    liveStopPlayback();
+  }
   $('live-user-text').textContent += ' ' + txt;
   liveWs.send(JSON.stringify({ clientContent: { turns: [{ role:'user', parts:[{ text: txt }] }], turnComplete: true } }));
   $('live-text-input').value = '';
@@ -5090,7 +5096,7 @@ var liveMuted = false;
 $('live-mute').addEventListener('click', function(){
   liveMuted = !liveMuted; window.liveMutedFlag = liveMuted;
   if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled = !liveMuted; });
-  $('live-mute').textContent = liveMuted ? '🔇 Wyłączony' : '🎙 Włączony';
+  $('live-mute').textContent = liveMuted ? '🎙 Wyłączony' : '🎙 Włączony'; $('live-mute').style.background = liveMuted ? '#fde7f1' : '#d6336c'; $('live-mute').style.color = liveMuted ? '#d6336c' : '#fff';
   if (liveMuted) liveStopPlayback();
 });
 $('live-file').addEventListener('change', function(){
@@ -5137,36 +5143,12 @@ $('live-confirm-btn').addEventListener('click', function () {
     }
     renderQuickConfirm();
     box.innerHTML = '';
-    var info = document.createElement('div');
-    info.textContent = 'Do dodania: ' + (quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')}).concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || said);
-    var save = document.createElement('button');
-    save.type='button'; save.textContent='Zapisz w kalendarzu';
-    save.style.cssText='margin-top:12px;border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
-    save.onclick=function(){
-      $('quick-save').click();
-      setTimeout(function(){
-        renderRuthyHomePreview();
-        box.innerHTML = $('ruthy-home-preview').innerHTML;
-        $('live-user-text').textContent='';
-      }, 600);
-    };
-    box.appendChild(info); box.appendChild(save);
-  }).catch(function(){ box.textContent='Nie udało się sprawdzić. Spróbuj jeszcze raz.'; });
-});
-$('live-calendar').addEventListener('click', function (ev) {
-  var cell = ev.target.closest ? ev.target.closest('[data-date]') : null;
-  if (!cell) return;
-  var date = cell.getAttribute('data-date');
-  var items = [];
-  try {
-    (JSON.parse(localStorage.getItem('rsr-ruthy-appointments-v1')||'[]')).forEach(function(a){ if(a.date===date) items.push((a.time||'')+' '+a.title); });
-    (JSON.parse(localStorage.getItem('rsr-ruthy-notes-v1')||'[]')).forEach(function(n){ if(n.date===date) items.push('Notatka: '+String(n.text||'').slice(0,80)); });
-    (JSON.parse(localStorage.getItem('rsr-ruthy-medications-v1')||'[]')).forEach(function(m){ items.push('Lek: '+m.name+' '+((m.times||[]).join(', '))); });
-  } catch(e) {}
-  var info = document.createElement('div');
-  info.style.cssText='margin-top:12px;background:#fff;border-radius:16px;padding:14px';
-  info.textContent = date + ': ' + (items.length ? items.join(' · ') : 'brak wpisów');
-  $('live-calendar').appendChild(info);
+    var side = $('live-calendar').querySelector('.ruthy-preview-side');
+  if (side) {
+    var d = new Date(date + 'T12:00:00');
+    var label = d.toLocaleDateString(language === 'pl' ? 'pl-PL' : language === 'ga' ? 'ga-IE' : 'en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    side.innerHTML = '<h3>' + label + '</h3>' + (items.length ? items.map(function(i){ return '<div class="ruthy-preview-row"><span>' + i + '</span></div>'; }).join('') : '<div class="ruthy-preview-empty">brak wpisów</div>');
+  }
 });
 $('live-calendar-btn').addEventListener('click', function () {
   var box = $('live-calendar');
