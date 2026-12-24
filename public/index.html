@@ -5301,18 +5301,18 @@ $('r-chat-live').addEventListener('click', function () {
       });
     };
     liveWs.onerror = function () {
-      if (liveActive) $('live-status').textContent = t.liveError;
+      if (liveActive) $('live-status').textContent = t.liveError + ' (websocket)';
     };
-    liveWs.onclose = function () {
+    liveWs.onclose = function (ev) { window.liveCloseCode = ev.code;
       if (liveActive) {
-        $('live-status').textContent = t.liveError;
-        setTimeout(stopLiveConversation, 2500);
+        $('live-status').textContent = t.liveError + ' (' + (window.liveCloseCode || 'close') + ')';
+        setTimeout(stopLiveConversation, 6000);
       }
     };
   })
-  .catch(function () {
-    $('live-status').textContent = t.liveError;
-    setTimeout(stopLiveConversation, 2500);
+  .catch(function (e) {
+    $('live-status').textContent = t.liveError + ' (' + (e && e.message ? e.message : 'start') + ')';
+    setTimeout(stopLiveConversation, 6000);
   });
 });
 $('r-chat-send').addEventListener('click', function () {
