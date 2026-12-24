@@ -474,6 +474,7 @@
     <style>#voice-overlay:not([hidden]){display:flex}@keyframes voicePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}</style>
 
     <div id="live-overlay" hidden style="position:fixed;inset:0;z-index:1001;background:rgba(255,255,255,.97);flex-direction:column;align-items:center;justify-content:space-between;padding:48px 20px 28px">
+      <img id="live-image-preview" alt="" hidden style="max-width:320px;max-height:240px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.18)">
       <div id="live-orb" style="width:190px;height:190px;border-radius:50%;margin-top:14vh;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite">
         <svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg>
       </div>
@@ -5104,7 +5105,7 @@ $('live-mute').addEventListener('click', function(){
 $('live-file').addEventListener('change', function(){
   var f = $('live-file').files[0]; if (!f) return;
   var reader = new FileReader();
-  reader.onload = function(){
+  reader.onload = function(){ var lp=$('live-image-preview'); if(lp){lp.src=reader.result;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';}
     $('live-ruthy-text').textContent += ' Czytam załącznik…';
     postJson('/v1/extract-medications', { imageDataUrl: reader.result, language: language, consent: true })
     .then(function(result){
@@ -5188,7 +5189,7 @@ $('live-calendar-btn').addEventListener('click', function () {
 });
 $('xray-live').addEventListener('click', function(){
   var resultText = document.querySelector('#result') ? document.querySelector('#result').innerText.slice(0,4000) : '';
-  window.xrayLiveContext = 'Result: ' + resultText; window.liveMode='xray'; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
+  window.xrayLiveContext = 'Result: ' + resultText; var ri=document.querySelector('#result img'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
   $('r-chat-consent').checked = true;
   $('r-chat-live').click();
 });
