@@ -4930,7 +4930,7 @@ function renderRuthy() {
     : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
 }
 function rShowPanel(name) {
-  var tb=document.getElementById('r-talk-ruthy'); if(!tb){tb=document.createElement('button');tb.id='r-talk-ruthy';tb.type='button';tb.textContent='🎙 Talk to Ruthy';tb.style.cssText='display:block;margin:14px auto;border:0;border-radius:999px;padding:12px 20px;background:#d6336c;color:#fff;font-weight:700';tb.addEventListener('click',function(){if(window.openLiveFromHome)openLiveFromHome('ruthy')});document.getElementById('ruthy').prepend(tb)} tb.hidden=(name==='hub');
+  var tb=document.getElementById('r-talk-ruthy'); if(!tb){tb=document.createElement('button');tb.id='r-talk-ruthy';tb.type='button';tb.textContent='🎙 Talk to Ruthy';tb.style.cssText='display:block;margin:14px auto;border:0;border-radius:999px;padding:12px 20px;background:#d6336c;color:#fff;font-weight:700';tb.addEventListener('click',function(){window.ruthyPanelContext=document.getElementById('ruthy').innerText.slice(0,2000);openLiveFromHome('ruthy');window.xrayLiveContext='User is in this Ruthy section and may ask how it works. Explain it simply. Section text: '+window.ruthyPanelContext});document.getElementById('ruthy').prepend(tb)} tb.hidden=(name==='hub');
   ruthyPanel = name;
   $('r-status').textContent = '';
   renderRuthy();
