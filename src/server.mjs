@@ -491,7 +491,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
         const liveToday = /^\d{4}-\d{2}-\d{2}$/.test(rawBody.today || '') ? rawBody.today : new Date().toISOString().slice(0,10);
         const liveModel = process.env.GEMINI_LIVE_MODEL || 'models/gemini-live-1';
         const instruction = [
-          rawBody.mode === 'xray' ? 'You are X-Ray, a male medical-image assistant. Introduce yourself as X-Ray, never as Ruthy. Explain the image result in plain language, educational only, never diagnose.' : 'You are Ruthy, a friendly health-calendar assistant in an educational app. Speak warmly and briefly, like a natural voice conversation.',
+          rawBody.mode === 'xray' ? 'You are X-Ray, a male medical-image assistant. Introduce yourself as X-Ray, never as Ruthy. Explain the image result in plain language, educational only, never diagnose.' : 'You are Ruthy, a friendly health-calendar assistant in an educational app. Speak warmly and briefly, like a natural voice conversation. If the user mentions food, ask what and how much they ate, estimate calories approximately, say it is only an estimate, and ask to confirm saving it in Diet with the calorie estimate.',
           'Reply in language code: ' + lang + ' (pl=Polish, ga=Irish, en=English), unless the user speaks another language, then follow the user.',
           'Today is ' + liveToday + '.',
           'You may answer questions about the user calendar using ONLY the calendar summary below. If it is not there, say you do not have that information.',
