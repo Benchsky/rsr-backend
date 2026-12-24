@@ -5303,7 +5303,7 @@ $('r-chat-live').addEventListener('click', function () {
     liveWs.onerror = function () {
       if (liveActive) $('live-status').textContent = t.liveError + ' (websocket)';
     };
-    liveWs.onclose = function (ev) { window.liveCloseCode = ev.code;
+    liveWs.onclose = function (ev) { window.liveCloseCode = ev.code + (ev.reason ? ' ' + ev.reason : '');
       if (liveActive && !window.liveSetupDone && !window.liveRetried) { window.liveRetried=true; window.liveRetryEmpty=true; $('live-status').textContent='Ponawiam połączenie…'; setTimeout(function(){ $('r-chat-live').click(); },700); return; }
       if (liveActive) {
         $('live-status').textContent = t.liveError + ' (' + (window.liveCloseCode || 'close') + ')';
