@@ -5269,7 +5269,7 @@ $('r-chat-live').addEventListener('click', function () {
         if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
         else if (window.guideGreeting) { opening = window.guideGreeting === 'xray' ? 'Przywitaj się dokładnie: Cześć, jestem X-Ray, your guide. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.' : 'Przywitaj się dokładnie: Cześć, jestem Ruthy, your guide. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.'; window.guideGreeting = null; }
         if (opening) setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:opening}]}],turnComplete:true}})); },600);
-        if (!liveStream) { $('live-status').textContent = 'Połączono. Mikrofon niedostępny — możesz pisać.'; return; }
+        if (!liveStream) { $('live-status').textContent = (document.documentElement.lang==='pl' ? 'Połączono. Mikrofon niedostępny — możesz pisać.' : 'Connected. Microphone unavailable — you can type.'); return; }
         liveCtx = new (window.AudioContext || window.webkitAudioContext)();
         liveSource = liveCtx.createMediaStreamSource(liveStream);
         liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
@@ -5304,9 +5304,9 @@ $('r-chat-live').addEventListener('click', function () {
       if (liveActive) $('live-status').textContent = t.liveError + ' (websocket)';
     };
     liveWs.onclose = function (ev) { window.liveCloseCode = ev.code + (ev.reason ? ' ' + ev.reason : '');
-      if (liveActive && !window.liveSetupDone && !window.liveRetried) { window.liveRetried=true; window.liveRetryEmpty=true; $('live-status').textContent='Ponawiam połączenie…'; setTimeout(function(){ $('r-chat-live').click(); },700); return; }
+      if (liveActive && !window.liveSetupDone && !window.liveRetried) { window.liveRetried=true; window.liveRetryEmpty=true; $('live-status').textContent=(document.documentElement.lang==='pl' ? 'Ponawiam połączenie…' : 'Retrying connection…'); setTimeout(function(){ $('r-chat-live').click(); },700); return; }
       if (liveActive) {
-        $('live-status').textContent = /quota/i.test(window.liveCloseCode||'') ? 'Rozmowa na żywo chwilowo niedostępna — dzienny limit został wykorzystany. Spróbuj ponownie po 08:00.' : t.liveError + ' (' + (window.liveCloseCode || 'close') + ')';
+        $('live-status').textContent = /quota/i.test(window.liveCloseCode||'') ? (document.documentElement.lang==='pl' ? 'Rozmowa na żywo chwilowo niedostępna — dzienny limit został wykorzystany. Spróbuj ponownie po 08:00.' : document.documentElement.lang==='ga' ? 'Níl comhrá beo ar fáil faoi láthair — tá an teorainn laethúil sroichte. Bain triail eile as tar éis 08:00.' : 'Live conversation is temporarily unavailable — the daily limit has been reached. Please try again after 08:00.') : t.liveError + ' (' + (window.liveCloseCode || 'close') + ')';
         setTimeout(stopLiveConversation, 6000);
       }
     };
