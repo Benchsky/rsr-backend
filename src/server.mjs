@@ -510,7 +510,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
             time: /^\d{2}:\d{2}$/.test(a.time || '') ? a.time : '',
           } };
         });
-        status = 200; sendJson(res, 200, applyExtractionFocus(result, textBody.focus), cors); return;
+        status = 200; sendJson(res, 200, result, cors); return;
       }
       const body = validateClientRequest(rawBody, isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : isMedications ? 'medications' : 'describe');
       const imageBuffer = decodeAndStripImage(body.imageBase64, body.mimeType, config.maxImageBytes);
