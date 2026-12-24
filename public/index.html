@@ -4849,11 +4849,9 @@ function renderRuthy() {
   var meals = rLoad(R_KEYS.meals).map(RSRRuthy.normaliseMeal).filter(Boolean)
     .sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); });
   $('r-diet-list').innerHTML = meals.length
-    ? meals.map(function (m) {
-        return rRow(rEsc(m.date) + (m.time ? ' ' + rEsc(m.time) : '') + ' · ' +
-          rEsc(s.mealTypes[m.mealType]) + ' · ' + rEsc(m.text) + ' · ' +
-          rEsc(personName(m.personId)), 'meals:' + m.id);
-      }).join('')
+    ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden"><thead><tr style="background:#e8f5e9;text-align:left"><th style="padding:10px">Data</th><th style="padding:10px">Posiłek</th><th style="padding:10px">Co zjadłeś</th><th style="padding:10px">Osoba</th></tr></thead><tbody>' + meals.map(function (m) {
+        return '<tr style="border-top:1px solid #eee"><td style="padding:10px">' + rEsc(m.date) + (m.time ? '<br>' + rEsc(m.time) : '') + '</td><td style="padding:10px">' + rEsc(s.mealTypes[m.mealType]) + '</td><td style="padding:10px">' + rEsc(m.text) + '</td><td style="padding:10px">' + rEsc(personName(m.personId)) + '</td></tr>';
+      }).join('') + '</tbody></table></div>'
     : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
   // Family profiles: user first, cannot be deleted.
   $('r-profiles-heading').textContent = ft().profiles;
