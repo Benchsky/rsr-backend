@@ -1828,7 +1828,7 @@ function renderRuthyVoiceChoice() {
   sel.value = voices.some(function (v) { return v.voiceURI === saved; }) ? saved : '';
   $('r-voice-status').textContent = voices.length ? '' : s.voiceNone;
 }
-$('read-aloud').addEventListener('click', function() { var xl=$('xray-live'); if(xl){ window.xrayReadRequest=true; xl.click(); return; }
+$('read-aloud').addEventListener('click', function() { var xl=$('xray-live'); if(xl){ window.xrayReadRequest=true; xl.click(); return; } var xl=$('xray-live'); if(xl){ window.xrayReadRequest=true; xl.click(); return; }
   if (speaking) { stopSpeaking(); return; }
   if (!lastResult || lastResult.error || !window.speechSynthesis) return;
   var d = lastResult.description;
@@ -5241,7 +5241,7 @@ $('r-chat-live').addEventListener('click', function () {
       var msg;
       try { msg = JSON.parse(raw); } catch (e) { return; }
       if (msg.setupComplete) {
-        $('live-status').textContent = t.liveListening; if(window.xrayReadRequest){window.xrayReadRequest=false; liveMuted=false; updateLiveMute(); setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'Przeczytaj wynik na głos, spokojnie i wyraźnie.'}]}],turnComplete:true}})); },600); }
+        $('live-status').textContent = t.liveListening; if(window.xrayReadRequest){window.xrayReadRequest=false; liveMuted=false; updateLiveMute(); setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'Przeczytaj wynik na głos, spokojnie i wyraźnie.'}]}],turnComplete:true}})); },600); } if(window.xrayReadRequest){window.xrayReadRequest=false; liveMuted=false; updateLiveMute(); setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'Przeczytaj wynik na głos, spokojnie i wyraźnie.'}]}],turnComplete:true}})); },600); }
         liveCtx = new (window.AudioContext || window.webkitAudioContext)();
         liveSource = liveCtx.createMediaStreamSource(liveStream);
         liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
