@@ -4392,7 +4392,7 @@ function renderRuthy() {
   $('r-open-reminders').querySelector('.r-tile-label').textContent = s.reminders; $('r-open-reminders').setAttribute('aria-label', s.reminders);
   $('r-open-meds').querySelector('.r-tile-label').textContent = s.meds; $('r-open-meds').setAttribute('aria-label', s.meds);
   $('r-open-appts').querySelector('.r-tile-label').textContent = s.appts; $('r-open-appts').setAttribute('aria-label', s.appts);
-  $('r-open-calendar').querySelector('.r-tile-label').textContent = s.calendar; $('r-open-calendar').setAttribute('aria-label', s.calendar);
+  
   $('r-open-care').querySelector('.r-tile-label').textContent = s.care; $('r-open-care').setAttribute('aria-label', s.care);
   $('r-open-daily').querySelector('.r-tile-label').textContent = s.daily; $('r-open-daily').setAttribute('aria-label', s.daily);
   $('r-open-diet').querySelector('.r-tile-label').textContent = s.diet; $('r-open-diet').setAttribute('aria-label', s.diet);
@@ -4981,7 +4981,7 @@ $('r-open-diary').addEventListener('click', openDiary);
 $('r-open-reminders').addEventListener('click', function () { rShowPanel('reminders'); });
 $('r-open-meds').addEventListener('click', function () { rShowPanel('meds'); });
 $('r-open-appts').addEventListener('click', function () { rShowPanel('appts'); });
-$('r-open-calendar').addEventListener('click', function () { rShowPanel('calendar'); });
+
 $('r-open-care').addEventListener('click', function () { rShowPanel('care'); });
 $('r-open-daily').addEventListener('click', function () { rShowPanel('daily'); });
 $('r-open-diet').addEventListener('click', function () { rShowPanel('diet'); });
@@ -5009,7 +5009,7 @@ function ruthyChatTexts() {
 }
 function renderRuthyChat() {
   var t = ruthyChatTexts();
-  $('r-chat-tile-label').textContent = t.tile;
+  
   $('r-chat-heading').textContent = t.tile;
   $('r-chat-intro').textContent = t.intro;
   $('r-chat-consent-text').textContent = t.consent;
@@ -5017,7 +5017,7 @@ function renderRuthyChat() {
   $('r-chat-live').textContent = t.live;
   $('r-chat-input').placeholder = t.placeholder;
 }
-$('r-open-chat').addEventListener('click', function () { renderRuthyChat(); rShowPanel('chat'); });
+
 $('r-chat-consent').addEventListener('change', function () {
   try { localStorage.setItem('rsr-ai-consent', $('r-chat-consent').checked ? '1' : '0'); } catch (e) {}
   $('quick-consent').checked = $('r-chat-consent').checked;
