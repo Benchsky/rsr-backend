@@ -4937,7 +4937,7 @@ $('home-live-consent').addEventListener('change', function () {
   $('r-chat-consent').checked = $('home-live-consent').checked;
   $('quick-consent').checked = $('home-live-consent').checked;
 });
-function openLiveFromHome() {
+function openLiveFromHome() { window.liveMode='ruthy'; window.xrayLiveContext=''; var lp=$('live-image-preview'); if(lp) lp.hidden=true; $('live-text-input').placeholder='Napisz do Ruthy…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%)'; $('live-text-send').style.background='#d6336c'; $('live-confirm-btn').style.background='#d6336c'; $('live-status').style.color='#d6336c';
   var remembered = false;
   try { remembered = localStorage.getItem('rsr-ai-consent') === '1'; } catch (e) {}
   if (remembered) { $('r-chat-consent').checked = true; $('r-chat-live').click(); return; }
@@ -5191,7 +5191,7 @@ $('live-calendar-btn').addEventListener('click', function () {
 });
 $('xray-live').addEventListener('click', function(){
   var resultText = document.querySelector('#result') ? document.querySelector('#result').innerText.slice(0,4000) : '';
-  window.xrayLiveContext = 'Result: ' + resultText; var ri=document.getElementById('result-image'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
+  window.xrayLiveContext = 'Result: ' + resultText; var ri=document.getElementById('result-image'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; var lp2=$('live-image-preview'); if(lp2) lp2.hidden=false; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
   $('r-chat-consent').checked = true;
   $('r-chat-live').click();
 });
