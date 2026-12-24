@@ -5156,7 +5156,7 @@ $('live-confirm-btn').addEventListener('click', function () {
       $('quick-save').click();
       setTimeout(function(){
         renderRuthyHomePreview();
-        box.innerHTML = $('ruthy-home-preview').innerHTML;
+        box.innerHTML = $('r-top-calendar') ? $('r-top-calendar').innerHTML : $('ruthy-home-preview').innerHTML;
         $('live-user-text').textContent='';
       }, 600);
     };
@@ -5184,7 +5184,7 @@ $('live-zoom').addEventListener('input',function(){ var lp=$('live-image-preview
 $('live-calendar-btn').addEventListener('click', function () {
   var box = $('live-calendar');
   renderRuthyHomePreview();
-  box.innerHTML = $('ruthy-home-preview').innerHTML;
+  box.innerHTML = $('r-top-calendar') ? $('r-top-calendar').innerHTML : $('ruthy-home-preview').innerHTML;
   box.hidden = !box.hidden;
   $('live-orb').style.width = box.hidden ? '190px' : '110px';
   $('live-orb').style.height = box.hidden ? '190px' : '110px';
