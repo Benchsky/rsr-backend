@@ -221,6 +221,7 @@ const PUBLIC_FILES = {
   '/bmi-woman.webp': ['bmi-woman.webp', 'image/webp'],
   '/bmi-chart.webp': ['bmi-chart.webp', 'image/webp'],
   '/bmi-chart-woman.png': ['bmi-chart-woman.png', 'image/png'],
+  '/bmi-chart-woman.webp': ['bmi-chart-woman.webp', 'image/webp'],
   '/bmi-chart-man.png': ['bmi-chart-man.png', 'image/png'],
   '/icon-row-pink.png': ['icon-row-pink.png', 'image/png'],
   '/glucose.js': ['glucose.js', 'text/javascript; charset=utf-8'],
