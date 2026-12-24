@@ -11,7 +11,7 @@
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:#fff; }
   main { max-width:640px; margin:0 auto; padding:16px 20px 56px; }
-  .topbar { display:flex; justify-content:flex-end; align-items:center; gap:8px; min-height:40px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:40px; }
   .topbar label { font-size:14px; color:var(--muted); }
   .panel-top { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
   .panel-top button.big { flex:1; }
@@ -357,7 +357,7 @@
 <body>
 <main>
   <div class="topbar">
-    <div id="guide-top" class="lang-slider" style="float:left"><button type="button" id="guide-top-ruthy">Ruthy</button><button type="button" id="guide-top-xray">X-Ray</button></div><label for="language" id="language-label" hidden>Select language</label>
+    <div id="guide-top" class="lang-slider" style="float:left"><button type="button" id="guide-top-ruthy" class="active">Ruthy</button><button type="button" id="guide-top-xray">X-Ray</button></div><label for="language" id="language-label" hidden>Select language</label>
     <div id="lang-top-slider" class="lang-slider" style="float:right"><button type="button" data-lang="en" class="active">ENG</button><button type="button" data-lang="pl">PL</button><button type="button" data-lang="ga">IRL</button></div><select id="language" hidden aria-label="Select language">
       <option value="en">English</option>
       <option value="pl">Polski</option>
@@ -402,7 +402,7 @@
     <p class="test-results-subtitle" id="test-results-subtitle">Diary, reminders, medication calendar, appointments and care checks</p>
     <button type="button" class="ruthy-preview" id="ruthy-home-preview" aria-label="Ruthy — health assistant"></button>
     <div class="quick-add-wrap">
-      <button type="button" class="quick-add-btn" id="quick-add-open" data-home-mode-switch="1" style="background:#fff;border:3px solid #f28bb4;color:#d6336c" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="76" width="26" height="82" rx="13" fill="#d6336c"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/></svg></button>
+      <button type="button" class="quick-add-btn" id="quick-add-open" data-home-mode-switch="1" style="background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);border:0;color:#fff;box-shadow:0 14px 34px rgba(214,51,108,.35)" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="52" width="26" height="112" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
       <span class="quick-add-caption" id="quick-add-label">Add to calendar</span>
       <label class="consent" for="home-live-consent" style="margin-top:12px;max-width:520px;text-align:left">
         <input type="checkbox" id="home-live-consent" class="consent-switch">
@@ -465,7 +465,7 @@
   </section>
 
     <div id="voice-overlay" hidden style="position:fixed;inset:0;z-index:1000;background:rgba(255,255,255,.96);flex-direction:column;align-items:center;justify-content:space-between;padding:48px 20px 28px">
-      <div id="voice-orb" style="width:190px;height:190px;border-radius:50%;margin-top:18vh;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite"><svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg></div>
+      <div id="voice-orb" style="width:190px;height:190px;border-radius:50%;margin-top:18vh;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite"><svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg></div>
       <div id="voice-transcript" style="max-width:640px;text-align:center;font-size:20px;line-height:1.45;min-height:90px"></div>
       <div style="display:flex;gap:14px;align-items:center">
         <button type="button" id="voice-stop" class="big primary" style="width:auto;padding:0 28px;border-radius:999px"></button>
@@ -477,7 +477,7 @@
     <div id="live-overlay" hidden style="position:fixed;inset:0;z-index:1001;background:rgba(255,255,255,.97);flex-direction:column;align-items:center;justify-content:space-between;padding:48px 20px 28px">
       <img id="live-image-preview" alt="" hidden style="max-width:320px;max-height:240px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.18)">
       <input type="range" id="live-zoom" hidden min="240" max="900" value="420" style="width:240px"><div id="live-orb" style="width:190px;height:190px;border-radius:50%;margin-top:14vh;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite">
-        <svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg>
+        <svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg>
       </div>
       <div style="max-width:640px;width:100%;text-align:center">
         <div id="live-status" style="font-size:18px;font-weight:600;color:#d6336c;min-height:26px"></div>
@@ -831,7 +831,7 @@
     <p class="hint" id="r-intro"></p>
     <div id="r-top-calendar"></div>
     <div class="actions r-tiles-grid" id="r-hub">
-      <div class="quick-add-wrap"><button type="button" class="quick-add-btn" id="r-open-voice"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="76" width="26" height="82" rx="13" fill="#d6336c"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#d6336c" stroke-width="9" stroke-linecap="round"/></svg></button><span class="quick-add-caption" id="r-open-voice-label">Add to calendar</span></div>
+      <div class="quick-add-wrap"><button type="button" class="quick-add-btn" id="r-open-voice"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="52" width="26" height="112" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button><span class="quick-add-caption" id="r-open-voice-label">Add to calendar</span></div>
       <button type="button" class="r-tile r-tile-diary" id="r-open-diary"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 6 C24 6 11 22 11 30 a13 13 0 0 0 26 0 C37 22 24 6 24 6Z"/><path d="M16 31 h5 l2.5-6 3.5 10 2.5-4 H33"/></svg><span class="r-tile-label"></span></button>
       <button type="button" class="r-tile r-tile-reminders" id="r-open-reminders"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 7 a13 13 0 0 1 13 13 c0 9 3 11 3 11 H8 s3-2 3-11 A13 13 0 0 1 24 7Z"/><path d="M19 38 a5 5 0 0 0 10 0"/></svg><span class="r-tile-label"></span></button>
       <button type="button" class="r-tile r-tile-meds" id="r-open-meds"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="17" width="30" height="15" rx="7.5" transform="rotate(-35 24 24)"/><path d="M24 14 v20" transform="rotate(-35 24 24)"/></svg><span class="r-tile-label"></span></button>
@@ -1094,7 +1094,7 @@
   </div>
 </div>
 
-<script src="/glucose.js">document.getElementById('guide-top-ruthy').onclick=function(){this.classList.add('active');document.getElementById('guide-top-xray').classList.remove('active');window.liveMode='ruthy';openLiveFromHome();};document.getElementById('guide-top-xray').onclick=function(){this.classList.add('active');document.getElementById('guide-top-ruthy').classList.remove('active');window.liveMode='xray';};</script>
+<script src="/glucose.js"></script>
 <script src="/blood-pressure.js"></script>
 <script src="/backup.js"></script>
 <script src="/ruthy.js"></script>
@@ -4937,14 +4937,39 @@ $('home-live-consent').addEventListener('change', function () {
   $('r-chat-consent').checked = $('home-live-consent').checked;
   $('quick-consent').checked = $('home-live-consent').checked;
 });
-function openLiveFromHome() { window.liveMode='ruthy'; window.xrayLiveContext=''; var lp=$('live-image-preview'); if(lp) lp.hidden=true; $('live-text-input').placeholder='Napisz do Ruthy…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%)'; $('live-text-send').style.background='#d6336c'; $('live-confirm-btn').style.background='#d6336c'; $('live-status').style.color='#d6336c';
+function setGuideMode(mode) {
+  window.liveMode = mode;
+  $('guide-top-ruthy').classList.toggle('active', mode === 'ruthy');
+  $('guide-top-xray').classList.toggle('active', mode === 'xray');
+  var lp = $('live-image-preview'); if (lp && mode === 'ruthy') lp.hidden = true;
+  $('live-text-input').placeholder = mode === 'xray' ? 'Napisz do X-Ray…' : 'Napisz do Ruthy…';
+  $('live-orb').style.background = mode === 'xray' ? 'radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)' : 'radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%)';
+  $('live-text-send').style.background = mode === 'xray' ? '#0ea6aa' : '#d6336c';
+  $('live-confirm-btn').style.background = mode === 'xray' ? '#0ea6aa' : '#d6336c';
+  $('live-status').style.color = mode === 'xray' ? '#0e7c80' : '#d6336c';
+}
+function openLiveFromHome(mode) {
+  mode = mode === 'xray' ? 'xray' : 'ruthy';
+  window.liveFromResult = false;
+  window.xrayLiveContext = '';
+  window.guideGreeting = mode;
+  setGuideMode(mode);
   var remembered = false;
   try { remembered = localStorage.getItem('rsr-ai-consent') === '1'; } catch (e) {}
   if (remembered) { $('r-chat-consent').checked = true; $('r-chat-live').click(); return; }
   show('ruthy'); renderRuthyChat(); rShowPanel('chat');
 }
-$('r-open-voice').addEventListener('click', openLiveFromHome);
-$('r-open-voice-label').addEventListener('click', openLiveFromHome);
+$('guide-top-ruthy').addEventListener('click', function () { openLiveFromHome('ruthy'); });
+$('guide-top-xray').addEventListener('click', function () { openLiveFromHome('xray'); });
+document.querySelectorAll('#lang-top-slider button').forEach(function (btn) { btn.classList.toggle('active', btn.getAttribute('data-lang') === language);
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('#lang-top-slider button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+    $('language').value = btn.getAttribute('data-lang');
+    $('language').dispatchEvent(new Event('change'));
+  });
+});
+$('r-open-voice').addEventListener('click', function () { openLiveFromHome('ruthy'); });
+$('r-open-voice-label').addEventListener('click', function () { openLiveFromHome('ruthy'); });
 $('r-open-diary').addEventListener('click', openDiary);
 $('r-open-reminders').addEventListener('click', function () { rShowPanel('reminders'); });
 $('r-open-meds').addEventListener('click', function () { rShowPanel('meds'); });
@@ -5070,7 +5095,7 @@ function stopLiveConversation() {
   if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
   liveStopPlayback();
   $('live-overlay').hidden = true;
-  var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show('result'); return; }
+  var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show(window.liveFromResult ? 'result' : 'home'); return; }
   if (said.length > 3) {
     show('home');
     $('quick-panel').hidden = false;
@@ -5126,7 +5151,7 @@ $('live-file').addEventListener('change', function(){
 });
 $('live-text-input').addEventListener('keydown', function(e){ if(e.key==='Enter') sendLiveText(); });
 $('live-confirm-btn').addEventListener('click', function () {
-  var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show('result'); return; }
+  var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show(window.liveFromResult ? 'result' : 'home'); return; }
   var box = $('live-calendar'); box.hidden = false;
   if (said.length < 3) { box.textContent = 'Najpierw powiedz Ruthy, co dodać.'; return; }
   box.textContent = 'Sprawdzam, co dodać…';
@@ -5191,7 +5216,7 @@ $('live-calendar-btn').addEventListener('click', function () {
 });
 $('xray-live').addEventListener('click', function(){
   var resultText = document.querySelector('#result') ? document.querySelector('#result').innerText.slice(0,4000) : '';
-  window.xrayLiveContext = 'Result: ' + resultText; var ri=document.getElementById('result-image'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; var lp2=$('live-image-preview'); if(lp2) lp2.hidden=false; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
+  window.liveFromResult = true; window.guideGreeting = null; setGuideMode('xray'); window.xrayLiveContext = 'Result: ' + resultText; var ri=document.getElementById('result-image'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; var lp2=$('live-image-preview'); if(lp2) lp2.hidden=false; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
   $('r-chat-consent').checked = true;
   $('r-chat-live').click();
 });
@@ -5242,7 +5267,11 @@ $('r-chat-live').addEventListener('click', function () {
       var msg;
       try { msg = JSON.parse(raw); } catch (e) { return; }
       if (msg.setupComplete) {
-        $('live-status').textContent = t.liveListening; if(window.xrayReadRequest){window.xrayReadRequest=false; liveMuted=false; updateLiveMute(); setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'Przeczytaj wynik na głos, spokojnie i wyraźnie.'}]}],turnComplete:true}})); },600); } if(window.xrayReadRequest){window.xrayReadRequest=false; liveMuted=false; updateLiveMute(); setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'Przeczytaj wynik na głos, spokojnie i wyraźnie.'}]}],turnComplete:true}})); },600); } if(window.xrayReadRequest){window.xrayReadRequest=false; liveMuted=false; updateLiveMute(); setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'Przeczytaj wynik na głos, spokojnie i wyraźnie.'}]}],turnComplete:true}})); },600); }
+        $('live-status').textContent = t.liveListening;
+        var opening = null;
+        if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
+        else if (window.guideGreeting) { opening = window.guideGreeting === 'xray' ? 'Przywitaj się dokładnie: Cześć, jestem X-Ray, your guide. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.' : 'Przywitaj się dokładnie: Cześć, jestem Ruthy, your guide. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.'; window.guideGreeting = null; }
+        if (opening) setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:opening}]}],turnComplete:true}})); },600);
         liveCtx = new (window.AudioContext || window.webkitAudioContext)();
         liveSource = liveCtx.createMediaStreamSource(liveStream);
         liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
@@ -6228,8 +6257,8 @@ function openQuickDictation(event, origin) {
   panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
   startQuickDictation();
 }
-$('quick-add-open').addEventListener('click', openLiveFromHome);
-$('quick-add-label').addEventListener('click', openLiveFromHome);
+$('quick-add-open').addEventListener('click', function () { openLiveFromHome('ruthy'); });
+$('quick-add-label').addEventListener('click', function () { openLiveFromHome('ruthy'); });
 $('quick-type').addEventListener('change', function () {
   quickPending = null; $('quick-confirm').hidden = true;
   $('quick-status').textContent = '';
