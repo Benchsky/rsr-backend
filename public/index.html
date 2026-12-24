@@ -532,7 +532,7 @@
     <p class="hint" id="scan-cal-status" role="status"></p>
     <div class="result-actions">
       <button type="button" class="big secondary" id="read-aloud">Read aloud</button>
-      <button type="button" class="big secondary" id="xray-live">🎙 Talk to X-Ray live</button>
+      <div style="text-align:center;margin:18px 0"><button type="button" id="xray-live" aria-label="Talk to X-Ray live" style="width:92px;height:92px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%);box-shadow:0 14px 34px rgba(14,124,128,.35);display:inline-flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div style="font-weight:700;margin-top:8px">Talk to X-Ray live</div></div>
       <button type="button" class="big primary" id="new-scan">New scan</button>
     </div>
     <div class="notices">
@@ -5222,7 +5222,7 @@ $('r-chat-live').addEventListener('click', function () {
     liveWs.onopen = function () {
       liveWs.send(JSON.stringify({ setup: {
         model: cfg.model || 'models/gemini-live-1',
-        generationConfig: { responseModalities: ['AUDIO'] },
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: window.liveMode === 'xray' ? 'Puck' : 'Kore' } } } },
         systemInstruction: { parts: [{ text: cfg.instruction || 'You are Ruthy, a friendly health assistant. Never diagnose or advise changing medication doses.' }] },
         inputAudioTranscription: {},
         outputAudioTranscription: {}
