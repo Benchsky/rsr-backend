@@ -5306,7 +5306,7 @@ $('r-chat-live').addEventListener('click', function () {
     liveWs.onclose = function (ev) { window.liveCloseCode = ev.code + (ev.reason ? ' ' + ev.reason : '');
       if (liveActive && !window.liveSetupDone && !window.liveRetried) { window.liveRetried=true; window.liveRetryEmpty=true; $('live-status').textContent='Ponawiam połączenie…'; setTimeout(function(){ $('r-chat-live').click(); },700); return; }
       if (liveActive) {
-        $('live-status').textContent = t.liveError + ' (' + (window.liveCloseCode || 'close') + ')';
+        $('live-status').textContent = /quota/i.test(window.liveCloseCode||'') ? 'Rozmowa na żywo chwilowo niedostępna — dzienny limit został wykorzystany. Spróbuj ponownie po 08:00.' : t.liveError + ' (' + (window.liveCloseCode || 'close') + ')';
         setTimeout(stopLiveConversation, 6000);
       }
     };
