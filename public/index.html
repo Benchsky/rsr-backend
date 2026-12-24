@@ -1772,7 +1772,7 @@ $('language').addEventListener('change', function() {
   stopSpeaking();
   applyLanguage();
 });
-$('consent').addEventListener('change', setConsentEnabled);
+$('consent').addEventListener('change', function(){ setConsentEnabled(); try{ localStorage.setItem('rsr-ai-consent', $('consent').checked?'1':'0'); }catch(e){} $('home-live-consent').checked=$('consent').checked; $('r-chat-consent').checked=$('consent').checked; $('quick-consent').checked=$('consent').checked; });
 $('choose').addEventListener('click', function(){ $('file-choose').click(); });
 $('take').addEventListener('click', function(){ $('file-take').click(); });
 $('file-choose').addEventListener('change', function(){ analyse($('file-choose').files[0]); $('file-choose').value=''; });
