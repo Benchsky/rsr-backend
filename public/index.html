@@ -482,7 +482,10 @@
         <div id="live-user-text" style="font-size:17px;color:#555;min-height:26px;margin-top:6px"></div>
         <div id="live-ruthy-text" style="font-size:19px;line-height:1.45;min-height:56px;margin-top:6px"></div>
       </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button type="button" id="live-confirm-btn" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 22px;font-size:17px;font-weight:700">✓ Zatwierdź i dodaj</button>
       <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:#f2f2f7;padding:12px 22px;font-size:17px;font-weight:700">📅 Kalendarz</button>
+      </div>
       <div id="live-calendar" hidden style="max-width:640px;width:100%;max-height:38vh;overflow:auto;background:#f2f2f7;border-radius:24px;padding:16px;text-align:left"></div>
       <button type="button" id="live-stop" aria-label="Stop" style="width:64px;height:64px;border-radius:50%;border:0;background:#111;color:#fff;font-size:28px">×</button>
     </div>
@@ -5069,6 +5072,35 @@ function stopLiveConversation() {
   } else { show('ruthy'); rShowPanel('calendar'); }
 }
 $('live-stop').addEventListener('click', stopLiveConversation);
+$('live-confirm-btn').addEventListener('click', function () {
+  var said = $('live-user-text').textContent.trim();
+  var box = $('live-calendar'); box.hidden = false;
+  if (said.length < 3) { box.textContent = 'Najpierw powiedz Ruthy, co dodać.'; return; }
+  box.textContent = 'Sprawdzam, co dodać…';
+  $('quick-text').value = said; $('quick-consent').checked = true;
+  postJson('/v1/extract-medications', { text: said, language: language, consent: true, focus: 'all' })
+  .then(function (result) {
+    quickPending = { kind:'parsed', transcript: said, date: rToday(), time:'',
+      meds:(result&&result.medications)||[], appts:(result&&result.appointments)||[],
+      glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
+    renderQuickConfirm();
+    box.innerHTML = '';
+    var info = document.createElement('div');
+    info.textContent = 'Do dodania: ' + (quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')}).concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || said);
+    var save = document.createElement('button');
+    save.type='button'; save.textContent='Zapisz w kalendarzu';
+    save.style.cssText='margin-top:12px;border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
+    save.onclick=function(){
+      $('quick-save').click();
+      setTimeout(function(){
+        renderRuthyHomePreview();
+        box.innerHTML = $('ruthy-home-preview').innerHTML;
+        $('live-user-text').textContent='';
+      }, 600);
+    };
+    box.appendChild(info); box.appendChild(save);
+  }).catch(function(){ box.textContent='Nie udało się sprawdzić. Spróbuj jeszcze raz.'; });
+});
 $('live-calendar-btn').addEventListener('click', function () {
   var box = $('live-calendar');
   renderRuthyHomePreview();
@@ -5142,6 +5174,9 @@ $('r-chat-live').addEventListener('click', function () {
       if (sc.interrupted) liveStopPlayback();
       if (sc.inputTranscription && sc.inputTranscription.text) {
         $('live-user-text').textContent += sc.inputTranscription.text;
+        if (/zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
+          setTimeout(function(){ $('live-confirm-btn').click(); }, 800);
+        }
       }
       if (sc.outputTranscription && sc.outputTranscription.text) {
         $('live-ruthy-text').textContent += sc.outputTranscription.text;
