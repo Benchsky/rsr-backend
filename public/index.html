@@ -5263,7 +5263,7 @@ $('r-chat-live').addEventListener('click', function () {
     function handleLiveMessage(raw) {
       var msg;
       try { msg = JSON.parse(raw); } catch (e) { return; }
-      if (msg.setupComplete) { window.liveSetupDone = true;
+      if (msg.setupComplete) { window.liveSetupDone = true; window.liveMicReadyAt = Date.now() + 6000;
         $('live-status').textContent = t.liveListening;
         var opening = null;
         if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
@@ -5274,7 +5274,7 @@ $('r-chat-live').addEventListener('click', function () {
         liveSource = liveCtx.createMediaStreamSource(liveStream);
         liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
         liveProcessor.onaudioprocess = function (e) {
-          if (!liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+          if (!liveWs || liveWs.readyState !== WebSocket.OPEN || Date.now() < (window.liveMicReadyAt||0)) return;
           var data = liveB64FromPcm16(e.inputBuffer.getChannelData(0), liveCtx.sampleRate);
           liveWs.send(JSON.stringify({ realtimeInput: { audio: { data: data, mimeType: 'audio/pcm;rate=16000' } } }));
         };
