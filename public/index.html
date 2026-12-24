@@ -5464,7 +5464,7 @@ $('r-period-add').addEventListener('click', function () {
     startDate: $('r-period-start').value, endDate: $('r-period-end').value,
     note: $('r-period-note').value
   });
-  if (!entry) { $('r-status').textContent = rt().formError; return; }
+  if (!entry) { $('r-status').textContent = rt().formError; return; } entry.calories = $('r-diet-calories').value;
   var list = loadPeriodEntries(); list.push(entry);
   savePeriodEntries(list);
   $('r-period-end').value = ''; $('r-period-note').value = '';
@@ -5498,7 +5498,7 @@ $('r-rem-add').addEventListener('click', function () {
     label: $('r-rem-label').value, time: $('r-rem-time').value, days: days,
     personId: personSelectValue('r-rem-person')
   });
-  if (!entry) { $('r-status').textContent = rt().formError; return; }
+  if (!entry) { $('r-status').textContent = rt().formError; return; } entry.calories = $('r-diet-calories').value;
   var list = rLoad(R_KEYS.reminders); list.push(entry);
   rSave(R_KEYS.reminders, list);
   $('r-rem-label').value = ''; $('r-status').textContent = '';
@@ -5937,7 +5937,7 @@ $('r-appt-add').addEventListener('click', function () {
     place: $('r-appt-place').value, note: $('r-appt-note').value,
     personId: personSelectValue('r-appt-person')
   });
-  if (!entry) { $('r-status').textContent = rt().formError; return; }
+  if (!entry) { $('r-status').textContent = rt().formError; return; } entry.calories = $('r-diet-calories').value;
   var list = rLoad(R_KEYS.appts); list.push(entry);
   rSave(R_KEYS.appts, list);
   $('r-appt-title').value = ''; $('r-appt-place').value = ''; $('r-appt-note').value = '';
@@ -5952,7 +5952,7 @@ $('r-care-add').addEventListener('click', function () {
       note: $('r-care-note').value, photo: photo,
       personId: personSelectValue('r-care-person')
     });
-    if (!entry) { $('r-status').textContent = rt().formError; return; }
+    if (!entry) { $('r-status').textContent = rt().formError; return; } entry.calories = $('r-diet-calories').value;
     var list = rLoad(R_KEYS.care); list.push(entry);
     rSave(R_KEYS.care, list);
     $('r-care-note').value = ''; $('r-care-photo').value = '';
@@ -6004,7 +6004,7 @@ $('r-diet-add').addEventListener('click', function () {
     mealType: $('r-diet-type').value, text: $('r-diet-text').value,
     personId: personSelectValue('r-diet-person')
   });
-  if (!entry) { $('r-status').textContent = rt().formError; return; }
+  if (!entry) { $('r-status').textContent = rt().formError; return; } entry.calories = $('r-diet-calories').value;
   var list = rLoad(R_KEYS.meals); list.push(entry);
   rSave(R_KEYS.meals, list);
   $('r-diet-text').value = '';
