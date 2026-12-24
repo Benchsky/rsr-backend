@@ -4773,7 +4773,7 @@ function renderRuthy() {
       return a.date + (a.time ? ' ' + a.time : '') + ' · ' + s.apptKinds[a.kind] + ' · ' +
         s.doctorTypes[a.doctorType] + ' · ' + a.title + ' · ' + personName(a.personId);
     });
-  $('r-top-calendar').innerHTML = $('ruthy-home-preview').innerHTML; if(false) $('r-top-calendar').innerHTML = '<div class="verdict" style="border:2px solid #f28bb4;border-radius:16px;padding:14px;text-align:left">' +
+  $('r-top-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('r-top-calendar').querySelectorAll('.ruthy-mini-day').forEach(function(d){d.style.cursor='pointer';d.addEventListener('click',function(){window.rPreviewSelected=d.getAttribute('data-date');renderRuthyHomePreview();renderRuthy();});}); if(false) $('r-top-calendar').innerHTML = '<div class="verdict" style="border:2px solid #f28bb4;border-radius:16px;padding:14px;text-align:left">' +
     '<strong>' + rEsc(s.topCalendar) + '</strong>' + rCalChips(s) + rCalMonthAndDays +
     (upcomingLines.length ? '<div class="r-cal-dayhead">' + rEsc(s.upcomingShort) + '</div>' +
       upcomingLines.map(function (line) {
