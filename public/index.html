@@ -1007,7 +1007,7 @@
         <label><span id="r-daily-date-label"></span><input type="date" id="r-daily-date"></label>
         <label><span id="r-sleep-label"></span><input type="number" id="r-sleep" inputmode="decimal" step="any" min="0"></label>
         <label><span id="r-weight-label"></span><input type="number" id="r-weight" inputmode="decimal" step="any" min="0"></label>
-        <label><span id="r-height-label">Height (cm)</span><input type="number" id="r-height" inputmode="decimal" step="any" min="0"></label><p id="r-bmi-live" style="font-weight:700;font-size:20px"></p><label><span id="r-mood-label"></span><input type="number" id="r-mood" inputmode="numeric" min="1" max="5"></label>
+        <label><span id="r-height-label">Height (cm)</span><input type="number" id="r-height" inputmode="decimal" step="any" min="0"></label><label><span>BMI</span><input id="r-bmi-live" readonly placeholder="—"></label><label><span id="r-mood-label"></span><input type="number" id="r-mood" inputmode="numeric" min="1" max="5"></label>
         <label><span id="r-daily-note-label"></span><input type="text" id="r-daily-note" maxlength="300"></label>
         <label><span id="r-daily-person-label"></span><select id="r-daily-person"></select></label>
       </div>
@@ -6609,7 +6609,7 @@ el('account-logout').addEventListener('click',async function(){await sb.auth.sig
 document.querySelectorAll('#lang-top-slider button').forEach(function(b){b.addEventListener('click',function(){setTimeout(render,50)})});
 sb.auth.getSession().then(async function(r){user=r.data.session?r.data.session.user:null;render();if(user)await pull()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&user)pull()});
-var hl=document.getElementById('r-height-label');if(hl)hl.textContent=txt('Wzrost (cm)','Height (cm)','Airde (cm)');var cl=document.getElementById('r-calories-label');if(cl)cl.textContent=txt('Kalorie (szacunkowo)','Calories (estimate)','Calraí (meastachán)');function bmi(){var w=parseFloat(document.getElementById('r-weight').value),h=parseFloat(document.getElementById('r-height').value);document.getElementById('r-bmi-live').textContent=(w&&h)?'BMI: '+(w/Math.pow(h/100,2)).toFixed(1):''}document.getElementById('r-weight').addEventListener('input',bmi);document.getElementById('r-height').addEventListener('input',bmi);render();el('account-toggle').addEventListener('click',function(){var c=el('account-card');c.hidden=!c.hidden;c.style.display=c.hidden?'none':'block'});
+var hl=document.getElementById('r-height-label');if(hl)hl.textContent=txt('Wzrost (cm)','Height (cm)','Airde (cm)');var cl=document.getElementById('r-calories-label');if(cl)cl.textContent=txt('Kalorie (szacunkowo)','Calories (estimate)','Calraí (meastachán)');function bmi(){var w=parseFloat(document.getElementById('r-weight').value),h=parseFloat(document.getElementById('r-height').value);document.getElementById('r-bmi-live').value=(w&&h)?(w/Math.pow(h/100,2)).toFixed(1):''}document.getElementById('r-weight').addEventListener('input',bmi);document.getElementById('r-height').addEventListener('input',bmi);render();el('account-toggle').addEventListener('click',function(){var c=el('account-card');c.hidden=!c.hidden;c.style.display=c.hidden?'none':'block'});
 })();
 </script>
 </body>
