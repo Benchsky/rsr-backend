@@ -5001,7 +5001,7 @@ function ruthyChatContext() { if (window.xrayLiveContext) return window.xrayLive
     var meds = rLoad(R_KEYS.meds).slice(-20);
     meds.forEach(function (m) { lines.push('Medication ' + String(m.name || '').slice(0, 80) + ' ' + (m.times || []).join(',') + (m.stock != null ? ' stock ' + m.stock : '')); });
   } catch (e) {}
-  return lines.join('\n').slice(0, 6000);
+  return lines.join('\n').slice(0, 2500);
 }
 function ruthyChatBubble(text, mine) {
   var d = document.createElement('div');
