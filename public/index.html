@@ -365,8 +365,8 @@
     </select>
   </div>
 
-  <section id="account-card" style="background:#fff;border-radius:24px;padding:16px;margin:12px 0;box-shadow:0 10px 30px rgba(0,0,0,.08)">
-<h2 id="account-title" style="margin:0 0 10px;font-size:20px">Account and sync</h2>
+  <section id="account-card" style="background:#fff;border-radius:20px;padding:12px 16px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.06)">
+<h2 id="account-title" style="margin:0 0 8px;font-size:17px">Account and sync</h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <input id="account-email" type="email" autocomplete="email" style="flex:2;min-width:180px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
 <input id="account-code" inputmode="numeric" autocomplete="one-time-code" style="flex:1;min-width:120px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
@@ -6598,7 +6598,7 @@ function render(){el('account-title').textContent=txt('Konto i synchronizacja','
  el('account-send').textContent=txt('Wyślij link logowania','Send login link','Seol nasc logála isteach');
  el('account-login').textContent=txt('Zaloguj','Log in','Logáil isteach');
  el('account-logout').textContent=txt('Wyloguj','Log out','Logáil amach');
- el('account-logout').hidden=!user;el('account-send').hidden=!!user;el('account-login').hidden=!!user;el('account-email').hidden=!!user;el('account-code').hidden=!!user;
+ el('account-logout').hidden=!user;el('account-send').hidden=!!user;el('account-login').hidden=!!user;el('account-email').hidden=!!user;el('account-code').hidden=true;el('account-login').hidden=true;
  if(user)status(txt('Zalogowano: ','Logged in: ','Logáilte isteach: ')+user.email)}
 el('account-send').addEventListener('click',async function(){var email=el('account-email').value.trim();if(!email)return;status(txt('Wysyłam link…','Sending link…','Ag seoladh naisc…'));var r=await sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:true,emailRedirectTo:'https://rsr-med.com/'}});status(r.error?r.error.message:txt('Link logowania wysłany na e-mail. Kliknij go.','Login link sent to your email. Click it.','Seoladh nasc logála isteach. Cliceáil air.'))});
 el('account-login').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.verifyOtp({email:email,token:code,type:'email'});if(r.error){status(r.error.message);return}user=r.data.user;render();await pull()});
