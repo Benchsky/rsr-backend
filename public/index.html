@@ -4952,7 +4952,7 @@ function openLiveFromHome(mode) {
   mode = mode === 'xray' ? 'xray' : 'ruthy';
   window.liveFromResult = false;
   window.xrayLiveContext = '';
-  window.guideGreeting = mode;
+  window.guideGreeting = mode; window.liveRetried=false;
   setGuideMode(mode);
   var remembered = false;
   try { remembered = localStorage.getItem('rsr-ai-consent') === '1'; } catch (e) {}
@@ -5016,7 +5016,7 @@ $('r-chat-consent').addEventListener('change', function () {
   $('quick-consent').checked = $('r-chat-consent').checked;
 });
 window.xrayLiveContext='';
-function ruthyChatContext() { if (window.xrayLiveContext) return window.xrayLiveContext;
+function ruthyChatContext() { if (window.liveRetryEmpty) { window.liveRetryEmpty=false; return ''; } if (window.xrayLiveContext) return window.xrayLiveContext;
   var lines = [];
   try {
     var notes = rLoad(R_KEYS.notes).slice(-20);
@@ -5304,6 +5304,7 @@ $('r-chat-live').addEventListener('click', function () {
       if (liveActive) $('live-status').textContent = t.liveError + ' (websocket)';
     };
     liveWs.onclose = function (ev) { window.liveCloseCode = ev.code;
+      if (liveActive && !window.liveSetupDone && !window.liveRetried) { window.liveRetried=true; window.liveRetryEmpty=true; $('live-status').textContent='Ponawiam połączenie…'; setTimeout(function(){ $('r-chat-live').click(); },700); return; }
       if (liveActive) {
         $('live-status').textContent = t.liveError + ' (' + (window.liveCloseCode || 'close') + ')';
         setTimeout(stopLiveConversation, 6000);
