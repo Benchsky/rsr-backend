@@ -357,7 +357,57 @@
 #ruthy input,#ruthy select,#ruthy textarea{width:100%;padding:13px 14px;border:1px solid #d1d1d6;border-radius:14px;background:#f9f9fb;font-size:16px;margin-top:6px}
 #ruthy label{display:block;margin:12px 0;font-weight:600;text-align:left}
 #ruthy button.big{border:0;border-radius:16px;padding:14px 20px;font-weight:700;background:#0ea6aa;color:#fff;box-shadow:0 6px 16px rgba(14,166,170,.25)}
-#ruthy .hint{color:#777;line-height:1.5}body{background:linear-gradient(180deg,#dff3f5,#fff)!important}section{background:transparent}</style>
+#ruthy .hint{color:#777;line-height:1.5}body{background:linear-gradient(180deg,#dff3f5,#fff)!important}section{background:transparent}
+  /* Full iOS-style calendar (2026-12-25): week strip, hour axis,
+     day view with event blocks, event detail sheet. */
+  .ios-cal{background:#fff;border-radius:28px;padding:16px 14px 14px;box-shadow:0 8px 28px rgba(0,0,0,.07);text-align:left;margin:14px 0}
+  .ios-cal-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .ios-cal-pill{border:1px solid #e5e5ea;background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-weight:600;font-size:17px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  .ios-cal-tools{display:flex;gap:2px;border:1px solid #e5e5ea;border-radius:999px;padding:4px 8px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  .ios-cal-tools button{border:0;background:none;font-size:19px;padding:5px 10px;cursor:pointer;border-radius:999px;color:#1c1c1e}
+  .ios-cal-week{display:grid;grid-template-columns:20px repeat(7,1fr) 20px;align-items:start;margin-top:14px}
+  .ios-cal-weeknav{border:0;background:none;color:#c7c7cc;font-size:20px;cursor:pointer;padding:18px 0 0}
+  .ios-cal-wday{border:0;background:none;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0;color:#1c1c1e}
+  .ios-cal-wday .wd{font-size:13px;font-weight:600;text-transform:uppercase;color:#3a3a3c}
+  .ios-cal-wday.weekend .wd,.ios-cal-wday.weekend .dn{color:#8e8e93}
+  .ios-cal-wday .dn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .ios-cal-wday.selected .dn{background:#1c1c1e;color:#fff;font-weight:700}
+  .ios-cal-wday.today:not(.selected) .dn{background:#ff3b30;color:#fff;font-weight:700}
+  .ios-cal-wday .dots{display:flex;gap:3px;height:6px}
+  .ios-cal-daytitle{text-align:center;font-size:19px;font-weight:700;margin:12px 0 4px;padding-top:12px;border-top:1px solid #e5e5ea}
+  .ios-cal-allday{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px 52px}
+  .ios-cal-scroll{max-height:560px;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #f2f2f7;margin-top:6px}
+  .ios-cal-hours{position:relative;height:1344px}
+  .ios-cal-hour{position:absolute;left:0;right:0;height:56px;border-top:1px solid #e9e9ee}
+  .ios-cal-hour span{position:absolute;left:0;top:-9px;width:44px;text-align:right;font-size:13px;color:#8e8e93;background:#fff;padding-right:6px}
+  .ios-cal-event{position:absolute;border:0;border-left:4px solid;border-radius:8px;padding:5px 8px;font:inherit;text-align:left;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;gap:1px}
+  .ios-cal-event .ev-title{font-size:14.5px;font-weight:600;line-height:1.25;color:#14324a}
+  .ios-cal-event .ev-time{font-size:13px;color:#3d6a8a}
+  .ios-cal-event .r-cal-dose-toggle{position:absolute;right:6px;top:6px}
+  .ios-cal-now{position:absolute;left:44px;right:0;height:2px;background:#ff3b30;z-index:3;pointer-events:none}
+  .ios-cal-now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#ff3b30}
+  .ios-cal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .ios-cal-search{width:100%;padding:12px 14px;border:1px solid #d1d1d6;border-radius:14px;font-size:16px;margin-top:12px;box-sizing:border-box}
+  .ios-cal-result{display:block;width:100%;text-align:left;border:0;background:#f2f2f7;border-radius:14px;padding:12px 14px;margin-top:8px;font:inherit;cursor:pointer}
+  .ios-ev-wrap{position:fixed;inset:0;z-index:1000;background:rgba(30,30,40,.28);display:flex;align-items:flex-end;justify-content:center}
+  @media(min-width:640px){.ios-ev-wrap{align-items:center;padding:20px}}
+  .ios-ev-sheet{background:#f2f2f7;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:28px 28px 0 0;padding:18px 20px 26px;box-sizing:border-box;text-align:left;animation:r-dose-bubble-pop .25s ease}
+  @media(min-width:640px){.ios-ev-sheet{border-radius:28px}}
+  .ios-ev-top{display:flex;justify-content:space-between;align-items:center}
+  .ios-ev-x{width:46px;height:46px;border-radius:50%;border:1px solid #e5e5ea;background:#fff;font-size:20px;cursor:pointer}
+  .ios-ev-edit{border:1px solid #e5e5ea;background:#fff;border-radius:999px;padding:11px 22px;font:inherit;font-weight:600;font-size:17px;cursor:pointer}
+  .ios-ev-title{border-left:5px solid;border-radius:3px;padding-left:14px;margin:20px 0 4px}
+  .ios-ev-title h3{font-size:27px;margin:0 0 6px;line-height:1.2}
+  .ios-ev-title p{margin:2px 0;font-size:17px;color:#3a3a3c}
+  .ios-ev-mini{background:#fff;border-radius:24px;padding:16px 14px;margin:18px 0}
+  .ios-ev-optlabel{color:#8e8e93;font-size:19px;font-weight:600;margin:18px 4px 8px}
+  .ios-ev-opts{background:#fff;border-radius:24px;padding:4px 18px}
+  .ios-ev-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;font-size:17px}
+  .ios-ev-opt+.ios-ev-opt{border-top:1px solid #e9e9ee}
+  .ios-ev-opt .val{color:#8e8e93;text-align:right}
+  .ios-ev-delete{display:block;width:100%;border:0;background:#fff;color:#ff3b30;border-radius:999px;padding:17px;font:inherit;font-size:17px;font-weight:600;cursor:pointer;margin-top:26px}
+  .ios-ev-open{display:block;width:100%;border:0;background:#0ea6aa;color:#fff;border-radius:999px;padding:16px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;margin-top:18px}
+</style>
 </head>
 <body>
 <main>
@@ -844,6 +894,13 @@
     <h2 class="scan-type" id="r-title">Ruthy — care assistant</h2>
     <p class="hint" id="r-intro"></p>
     <div id="r-top-calendar" hidden></div>
+    <div id="r-panel-calendar">
+      <h3 id="r-calendar-heading"></h3>
+      <p class="hint" id="r-calendar-intro" style="text-align:left"></p>
+      <div id="r-calendar-filters"></div>
+      <div id="r-calendar-list"></div>
+    </div>
+
     <div class="actions r-tiles-grid" id="r-hub">
       <div class="quick-add-wrap"><button type="button" class="quick-add-btn" id="r-open-voice"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="52" width="26" height="112" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button><span class="quick-add-caption" id="r-open-voice-label">Add to calendar</span></div>
       <button type="button" class="r-tile r-tile-diary" id="r-open-diary"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 6 C24 6 11 22 11 30 a13 13 0 0 0 26 0 C37 22 24 6 24 6Z"/><path d="M16 31 h5 l2.5-6 3.5 10 2.5-4 H33"/></svg><span class="r-tile-label"></span></button>
@@ -860,17 +917,6 @@
       <button type="button" class="r-tile r-tile-profiles" id="r-open-profiles"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="17" r="7"/><path d="M6 41 c0-7 5-11 12-11 s12 4 12 11"/><circle cx="34" cy="19" r="5.5"/><path d="M33 30 c6 .5 10 4.5 10 11"/></svg><span class="r-tile-label"></span></button>
     </div>
     <div id="r-quick-slot"></div>
-    <div id="r-voice-choice">
-      <h3 id="r-voice-heading"></h3>
-      <p class="hint" id="r-voice-intro" style="text-align:left"></p>
-      <div class="g-grid">
-        <label><span id="r-voice-label"></span><select id="r-voice-select"></select></label>
-      </div>
-      <div class="actions" style="margin-top:10px">
-        <button type="button" class="big secondary" id="r-voice-preview"></button>
-      </div>
-      <p class="hint" id="r-voice-status" role="status"></p>
-    </div>
 
     <div id="r-panel-reminders" hidden>
       <h3 id="r-reminders-heading"></h3>
@@ -975,13 +1021,6 @@
       <div class="actions" style="margin-top:14px">
         <button type="button" class="big primary" id="r-appt-add"></button>
       </div>
-    </div>
-
-    <div id="r-panel-calendar">
-      <h3 id="r-calendar-heading"></h3>
-      <p class="hint" id="r-calendar-intro" style="text-align:left"></p>
-      <div id="r-calendar-filters"></div>
-      <div id="r-calendar-list"></div>
     </div>
 
     <div id="r-panel-care" hidden>
@@ -1821,27 +1860,7 @@ function applyRuthyVoice(utterance) {
   })[0];
   if (match) utterance.voice = match;
 }
-function renderRuthyVoiceChoice() {
-  var s = rt();
-  $('r-voice-heading').textContent = s.voiceChoice;
-  $('r-voice-intro').textContent = s.voiceChoiceIntro;
-  $('r-voice-label').textContent = s.voiceChoice;
-  $('r-voice-preview').textContent = s.voicePreview;
-  $('r-voice-choice').hidden = ruthyPanel !== 'hub';
-  var sel = $('r-voice-select');
-  var saved = loadRuthyVoices()[language] || '';
-  var voices = ruthyVoicesForLanguage();
-  sel.textContent = '';
-  var def = document.createElement('option');
-  def.value = ''; def.textContent = s.voiceDefault; sel.appendChild(def);
-  voices.forEach(function (v) {
-    var o = document.createElement('option');
-    o.value = v.voiceURI; o.textContent = v.name + ' (' + v.lang + ')';
-    sel.appendChild(o);
-  });
-  sel.value = voices.some(function (v) { return v.voiceURI === saved; }) ? saved : '';
-  $('r-voice-status').textContent = voices.length ? '' : s.voiceNone;
-}
+function renderRuthyVoiceChoice() { /* Ruthy voice panel removed 2026-12-25 */ }
 $('read-aloud').addEventListener('click', function() { var xl=$('xray-live'); if(xl){ window.xrayReadRequest=true; xl.click(); return; } var xl=$('xray-live'); if(xl){ window.xrayReadRequest=true; xl.click(); return; } var xl=$('xray-live'); if(xl){ window.xrayReadRequest=true; xl.click(); return; }
   if (speaking) { stopSpeaking(); return; }
   if (!lastResult || lastResult.error || !window.speechSynthesis) return;
@@ -3985,7 +4004,7 @@ var RUTHY_STRINGS = {
     back:'‹ Back to X-Ray', backHub:'‹ Back to Ruthy', title:'Ruthy — care assistant',
     intro:'Your care routines in one place: glucose and blood pressure, reminders, medication calendar, appointments, a calendar of your readings, care checks and daily sleep, weight and mood. Everything stays in this browser.',
     diary:'Glucose and blood pressure', reminders:'Reminders', meds:'Medications',
-    appts:'Doctor appointments', calendar:'Calendar of readings',
+    appts:'Doctor appointments', calendar:'Calendar',
     care:'Care checks: teeth, skin, nails', daily:'Sleep, weight and mood',
     remindersIntro:'A simple in-app list for now — Ruthy does not send push notifications yet, so check this list yourself. It does not advise on medication or doses; follow your doctor.',
     today:'Today', tomorrow:'Tomorrow', prevMonth:'Previous month', nextMonth:'Next month', topCalendar:'Calendar', upcomingShort:'Upcoming',
@@ -4058,7 +4077,7 @@ var RUTHY_STRINGS = {
     back:'‹ Wróć do X-Ray', backHub:'‹ Wróć do Ruthy', title:'Ruthy — asystentka pielęgnacyjna',
     intro:'Twoje rutyny pielęgnacyjne w jednym miejscu: cukier i ciśnienie, przypomnienia, kalendarz leków, wizyty, kalendarz pomiarów, kontrole pielęgnacyjne oraz sen, waga i nastrój. Wszystko zostaje w tej przeglądarce.',
     diary:'Cukier i ciśnienie krwi', reminders:'Przypomnienia', meds:'Leki',
-    appts:'Wizyty lekarskie', calendar:'Kalendarz pomiarów',
+    appts:'Wizyty lekarskie', calendar:'Kalendarz',
     care:'Kontrole: zęby, skóra, paznokcie', daily:'Sen, waga i nastrój',
     remindersIntro:'Na razie prosta lista w aplikacji — Ruthy nie wysyła jeszcze powiadomień, więc zaglądaj tu sam. Nie doradza w sprawie leków ani dawek; stosuj się do zaleceń lekarza.',
     today:'Dziś', tomorrow:'Jutro', prevMonth:'Poprzedni miesiąc', nextMonth:'Następny miesiąc', topCalendar:'Kalendarz', upcomingShort:'Nadchodzące',
@@ -4131,7 +4150,7 @@ var RUTHY_STRINGS = {
     back:'‹ Ar ais chuig X-Ray', backHub:'‹ Ar ais chuig Ruthy', title:'Ruthy — cúntóir sláinte',
     intro:'Do ghnáthaimh chúraim in aon áit amháin: glúcós agus brú fola, meabhrúcháin, féilire cógais, coinní, féilire de do léamha, seiceálacha cúraim agus codladh, meáchan agus giúmar laethúil. Fanann gach rud sa bhrabhsálaí seo.',
     diary:'Glúcós agus brú fola', reminders:'Meabhrúcháin', meds:'Cógais',
-    appts:'Coinní dochtúra', calendar:'Féilire léamha',
+    appts:'Coinní dochtúra', calendar:'Féilire',
     care:'Seiceálacha: fiacla, craiceann, ingne', daily:'Codladh, meáchan agus giúmar',
     remindersIntro:'Liosta simplí san aip go fóill — ní sheolann Ruthy fógraí fós, mar sin seiceáil an liosta seo tú féin. Ní thugann sí comhairle faoi chógas ná dáileoga; lean do dhochtúir.',
     today:'Inniu', tomorrow:'Amárach', prevMonth:'An mhí roimhe', nextMonth:'An chéad mhí eile', topCalendar:'Féilire', upcomingShort:'Atá le teacht',
@@ -4406,7 +4425,9 @@ function renderRuthy() {
   $('r-privacy').textContent = s.privacy;
   $('r-disclaimer').textContent = s.disclaimer;
   ['reminders','meds','appts','calendar','care','daily','diet','period','chat','profiles'].forEach(function (name) {
-    $('r-panel-' + name).hidden = ruthyPanel !== name;
+    $('r-panel-' + name).hidden = name === 'calendar'
+      ? !(ruthyPanel === 'hub' || ruthyPanel === 'calendar')
+      : ruthyPanel !== name;
   });
   $('r-hub').hidden = ruthyPanel !== 'hub';
   renderRuthyVoiceChoice();
@@ -4616,22 +4637,22 @@ function renderRuthy() {
   function rCalLines(date) {
     var day = dayByDate[date] || { glucose: [], bloodPressure: [], care: [], daily: [], appointments: [], period: [], scans: [], notes: [], meals: [] };
     var lines = [];
-    function push(type, time, text, personId, scanLink, dose, apptId) {
+    function push(type, time, text, personId, scanLink, dose, apptId, deleteSpec) {
       var pid = personId || 'me';
       if (!rCalPersonMatches(pid)) return;
-      lines.push({ type: type, time: time || '', personId: pid, scanLink: scanLink || null, appt: (type==='appointments' ? {date: date, text: text, id: apptId || ''} : null),
-        dose: dose || null, text: text + ' · ' + personName(pid) });
+      lines.push({ type: type, time: time || '', date: date, personId: pid, scanLink: scanLink || null, appt: (type==='appointments' ? {date: date, text: text, id: apptId || ''} : null),
+        dose: dose || null, deleteSpec: deleteSpec || '', text: text + ' · ' + personName(pid) });
     }
     if (rCalShow('reminders')) {
       var wd = new Date(date + 'T12:00:00').getDay();
       RSRRuthy.remindersForDay(reminders, wd).forEach(function (r) {
-        push('reminders', r.time, r.time + ' · ' + s.reminders + ' · ' + s.kinds[r.kind] + ' · ' + r.label, r.personId);
+        push('reminders', r.time, r.time + ' · ' + s.reminders + ' · ' + s.kinds[r.kind] + ' · ' + r.label, r.personId, null, null, '', 'reminders:' + r.id);
       });
     }
     if (rCalShow('appointments')) day.appointments.forEach(function (a) {
       push('appointments', a.time, (a.time ? a.time + ' · ' : '') + s.apptKinds[a.kind] + ' · ' +
         s.doctorTypes[a.doctorType] + ' · ' + a.title +
-        (a.place ? ' · ' + a.place : '') + (a.note ? ' · ' + a.note : ''), a.personId, null, null, a.id);
+        (a.place ? ' · ' + a.place : '') + (a.note ? ' · ' + a.note : ''), a.personId, null, null, a.id, 'appts:' + a.id);
     });
     if (rCalShow('glucose')) day.glucose.forEach(function (r) {
       push('glucose', r.time, (r.time ? r.time + ' · ' : '') + s.glucose + ' · ' + Math.round(r.valueMgDl) + ' mg/dl', r.personId);
@@ -4649,27 +4670,27 @@ function renderRuthy() {
       });
     }
     if (rCalShow('care')) day.care.forEach(function (c) {
-      push('care', '', s.careTypes[c.type] + (c.note ? ' · ' + c.note : ''), c.personId);
+      push('care', '', s.careTypes[c.type] + (c.note ? ' · ' + c.note : ''), c.personId, null, null, '', 'care:' + c.id);
     });
     if (rCalShow('daily')) day.daily.forEach(function (d) {
       push('daily', '', [d.sleepHours !== null ? s.sleep + ': ' + d.sleepHours : '',
         d.weightKg !== null ? s.weight + ': ' + d.weightKg : '', d.heightCm ? 'BMI: ' + (d.weightKg/Math.pow(d.heightCm/100,2)).toFixed(1) : '',
-        d.mood !== null ? s.mood + ': ' + d.mood : '', d.note].filter(Boolean).join(' · '), d.personId);
+        d.mood !== null ? s.mood + ': ' + d.mood : '', d.note].filter(Boolean).join(' · '), d.personId, null, null, '', 'daily:' + d.id);
     });
     if (rCalShow('scan')) (day.scans || []).forEach(function (entry) {
       push('scan', entry.time, (entry.time ? entry.time + ' · ' : '') + entry.heading +
         (entry.summary ? ' · ' + entry.summary : ''), entry.personId,
-        { historyId: entry.historyId || '', heading: entry.heading, summary: entry.summary || '' });
+        { historyId: entry.historyId || '', heading: entry.heading, summary: entry.summary || '' }, null, '', 'scans:' + entry.id);
     });
     if (rCalShow('notes')) (day.notes || []).forEach(function (entry) {
-      push('notes', entry.time, (entry.time ? entry.time + ' · ' : '') + s.filters.notes + ' · ' + entry.text, entry.personId);
+      push('notes', entry.time, (entry.time ? entry.time + ' · ' : '') + s.filters.notes + ' · ' + entry.text, entry.personId, null, null, '', 'notes:' + entry.id);
     });
     if (rCalShow('diet')) (day.meals || []).forEach(function (entry) {
       push('diet', entry.time, (entry.time ? entry.time + ' · ' : '') + s.diet + ' · ' +
-        s.mealTypes[entry.mealType] + ' · ' + entry.text, entry.personId);
+        s.mealTypes[entry.mealType] + ' · ' + entry.text, entry.personId, null, null, '', 'meals:' + entry.id);
     });
     if (rCalShow('period')) (day.period || []).forEach(function (entry) {
-      push('period', '', ft().period + (entry.note ? ' · ' + entry.note : ''), entry.personId);
+      push('period', '', ft().period + (entry.note ? ' · ' + entry.note : ''), entry.personId, null, null, '', 'period:' + entry.id);
     });
     return lines.sort(function (a, b) { return a.time.localeCompare(b.time); });
   }
@@ -4746,10 +4767,157 @@ function renderRuthy() {
       }).join('') : '<p class="hint" style="text-align:left">' +
         rEsc(ruthyCalFilters ? s.noneFiltered : s.noneYet) + '</p>');
   }
+
+  // Full iOS-style calendar: header pills, week strip, day title,
+  // all-day entries, hour axis 00:00-23:00 with event blocks.
+  function rCalEvTitle(l) {
+    var txt = l.text;
+    var suffix = ' · ' + personName(l.personId);
+    if (txt.slice(-suffix.length) === suffix) txt = txt.slice(0, -suffix.length);
+    if (l.time && txt.indexOf(l.time + ' · ') === 0) txt = txt.slice(l.time.length + 3);
+    return txt;
+  }
+  function rCalEndTime(l) {
+    var mins = parseInt(l.time.slice(0, 2), 10) * 60 + parseInt(l.time.slice(3, 5), 10) +
+      (l.type === 'appointments' ? 60 : 45);
+    mins = Math.min(mins, 23 * 60 + 59);
+    return ('0' + Math.floor(mins / 60)).slice(-2) + ':' + ('0' + (mins % 60)).slice(-2);
+  }
+  function rCalIosHtml() {
+    var sel = ruthyCalSelected;
+    var selDate = new Date(sel + 'T12:00:00');
+    var monthName = s.months[selDate.getMonth()];
+    monthName = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+    var monday = RSRRuthy.addDays(sel, -((selDate.getDay() + 6) % 7));
+    var weekDays = [0,1,2,3,4,5,6].map(function (i) { return RSRRuthy.addDays(monday, i); });
+    var lines = rCalLines(sel);
+    window.rCalDayLines = lines;
+    var allDay = [], timed = [];
+    lines.forEach(function (l, i) {
+      l._idx = i;
+      if (/^\d{2}:\d{2}$/.test(l.time || '')) timed.push(l); else allDay.push(l);
+    });
+    // Overlap columns for timed events.
+    var placed = [];
+    timed.forEach(function (l) {
+      var start = parseInt(l.time.slice(0,2),10) * 60 + parseInt(l.time.slice(3,5),10);
+      var end = start + (l.type === 'appointments' ? 60 : 45);
+      var col = 0;
+      while (placed.some(function (q) { return q.col === col && start < q.end && end > q.start; })) col++;
+      var cluster = placed.filter(function (q) { return start < q.end && end > q.start; });
+      var cols = Math.max(col + 1, cluster.length ? Math.max.apply(null, cluster.map(function(q){return q.cols;})) : 1);
+      placed.push({ l: l, start: start, end: end, col: col, cols: cols });
+      placed.forEach(function (q) {
+        if (start < q.end && end > q.start) q.cols = Math.max(q.cols, cols);
+      });
+    });
+    var L = language === 'pl'
+      ? { allDay:'Cały dzień', search:'Szukaj w kalendarzu', add:'Dodaj wydarzenie', month:'Miesiąc' }
+      : language === 'ga'
+      ? { allDay:'An lá ar fad', search:'Cuardaigh an féilire', add:'Cuir imeacht leis', month:'Mí' }
+      : { allDay:'All day', search:'Search calendar', add:'Add event', month:'Month' };
+    var html = '<div class="ios-cal">' +
+      '<div class="ios-cal-top">' +
+      '<button type="button" class="ios-cal-pill" data-r-cal-month-toggle aria-label="' + rEsc(L.month) + '">‹ ' +
+        rEsc(monthName.slice(0, 3)) + ' ' + selDate.getFullYear() + '</button>' +
+      '<div class="ios-cal-tools">' +
+      '<button type="button" data-r-cal-month-toggle aria-label="' + rEsc(L.month) + '">☰</button>' +
+      '<button type="button" data-r-cal-search-toggle aria-label="' + rEsc(L.search) + '">⌕</button>' +
+      '<button type="button" data-r-cal-add aria-label="' + rEsc(L.add) + '">+</button>' +
+      '</div></div>';
+    if (window.rCalSearchOpen) {
+      html += '<input type="search" class="ios-cal-search" id="r-cal-search" placeholder="' +
+        rEsc(L.search) + '" value="' + rEsc(window.rCalSearch || '') + '">';
+      var q = (window.rCalSearch || '').toLowerCase();
+      if (q) {
+        var hits = [];
+        for (var off = -30; off <= 90 && hits.length < 20; off++) {
+          var dstr = RSRRuthy.addDays(today, off);
+          rCalLines(dstr).forEach(function (l) {
+            if (hits.length < 20 && l.text.toLowerCase().indexOf(q) >= 0)
+              hits.push({ date: dstr, text: l.text });
+          });
+        }
+        html += hits.length ? hits.map(function (h) {
+          return '<button type="button" class="ios-cal-result" data-r-cal-day="' + h.date + '">' +
+            '<strong>' + rEsc(h.date) + '</strong> · ' + rEsc(h.text) + '</button>';
+        }).join('') : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
+      }
+    }
+    if (window.rCalMonthOpen) html += rCalMonthHtml();
+    html += '<div class="ios-cal-week">' +
+      '<button type="button" class="ios-cal-weeknav" data-r-cal-week="-7" aria-label="‹">‹</button>' +
+      weekDays.map(function (dstr) {
+        var d = new Date(dstr + 'T12:00:00');
+        var types = rCalTypes(dstr);
+        return '<button type="button" class="ios-cal-wday' +
+          (dstr === sel ? ' selected' : '') + (dstr === today ? ' today' : '') +
+          ((d.getDay() === 0 || d.getDay() === 6) ? ' weekend' : '') +
+          '" data-r-cal-day="' + dstr + '" aria-label="' + rEsc(dstr) + '">' +
+          '<span class="wd">' + rEsc(s.days[d.getDay()].slice(0, 1)) + '</span>' +
+          '<span class="dn">' + d.getDate() + '</span>' +
+          '<span class="dots">' + types.slice(0, 3).map(function (type) {
+            return '<span class="r-cal-dot" style="background:' + R_CAL_COLORS[type] + '"></span>';
+          }).join('') + '</span></button>';
+      }).join('') +
+      '<button type="button" class="ios-cal-weeknav" data-r-cal-week="7" aria-label="›">›</button></div>';
+    html += '<div class="ios-cal-daytitle">' + rEsc((language === 'pl' ? ['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota']
+      : language === 'ga' ? ['Dé Domhnaigh','Dé Luain','Dé Máirt','Dé Céadaoin','Déardaoin','Dé hAoine','Dé Sathairn']
+      : ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])[selDate.getDay()]) + ' – ' +
+      selDate.getDate() + ' ' + rEsc(monthName.slice(0, 3)) + ' ' + selDate.getFullYear() + '</div>';
+    if (sel === today && lines.some(function (l) { return l.dose && !l.dose.taken && !rDoseTooEarly(l.dose.date, l.dose.time); }))
+      html += '<button type="button" class="big primary" style="width:100%;margin:8px 0" data-r-dose-all="' +
+        rEsc(sel) + '">' + rEsc(s.markAllTaken) + '</button>';
+    if (allDay.length) {
+      html += '<div class="ios-cal-allday"><div style="font-size:13px;color:#8e8e93;font-weight:600">' +
+        rEsc(L.allDay) + '</div>' + allDay.map(function (l) {
+          return '<div role="button" tabindex="0" class="ios-cal-event" data-r-cal-event="' + l._idx +
+            '" style="position:relative;left:0;right:0;background:' + R_CAL_COLORS[l.type] +
+            '22;border-left-color:' + R_CAL_COLORS[l.type] + '">' +
+            '<span class="ev-title">' + rEsc(rCalEvTitle(l)) + '</span>' +
+            '<span class="ev-time">' + rEsc(personName(l.personId)) + '</span></div>';
+        }).join('') + '</div>';
+    }
+    html += '<div class="ios-cal-scroll" id="r-cal-scroll"><div class="ios-cal-hours">';
+    for (var h = 0; h < 24; h++) {
+      html += '<div class="ios-cal-hour" style="top:' + (h * 56) + 'px"><span>' +
+        ('0' + h).slice(-2) + ':00</span></div>';
+    }
+    if (sel === today) {
+      var now = new Date();
+      html += '<div class="ios-cal-now" style="top:' +
+        ((now.getHours() * 60 + now.getMinutes()) / 60 * 56) + 'px"></div>';
+    }
+    html += placed.map(function (q) {
+      var l = q.l;
+      var widthPct = 100 / q.cols;
+      return '<div role="button" tabindex="0" class="ios-cal-event" data-r-cal-event="' + l._idx +
+        '" style="top:' + (q.start / 60 * 56) + 'px;height:' + Math.max(38, (q.end - q.start) / 60 * 56 - 3) +
+        'px;left:calc(52px + (100% - 58px) * ' + (q.col * widthPct / 100) + ');width:calc((100% - 58px) * ' +
+        (widthPct / 100) + ' - 4px);background:' + R_CAL_COLORS[l.type] + '2e;border-left-color:' +
+        R_CAL_COLORS[l.type] + '">' +
+        '<span class="ev-title">' + rEsc(rCalEvTitle(l)) + '</span>' +
+        '<span class="ev-time">◷ ' + rEsc(l.time) + '–' + rEsc(rCalEndTime(l)) + '</span>' +
+        rCalDoseBtn(l) + '</div>';
+    }).join('');
+    html += '</div></div>';
+    html += '<div class="ios-cal-foot">' +
+      '<button type="button" class="ios-cal-pill" data-r-cal-today>' + rEsc(s.today) + '</button>' +
+      '<button type="button" class="ios-cal-pill" data-r-cal-add aria-label="' + rEsc(L.add) + '">🗓 +</button>' +
+      '</div></div>';
+    return html;
+  }
   var rCalNextDay = RSRRuthy.addDays(ruthyCalSelected, 1);
   var rCalMonthAndDays = rCalMonthHtml() + rCalDayHtml(ruthyCalSelected) + rCalDayHtml(rCalNextDay);
 
-  $('r-calendar-filters').innerHTML = rCalChips(s) + rCalMonthAndDays;
+  $('r-calendar-filters').innerHTML = rCalIosHtml() + rCalChips(s);
+  var calScroll = $('r-cal-scroll');
+  if (calScroll) {
+    var firstTimed = (window.rCalDayLines || []).filter(function (l) { return /^\d{2}:\d{2}$/.test(l.time || ''); })[0];
+    var focusHour = firstTimed ? Math.max(0, parseInt(firstTimed.time.slice(0, 2), 10) - 1)
+      : ruthyCalSelected === today ? Math.max(0, new Date().getHours() - 1) : 7;
+    calScroll.scrollTop = focusHour * 56;
+  }
   var calDays = days.map(function (day) {
         var lines = rCalLines(day.date);
         return lines.length
@@ -4763,9 +4931,7 @@ function renderRuthy() {
               '</span>' + rCalDoseBtn(l) + '</div>'; }).join('') + '</div>'
           : '';
       }).filter(Boolean);
-  $('r-calendar-list').innerHTML = calDays.length
-    ? calDays.join('')
-    : '<p class="hint" style="text-align:left">' + rEsc(days.length ? s.noneFiltered : s.calendarEmpty) + '</p>';
+  $('r-calendar-list').innerHTML = '';
 
   // Top calendar on Ruthy hub: month grid above the options, with the
   // selected day, the next day and upcoming appointments below it.
@@ -5751,19 +5917,6 @@ function extractMedications(file) {
   }).then(function () { setMedConsentEnabled(); });
 }
 
-$('r-voice-select').addEventListener('change', function () {
-  var all = loadRuthyVoices();
-  if ($('r-voice-select').value) all[language] = $('r-voice-select').value;
-  else delete all[language];
-  try { localStorage.setItem(RUTHY_VOICE_KEY, JSON.stringify(all)); } catch (e) {}
-});
-$('r-voice-preview').addEventListener('click', function () {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  var utterance = new SpeechSynthesisUtterance(rt().voiceSample);
-  utterance.lang = t().locale; applyRuthyVoice(utterance);
-  window.speechSynthesis.speak(utterance);
-});
 if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
   window.speechSynthesis.addEventListener('voiceschanged', function () {
     if (!$('ruthy').hidden) renderRuthyVoiceChoice();
@@ -6019,6 +6172,131 @@ $('r-diet-add').addEventListener('click', function () {
   $('r-status').textContent = '';
   renderRuthy();
 });
+
+/* iOS calendar controls + event detail sheet. */
+function rCalDetailLabels() {
+  return language === 'pl'
+    ? { edit:'Edytuj', options:'Opcje', calendar:'Kalendarz', alert:'Alert', travel:'Czas dojazdu',
+        none:'Brak', del:'Usuń wydarzenie', open:'Otwórz pełny opis', allDay:'Cały dzień' }
+    : language === 'ga'
+    ? { edit:'Cuir in eagar', options:'Roghanna', calendar:'Féilire', alert:'Foláireamh',
+        travel:'Am taistil', none:'Dada', del:'Scrios an t-imeacht', open:'Oscail an cur síos iomlán', allDay:'An lá ar fad' }
+    : { edit:'Edit', options:'Options', calendar:'Calendar', alert:'Alert', travel:'Travel Time',
+        none:'None', del:'Delete Event', open:'Open full description', allDay:'All day' };
+}
+function rCalOpenEvent(l) {
+  if (!l) return;
+  var s = rt(), L = rCalDetailLabels();
+  var old = document.getElementById('r-cal-event-sheet'); if (old) old.remove();
+  var d = new Date(l.date + 'T12:00:00');
+  var monthName = s.months[d.getMonth()];
+  monthName = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+  var title = l.text;
+  var suffix = ' · ' + personName(l.personId);
+  if (title.slice(-suffix.length) === suffix) title = title.slice(0, -suffix.length);
+  if (l.time && title.indexOf(l.time + ' · ') === 0) title = title.slice(l.time.length + 3);
+  var end = '';
+  if (/^\d{2}:\d{2}$/.test(l.time || '')) {
+    var mins = Math.min(23 * 60 + 59, parseInt(l.time.slice(0,2),10) * 60 +
+      parseInt(l.time.slice(3,5),10) + (l.type === 'appointments' ? 60 : 45));
+    end = ('0' + Math.floor(mins / 60)).slice(-2) + ':' + ('0' + (mins % 60)).slice(-2);
+  }
+  var appt = null;
+  if (l.appt && l.appt.id) appt = rLoad(R_KEYS.appts).filter(function (a) { return a.id === l.appt.id; })[0] || null;
+  var dayLines = (window.rCalDayLines || []).filter(function (x) { return /^\d{2}:\d{2}$/.test(x.time || ''); });
+  var mini = dayLines.length ? '<div class="ios-ev-mini">' + dayLines.map(function (x) {
+    var t = x.text, suf = ' · ' + personName(x.personId);
+    if (t.slice(-suf.length) === suf) t = t.slice(0, -suf.length);
+    if (x.time && t.indexOf(x.time + ' · ') === 0) t = t.slice(x.time.length + 3);
+    var active = x === l;
+    return '<div style="display:flex;gap:12px;align-items:stretch;margin:6px 0">' +
+      '<span style="width:44px;text-align:right;color:#8e8e93;font-size:14px;padding-top:8px">' + rEsc(x.time) + '</span>' +
+      '<div style="flex:1;border-left:4px solid ' + R_CAL_COLORS[x.type] + ';background:' +
+      R_CAL_COLORS[x.type] + (active ? '55' : '22') + ';border-radius:8px;padding:8px 10px">' +
+      '<strong style="font-size:15px">' + rEsc(t) + '</strong><br>' +
+      '<span style="color:#3d6a8a;font-size:13px">◷ ' + rEsc(x.time) + '</span></div></div>';
+  }).join('') + '</div>' : '';
+  var wrap = document.createElement('div');
+  wrap.id = 'r-cal-event-sheet'; wrap.className = 'ios-ev-wrap';
+  wrap.innerHTML = '<div class="ios-ev-sheet" role="dialog" aria-label="' + rEsc(title) + '">' +
+    '<div class="ios-ev-top"><button type="button" class="ios-ev-x" data-ev-close aria-label="×">×</button>' +
+    (l.appt ? '<button type="button" class="ios-ev-edit" data-ev-edit>' + rEsc(L.edit) + '</button>' : '') + '</div>' +
+    '<div class="ios-ev-title" style="border-left-color:' + R_CAL_COLORS[l.type] + '">' +
+    '<h3>' + rEsc(title) + '</h3>' +
+    '<p>' + rEsc((language === 'pl' ? ['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota']
+      : language === 'ga' ? ['Dé Domhnaigh','Dé Luain','Dé Máirt','Dé Céadaoin','Déardaoin','Dé hAoine','Dé Sathairn']
+      : ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])[d.getDay()]) + ' ' + d.getDate() + ' ' + rEsc(monthName) + ' ' + d.getFullYear() + '</p>' +
+    '<p>' + (l.time ? rEsc(l.time) + '–' + rEsc(end) : rEsc(L.allDay)) + '</p></div>' +
+    mini +
+    '<div class="ios-ev-optlabel">' + rEsc(L.options) + '</div>' +
+    '<div class="ios-ev-opts">' +
+    '<div class="ios-ev-opt"><span>🗓 ' + rEsc(L.calendar) + '</span><span class="val"><span class="r-cal-dot" style="background:' +
+      R_CAL_COLORS[l.type] + '"></span> ' + rEsc(s.filters[l.type] || l.type) + ' · ' + rEsc(personName(l.personId)) + '</span></div>' +
+    '<div class="ios-ev-opt"><span>🔔 ' + rEsc(L.alert) + '</span><span class="val">' +
+      (appt && appt.alertMinutes ? rEsc(String(appt.alertMinutes)) + ' min' : rEsc(L.none)) + '</span></div>' +
+    '<div class="ios-ev-opt"><span>🚗 ' + rEsc(L.travel) + '</span><span class="val">' +
+      (appt && appt.travelMinutes ? rEsc(String(appt.travelMinutes)) + ' min' : rEsc(L.none)) + '</span></div>' +
+    '</div>' +
+    (l.scanLink ? '<button type="button" class="ios-ev-open" data-r-open-scan="' + rEsc(l.scanLink.historyId) +
+      '" data-scan-heading="' + rEsc(l.scanLink.heading) + '" data-scan-summary="' +
+      rEsc(l.scanLink.summary) + '">' + rEsc(L.open) + '</button>' : '') +
+    (l.deleteSpec ? '<button type="button" class="ios-ev-delete" data-r-delete="' +
+      rEsc(l.deleteSpec) + '">' + rEsc(L.del) + '</button>' : '') +
+    '</div>';
+  wrap.addEventListener('click', function (ev) {
+    if (ev.target === wrap || (ev.target.closest && ev.target.closest('[data-ev-close]'))) { wrap.remove(); return; }
+    if (ev.target.closest && ev.target.closest('[data-ev-edit]')) {
+      wrap.remove();
+      var b = document.createElement('button');
+      b.setAttribute('data-r-appt-stock', l.date);
+      b.setAttribute('data-r-appt-text', l.text);
+      b.setAttribute('data-r-appt-id', l.appt ? l.appt.id : '');
+      b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove();
+      return;
+    }
+    if (ev.target.closest && ev.target.closest('[data-r-delete],[data-r-open-scan]')) wrap.remove();
+  });
+  (document.getElementById('ruthy') || document.body).appendChild(wrap);
+}
+document.addEventListener('click', function (event) {
+  if (!event.target.closest) return;
+  if (event.target.closest('[data-r-cal-month-toggle]')) {
+    window.rCalMonthOpen = !window.rCalMonthOpen; renderRuthy(); return;
+  }
+  if (event.target.closest('[data-r-cal-search-toggle]')) {
+    window.rCalSearchOpen = !window.rCalSearchOpen;
+    if (!window.rCalSearchOpen) window.rCalSearch = '';
+    renderRuthy();
+    var inp = document.getElementById('r-cal-search'); if (inp) inp.focus();
+    return;
+  }
+  if (event.target.closest('[data-r-cal-add]')) { show('ruthy'); rShowPanel('appts'); return; }
+  if (event.target.closest('[data-r-cal-today]')) {
+    ruthyCalSelected = rToday(); ruthyCalMonth = ruthyCalSelected.slice(0, 7); renderRuthy(); return;
+  }
+  var wk = event.target.closest('[data-r-cal-week]');
+  if (wk) {
+    ruthyCalSelected = RSRRuthy.addDays(ruthyCalSelected, parseInt(wk.getAttribute('data-r-cal-week'), 10));
+    ruthyCalMonth = ruthyCalSelected.slice(0, 7); renderRuthy(); return;
+  }
+  var evBtn = event.target.closest('[data-r-cal-event]');
+  if (evBtn && !event.target.closest('[data-r-dose]')) {
+    rCalOpenEvent((window.rCalDayLines || [])[parseInt(evBtn.getAttribute('data-r-cal-event'), 10)]);
+  }
+});
+document.addEventListener('input', function (event) {
+  if (event.target.id !== 'r-cal-search') return;
+  window.rCalSearch = event.target.value;
+  clearTimeout(window.rCalSearchTimer);
+  window.rCalSearchTimer = setTimeout(function () {
+    var cur = document.getElementById('r-cal-search');
+    var pos = cur ? cur.selectionStart : 0;
+    renderRuthy();
+    var inp = document.getElementById('r-cal-search');
+    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
+  }, 250);
+});
+
 $('ruthy').addEventListener('click', function (event) {
   var openScanBtn = event.target.closest ? event.target.closest('[data-r-open-scan]') : null;
   if (openScanBtn) {
