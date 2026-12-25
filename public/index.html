@@ -5138,7 +5138,7 @@ function sendLiveText() {
 $('live-text-send').addEventListener('click', sendLiveText);
 var liveMuted = true; window.liveMutedFlag=true;
 $('live-voice-toggle').addEventListener('click',function(){window.liveMutedFlag=!window.liveMutedFlag;if(window.liveMutedFlag)liveStopPlayback();this.style.opacity=window.liveMutedFlag?'.45':'1'}); $('live-mute').addEventListener('click', function(){
-  liveMuted = !liveMuted; window.liveMutedFlag = liveMuted;
+  liveMuted = !liveMuted;
   if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled = !liveMuted; });
   $('live-mute').innerHTML = liveMuted ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg>' : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'; $('live-mute').style.background = liveMuted ? '#fde7f1' : '#d6336c'; $('live-mute').style.color = liveMuted ? '#d6336c' : '#fff';
   if (liveMuted) liveStopPlayback(); $('live-orb').style.filter = liveMuted ? 'grayscale(.6) opacity(.65)' : 'none'; $('live-status').textContent = liveMuted ? 'Pisz do Ruthy albo włącz mikrofon' : 'Słucham... mów śmiało';
