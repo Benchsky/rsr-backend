@@ -387,6 +387,7 @@
   .ios-cal-now{position:absolute;left:44px;right:0;height:2px;background:#ff3b30;z-index:3;pointer-events:none}
   .ios-cal-now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#ff3b30}
   .ios-cal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .ios-cal-month-daylist{border-top:1px solid #e5e5ea;margin-top:10px;padding-top:2px;text-align:left}
   .ios-cal-tools button[aria-pressed="true"]{background:#1c1c1e;color:#fff}
   .ios-cal-addform{background:#f2f2f7;border-radius:18px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
   .ios-cal-addform label{font-weight:600;font-size:15px;display:flex;flex-direction:column;gap:5px}
@@ -4873,6 +4874,11 @@ function renderRuthy() {
     }
     if (calView === 'month') {
       html += rCalMonthHtml();
+      // Selected day's entries directly below the month grid, so
+      // tapping a day in month view shows what is on that day
+      // without having to expand the day-details (lines) view.
+      html += '<div class="ios-cal-month-daylist" data-r-cal-selected-day-list="' + rEsc(sel) + '">' +
+        rCalDayHtml(sel) + '</div>';
       html += '<div class="ios-cal-foot">' +
         '<button type="button" class="ios-cal-pill" data-r-cal-today>' + rEsc(s.today) + '</button>' +
         '<button type="button" class="ios-cal-pill" data-r-cal-add aria-label="' + rEsc(L.add) + '">🗓 +</button>' +
