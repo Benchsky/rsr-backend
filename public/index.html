@@ -412,9 +412,9 @@
     </div>
     <div class="also-divider" id="also-divider">and also</div>
     <div class="ruthy-frame">
-    <button type="button" class="big test-results" id="open-glucose"><svg viewBox="0 0 72 72" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z" stroke="#f28bb4"/><path d="M25 45 h8 l3-7 4 12 3-5 h6" stroke="#0ea6aa"/></svg><span id="open-glucose-label">Ruthy — health assistant: glucose, blood pressure and care routines</span></button>
+    <button type="button" class="big test-results" id="open-glucose"><svg viewBox="0 0 72 72" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M36 8 C36 8 18 30 18 44 a18 18 0 0 0 36 0 C54 30 36 8 36 8Z" stroke="#f28bb4"/><path d="M25 45 h8 l3-7 4 12 3-5 h6" stroke="#0ea6aa"/></svg><span id="open-glucose-label">Ruthy — care assistant: glucose, blood pressure and care routines</span></button>
     <p class="test-results-subtitle" id="test-results-subtitle">Diary, reminders, medication calendar, appointments and care checks</p>
-    <button type="button" class="ruthy-preview" id="ruthy-home-preview" aria-label="Ruthy — health assistant"></button>
+    <button type="button" class="ruthy-preview" id="ruthy-home-preview" aria-label="Ruthy — care assistant"></button>
     <div class="quick-add-wrap">
       <button type="button" class="quick-add-btn" id="quick-add-open" data-home-mode-switch="1" style="background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);border:0;color:#fff;box-shadow:0 14px 34px rgba(214,51,108,.35)" aria-expanded="false"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="52" width="26" height="112" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button>
       <span class="quick-add-caption" id="quick-add-label">Add to calendar</span>
@@ -841,7 +841,7 @@
 
   <section id="ruthy" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="r-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button><button type="button" class="big secondary" id="r-back" hidden></button></div>
-    <h2 class="scan-type" id="r-title">Ruthy — health assistant</h2>
+    <h2 class="scan-type" id="r-title">Ruthy — care assistant</h2>
     <p class="hint" id="r-intro"></p>
     <div id="r-top-calendar" hidden></div>
     <div class="actions r-tiles-grid" id="r-hub">
@@ -1116,7 +1116,7 @@
 'use strict';
 var STRINGS = {
   en: {
-    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy — health assistant: glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder',notes:'Note',care:'Care check',daily:'Daily',period:'Menstrual cycle',scan:'Scan',diet:'Diet'}, quickAdd:'Talk to Ruthy live', quickAddLabel:'Voice note — doctor recommendations', xraySide:'X-Ray — medical images',
+    selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy — care assistant: glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder',notes:'Note',care:'Care check',daily:'Daily',period:'Menstrual cycle',scan:'Scan',diet:'Diet'}, quickAdd:'Talk to Ruthy live', quickAddLabel:'Voice note — doctor recommendations', xraySide:'X-Ray — medical images',
     consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
     privacyPolicyLink:'Privacy Policy',
     hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound, liver CT, liver ultrasound, pancreas CT or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
@@ -1151,7 +1151,7 @@ var STRINGS = {
         locale:'en-US'
   },
   pl: {
-    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy — asystentka zdrowia: cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', previewToday:'Dziś', previewNext:'Następne', previewEmpty:'Nic jeszcze nie zaplanowano — dotknij, aby dodać leki, wizyty i przypomnienia.', previewMore:function(n){return '+'+n+' więcej';}, previewDays:['pon','wt','śr','czw','pt','sob','ndz'], previewTypes:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Lek',appointments:'Wizyta',reminders:'Przypomnienie',notes:'Notatka',care:'Kontrola pielęgnacyjna',daily:'Dziennik',period:'Cykl menstruacyjny',scan:'Zdjęcie',diet:'Dieta'}, quickAdd:'Rozmowa na żywo z Ruthy', quickAddLabel:'Notatka głosowa — zalecenia lekarza', xraySide:'X-Ray — zdjęcia medyczne',
+    selectLanguage:'Wybierz język', choosePhoto:'Wybierz zdjęcie', takePhoto:'Zrób zdjęcie', also:'oraz', testResultsHome:'Ruthy — asystentka pielęgnacyjna: cukier, ciśnienie i rutyny pielęgnacyjne', testResultsSubtitle:'Dziennik, przypomnienia, kalendarz leków, wizyty i kontrole pielęgnacyjne', previewToday:'Dziś', previewNext:'Następne', previewEmpty:'Nic jeszcze nie zaplanowano — dotknij, aby dodać leki, wizyty i przypomnienia.', previewMore:function(n){return '+'+n+' więcej';}, previewDays:['pon','wt','śr','czw','pt','sob','ndz'], previewTypes:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Lek',appointments:'Wizyta',reminders:'Przypomnienie',notes:'Notatka',care:'Kontrola pielęgnacyjna',daily:'Dziennik',period:'Cykl menstruacyjny',scan:'Zdjęcie',diet:'Dieta'}, quickAdd:'Rozmowa na żywo z Ruthy', quickAddLabel:'Notatka głosowa — zalecenia lekarza', xraySide:'X-Ray — zdjęcia medyczne',
     consentText:'Zgadzam się, aby moje zdjęcie zostało wysłane przez backend RSR do zewnętrznego dostawcy AI (OpenAI) w celu utworzenia edukacyjnego opisu. Nie wgram danych osobowych. To nie jest diagnoza.',
     privacyPolicyLink:'Polityka prywatności',
     hint:'RTG klatki piersiowej, MRI mózgu, TK nerek, mammografia piersi, USG, TK wątroby, USG wątroby, TK trzustki lub inne zdjęcie medyczne (np. RTG kości lub zęba, badanie oka, endoskopia, zdjęcie skóry) — typ jest wykrywany automatycznie.',
@@ -3982,7 +3982,7 @@ $('report-send').addEventListener('click', function() {
 /* ---- Ruthy (Routine): care routines, local only ---- */
 var RUTHY_STRINGS = {
   en: {
-    back:'‹ Back to X-Ray', backHub:'‹ Back to Ruthy', title:'Ruthy — health assistant',
+    back:'‹ Back to X-Ray', backHub:'‹ Back to Ruthy', title:'Ruthy — care assistant',
     intro:'Your care routines in one place: glucose and blood pressure, reminders, medication calendar, appointments, a calendar of your readings, care checks and daily sleep, weight and mood. Everything stays in this browser.',
     diary:'Glucose and blood pressure', reminders:'Reminders', meds:'Medications',
     appts:'Doctor appointments', calendar:'Calendar of readings',
@@ -4055,7 +4055,7 @@ var RUTHY_STRINGS = {
     disclaimer:'Educational prototype only — not a diagnosis and no medication or dose advice.'
   },
   pl: {
-    back:'‹ Wróć do X-Ray', backHub:'‹ Wróć do Ruthy', title:'Ruthy — asystentka zdrowia',
+    back:'‹ Wróć do X-Ray', backHub:'‹ Wróć do Ruthy', title:'Ruthy — asystentka pielęgnacyjna',
     intro:'Twoje rutyny pielęgnacyjne w jednym miejscu: cukier i ciśnienie, przypomnienia, kalendarz leków, wizyty, kalendarz pomiarów, kontrole pielęgnacyjne oraz sen, waga i nastrój. Wszystko zostaje w tej przeglądarce.',
     diary:'Cukier i ciśnienie krwi', reminders:'Przypomnienia', meds:'Leki',
     appts:'Wizyty lekarskie', calendar:'Kalendarz pomiarów',
