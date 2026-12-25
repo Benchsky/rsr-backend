@@ -1117,7 +1117,7 @@
 var STRINGS = {
   en: {
     selectLanguage:'Select language', choosePhoto:'Choose a photo', takePhoto:'Take a photo', also:'and also', testResultsHome:'Ruthy — care assistant: glucose, blood pressure and care routines', testResultsSubtitle:'Diary, reminders, medication calendar, appointments and care checks', previewToday:'Today', previewNext:'Next', previewEmpty:'Nothing planned yet — tap to add medication, appointments and reminders.', previewMore:function(n){return '+'+n+' more';}, previewDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], previewTypes:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointment',reminders:'Reminder',notes:'Note',care:'Care check',daily:'Daily',period:'Menstrual cycle',scan:'Scan',diet:'Diet'}, quickAdd:'Talk to Ruthy live', quickAddLabel:'Voice note — doctor recommendations', xraySide:'X-Ray — medical images',
-    consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
+    consentText:'I agree that my photo will be sent via RSR Radiology Screen Reader to an external AI provider (OpenAI) to generate an educational description. I will not upload personal data. This is not a diagnosis.',
     privacyPolicyLink:'Privacy Policy',
     hint:'Chest X-ray, brain MRI, kidney CT, breast mammogram, ultrasound, liver CT, liver ultrasound, pancreas CT or another medical image (e.g. bone or dental X-ray, eye scan, endoscopy, skin photo) — the type is detected automatically.',
     subtitle:'Educational / research prototype only — not for clinical diagnosis. A risk should always be assessed by a doctor.',
@@ -2243,7 +2243,7 @@ var GSTRINGS = {
     implausible:'This value is outside the usual meter range (20–600 mg/dl). Save it anyway?',
     photoHeading:'Photo of a handwritten note',
     photoIntro:'Photograph a handwritten or printed list of readings. The values are read back into a table for you to check and correct — nothing is saved until you confirm.',
-    consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to read the glucose values. I will not upload personal data such as my name.',
+    consentText:'I agree that my photo will be sent via RSR Radiology Screen Reader to an external AI provider (OpenAI) to read the glucose values. I will not upload personal data such as my name.',
     choose:'Choose a photo of the note', take:'Take a photo of the note',
     reading:'Reading the note…', extractFailed:function(e){return 'Could not read the note: '+e;},
     noReadingsFound:'No glucose readings were found in that photo. Try a clearer photo or add readings by hand.',
@@ -2276,7 +2276,7 @@ var GSTRINGS = {
     listHeading:'Your readings', listEmpty:'No readings saved yet.',
     delete:'Delete', clear:'Delete all readings',
     clearConfirm:'Delete all saved glucose readings from this browser?',
-    privacy:'Privacy: readings are stored only in this browser (localStorage) and are not sent anywhere. A photo of a note is sent via the RSR backend to OpenAI only to read the values, is not stored, and nothing from it is saved until you confirm.',
+    privacy:'Privacy: readings are stored only in this browser (localStorage) and are not sent anywhere. A photo of a note is sent via RSR Radiology Screen Reader to OpenAI only to read the values, is not stored, and nothing from it is saved until you confirm.',
     disclaimer:'Educational / research prototype only — not for clinical diagnosis. Discuss your readings and target range with your doctor.',
     doctorTitle:'Blood glucose readings summary (RSR prototype, educational only)',
     confidence:'reading confidence'
@@ -3065,7 +3065,7 @@ var BPSTRINGS = {
     implausible:'These values are outside the usual home-monitor range (systolic 60–260, diastolic 30–160, pulse 30–200, upper above lower). Save them anyway?',
     photoHeading:'Photo of a handwritten note',
     photoIntro:'Photograph a handwritten or printed list of readings, e.g. 128/82. The values are read back into a table for you to check and correct — nothing is saved until you confirm.',
-    consentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to read the blood pressure values. I will not upload personal data such as my name.',
+    consentText:'I agree that my photo will be sent via RSR Radiology Screen Reader to an external AI provider (OpenAI) to read the blood pressure values. I will not upload personal data such as my name.',
     choose:'Choose a photo of the note', take:'Take a photo of the note',
     reading:'Reading the note…', extractFailed:function(e){return 'Could not read the note: '+e;},
     noReadingsFound:'No blood pressure readings were found in that photo. Try a clearer photo or add readings by hand.',
@@ -3098,7 +3098,7 @@ var BPSTRINGS = {
     listHeading:'Your readings', listEmpty:'No readings saved yet.',
     delete:'Delete', clear:'Delete all readings',
     clearConfirm:'Delete all saved blood pressure readings from this browser?',
-    privacy:'Privacy: readings are stored only in this browser (localStorage) and are not sent anywhere. A photo of a note is sent via the RSR backend to OpenAI only to read the values, is not stored, and nothing from it is saved until you confirm.',
+    privacy:'Privacy: readings are stored only in this browser (localStorage) and are not sent anywhere. A photo of a note is sent via RSR Radiology Screen Reader to OpenAI only to read the values, is not stored, and nothing from it is saved until you confirm.',
     disclaimer:'Educational / research prototype only — not for clinical diagnosis. Discuss your readings and target values with your doctor.',
     doctorTitle:'Blood pressure readings summary (RSR prototype, educational only)',
     confidence:'reading confidence'
@@ -4005,7 +4005,7 @@ var RUTHY_STRINGS = {
     addMed:'Add medication',
     medPhoto:'Photo of doctor recommendations',
     medPhotoIntro:'Photograph the recommendations or prescription note. The photo is sent for reading only with your consent below, names and personal data are ignored, and nothing is saved until you check and confirm every medication. Confirmed medications go straight into the Ruthy calendar. Do not include your name in the photo.',
-    medConsentText:'I agree that my photo will be sent via the RSR backend to an external AI provider (OpenAI) to read the medications. I will not upload personal data such as my name.',
+    medConsentText:'I agree that my photo will be sent via RSR Radiology Screen Reader to an external AI provider (OpenAI) to read the medications. I will not upload personal data such as my name.',
     medPhotoChoose:'Choose a photo', medPhotoTake:'Take a photo',
     medVoice:'Dictate the recommendations', medVoiceIntro:'Read the doctor recommendations aloud or type them — medications, appointments and readings, e.g. “I have a doctor visit on 20 January”. Only the text is sent for reading, with your consent above; check it before sending and do not say your name. Confirmed medications, appointments and readings go into the calendar. You can also say e.g. “glucose 120 fasting, blood pressure 130 over 85”.', medVoiceStart:'Start dictating', medVoiceStop:'Stop', medVoiceParse:'Read medications and appointments from text', medVoicePlaceholder:'e.g. Metformin 500 mg every day, 60 tablets. I have a doctor visit on 20 January', medVoiceUnsupported:'Voice dictation is not available in this browser — type or paste the text instead.', medVoiceListening:'Listening… speak now.', medVoiceEmpty:'Please dictate or type the recommendations first.', apptConfirm:'Check the appointments', glucoseConfirm:'Check the glucose readings', bpConfirm:'Check the blood-pressure readings', readingsSavedToCalendar:function(n){return n+' reading(s) added to the diary and calendar.';}, readingsConfirmError:'Some readings were not saved: each needs a valid value, date and time.', apptSavedToCalendar:function(n){return n+' appointment(s) added to the Ruthy calendar.';}, apptConfirmError:'Some appointments were not saved: each needs a title and a date.', voiceChoice:'Ruthy voice', voiceChoiceIntro:'Choose the voice Ruthy uses for reading aloud in this language. The list comes from your device; your choice is saved in this browser.', voiceDefault:'Default voice', voicePreview:'▶ Preview voice', voiceSample:'Hello, I am Ruthy. I will read your results aloud.', voiceNone:'No voices for this language on this device — the default voice will be used.',
     quickDictate:'Talk to Ruthy live', quickTitle:'Quick add to calendar', quickIntro:'Tap the microphone and say what the doctor told you — the full transcript is saved as a calendar note (including “stop if…” and “another appointment that day”), and medications, appointments and readings found in it are shown for checking. Or add a note, reminder, medication, appointment or reading straight from the home screen — dictate or type it, check it, then confirm. Notes and reminders stay on this device; medication, appointments and readings are read by AI only with your consent.',
