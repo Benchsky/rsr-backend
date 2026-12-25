@@ -5282,7 +5282,7 @@ $('r-chat-live').addEventListener('click', function () {
         $('live-status').textContent = t.liveListening;
         var opening = null;
         if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
-        else if (window.guideGreeting) { opening = window.guideGreeting === 'xray' ? 'Przywitaj się dokładnie: Cześć, jestem X-Ray, your guide. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.' : 'Przywitaj się dokładnie: Cześć, jestem Ruthy, your guide. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.'; window.guideGreeting = null; }
+        else if (window.guideGreeting) { opening = window.guideGreeting === 'xray' ? 'Przywitaj się dokładnie: Cześć, jestem X-Ray, Twój przewodnik. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.' : 'Przywitaj się dokładnie: Cześć, jestem Ruthy, Twoja przewodniczka. Potem zapytaj, w czym możesz pomóc i prowadź użytkownika po aplikacji.'; window.guideGreeting = null; }
         if (opening) setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:opening}]}],turnComplete:true}})); },600);
         if (!liveStream) { $('live-status').textContent = (document.documentElement.lang==='pl' ? 'Połączono. Mikrofon niedostępny — możesz pisać.' : 'Connected. Microphone unavailable — you can type.'); return; }
         liveCtx = new (window.AudioContext || window.webkitAudioContext)();
