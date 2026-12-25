@@ -6600,14 +6600,14 @@ async function pull(){if(!user)return;var r=await sb.from('user_data').select('d
  else{await push()}}
 function render(){el('account-title').textContent=txt('Konto i synchronizacja','Account and sync','Cuntas agus sioncronú');
  el('account-email').placeholder=txt('Twój e-mail','Your email','Do ríomhphost');
- el('account-code').placeholder=txt('Kod z e-maila','Code from email','Cód ón ríomhphost');
+ el('account-code').placeholder=txt('Hasło','Password','Pasfhocal');
  el('account-send').textContent=txt('Wyślij link logowania','Send login link','Seol nasc logála isteach');
  el('account-login').textContent=txt('Zaloguj','Log in','Logáil isteach');
  el('account-logout').textContent=txt('Wyloguj','Log out','Logáil amach');
- el('account-logout').hidden=!user;el('account-send').hidden=!!user;el('account-login').hidden=!!user;el('account-email').hidden=!!user;el('account-code').hidden=true;el('account-login').hidden=true;
+ el('account-logout').hidden=!user;el('account-send').hidden=!!user;el('account-login').hidden=!!user;el('account-email').hidden=!!user;el('account-code').hidden=!!user;el('account-login').hidden=!!user;
  if(user){status(txt('Zalogowano: ','Logged in: ','Logáilte isteach: ')+user.email);el('account-toggle').textContent='✓ '+user.email}else{el('account-toggle').textContent='👤 '+txt('Zaloguj się','Log in','Logáil isteach')}}
 el('account-send').addEventListener('click',async function(){var email=el('account-email').value.trim();if(!email)return;status(txt('Wysyłam link…','Sending link…','Ag seoladh naisc…'));var r=await sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:true,emailRedirectTo:'https://rsr-med.com/'}});status(r.error?r.error.message:txt('Link logowania wysłany na e-mail. Kliknij go.','Login link sent to your email. Click it.','Seoladh nasc logála isteach. Cliceáil air.'))});
-el('account-login').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.verifyOtp({email:email,token:code,type:'email'});if(r.error){status(r.error.message);return}user=r.data.user;render();await pull()});
+el('account-login').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.signInWithPassword({email:email,password:code});if(r.error){status(r.error.message);return}user=r.data.user;render();await pull()});
 el('account-logout').addEventListener('click',async function(){await sb.auth.signOut();user=null;render();status(txt('Wylogowano. Dane zostają na tym urządzeniu.','Logged out. Data stays on this device.','Logáilte amach. Fanann sonraí ar an ngléas seo.'))});
 document.querySelectorAll('#lang-top-slider button').forEach(function(b){b.addEventListener('click',function(){setTimeout(render,50)})});
 sb.auth.getSession().then(async function(r){user=r.data.session?r.data.session.user:null;render();if(user)await pull()});
