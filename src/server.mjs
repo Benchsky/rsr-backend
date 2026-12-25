@@ -216,6 +216,7 @@ function sendHtml(res, status, html, extraHeaders = {}) {
 const PUBLIC_FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/live-icon.png': ['live-icon.png', 'image/png'],
   '/logo-cross.png': ['logo-cross.png', 'image/png'],
   '/bmi-shadow.png': ['bmi-shadow.png', 'image/png'],
   '/bmi-woman.webp': ['bmi-woman.webp', 'image/webp'],
