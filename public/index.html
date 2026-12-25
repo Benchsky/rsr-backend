@@ -434,6 +434,7 @@
 <button type="button" id="account-send" style="border:0;border-radius:12px;padding:12px 16px;background:#0ea6aa;color:#fff;font-weight:700"></button>
 <input id="account-code" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border:1px solid #d1d1d6;border-radius:12px">
 <button type="button" id="account-login" style="border:0;border-radius:12px;padding:12px 16px;background:transparent;color:#d6336c;font-weight:700"></button>
+<button type="button" id="account-register" style="border:0;background:transparent;color:#0ea6aa;font-weight:700;padding:8px">Register</button>
 <button type="button" id="account-logout" hidden style="border:0;border-radius:999px;padding:6px 12px;background:#e5e5ea;font-weight:600;font-size:14px"></button>
 </div><p id="account-status" style="margin:6px 0 0;color:#777;font-size:14px"></p></section>
 <section id="home">
@@ -6964,7 +6965,7 @@ function render(){el('account-title').textContent=txt('Konto i synchronizacja','
  el('account-logout').hidden=!user;el('account-send').hidden=!!user;el('account-login').hidden=!!user;el('account-email').hidden=!!user;el('account-code').hidden=!!user;el('account-login').hidden=!!user;
  if(user){status(txt('Zalogowano: ','Logged in: ','Logáilte isteach: ')+user.email);el('account-toggle').textContent='✓ '+user.email}else{el('account-toggle').textContent='👤 '+txt('Zaloguj się','Log in','Logáil isteach')}}
 el('account-send').addEventListener('click',async function(){var email=el('account-email').value.trim();if(!email)return;status(txt('Wysyłam link…','Sending link…','Ag seoladh naisc…'));var r=await sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:true,emailRedirectTo:'https://rsr-med.com/'}});status(r.error?r.error.message:txt('Link logowania wysłany na e-mail. Kliknij go.','Login link sent to your email. Click it.','Seoladh nasc logála isteach. Cliceáil air.'))});
-el('account-login').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.signInWithPassword({email:email,password:code});if(r.error){status(r.error.message);return}user=r.data.user;render();await pull()});
+el('account-register').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.signUp({email:email,password:code});status(r.error?r.error.message:txt('Konto utworzone. Zaloguj się hasłem.','Account created. Log in with password.','Cuntas cruthaithe.'))});el('account-login').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.signInWithPassword({email:email,password:code});if(r.error){status(r.error.message);return}user=r.data.user;render();await pull()});
 el('account-logout').addEventListener('click',async function(){await sb.auth.signOut();user=null;render();status(txt('Wylogowano. Dane zostają na tym urządzeniu.','Logged out. Data stays on this device.','Logáilte amach. Fanann sonraí ar an ngléas seo.'))});
 document.querySelectorAll('#lang-top-slider button').forEach(function(b){b.addEventListener('click',function(){setTimeout(render,50)})});
 sb.auth.getSession().then(async function(r){user=r.data.session?r.data.session.user:null;render();if(user)await pull()});
