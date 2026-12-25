@@ -391,10 +391,14 @@
   .r-cal-line[data-r-cal-list-event]{cursor:pointer}
   .r-cal-line[data-r-cal-list-event]:active{background:#d9ecfc}
   .r-cal-line .r-cal-chev{margin-left:auto;color:#8e8e93;font-size:18px;line-height:1;padding-top:2px}
-  .r-cal-swipe{position:relative;overflow:hidden;border-radius:12px;margin:6px 0}
+  .r-cal-swipe{position:relative;overflow:hidden;border-radius:12px;margin:6px 0;max-width:100%}
+  .r-cal-line{box-sizing:border-box;max-width:100%;min-width:0;padding:8px 10px}
+  .r-cal-line .r-cal-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+  .r-cal-line .r-cal-dot,.r-cal-line .r-cal-chev{flex:none}
   .r-cal-swipe .r-cal-line{margin:0;position:relative;z-index:1;touch-action:pan-y;transition:transform .22s ease;will-change:transform;-webkit-user-select:none;user-select:none}
   .r-cal-swipe.swiped-open .r-cal-line{transform:translateX(-76px)}
-  .r-cal-trash{position:absolute;top:0;right:0;bottom:0;width:76px;border:0;background:#0ea6aa;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0 12px 12px 0;padding:0}
+  .r-cal-swipe.swiped-open .r-cal-trash,.r-cal-swipe.swiping .r-cal-trash{visibility:visible}
+  .r-cal-trash{visibility:hidden;position:absolute;top:0;right:0;bottom:0;width:76px;border:0;background:#0ea6aa;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0 12px 12px 0;padding:0}
   .r-cal-trash svg{width:26px;height:26px}
   .ios-cal-tools button[aria-pressed="true"]{background:#1c1c1e;color:#fff}
   .ios-cal-addform{background:#f2f2f7;border-radius:18px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
@@ -4784,12 +4788,14 @@ function renderRuthy() {
         // Whole row opens the event detail sheet (with Delete where
         // the entry can be deleted); dose switch and scan link inside
         // keep their own actions.
+        var displayText = l.text;
+        if (l.type === 'scan' && displayText.length > 140) displayText = displayText.slice(0, 137).trim() + '…';
         var row = '<div class="r-cal-line" role="button" tabindex="0" data-r-cal-list-event="' +
-          rEsc(date) + '|' + i + '" aria-label="' + rEsc(l.text) + '" style="background:' +
-          R_CAL_COLORS[l.type] + '1f;border-left:5px solid ' + R_CAL_COLORS[l.type] + '">' +
+          rEsc(date) + '|' + i + '" aria-label="' + rEsc(l.text) + '" style="background:linear-gradient(' +
+          R_CAL_COLORS[l.type] + '1f,' + R_CAL_COLORS[l.type] + '1f),#fff;border-left:5px solid ' + R_CAL_COLORS[l.type] + '">' +
           '<span class="r-cal-dot" style="background:' +
           R_CAL_COLORS[l.type] + '"></span>' +
-          '<span>' + rEsc(l.text) +
+          '<span class="r-cal-text">' + rEsc(displayText) +
           (l.scanLink ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
             rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
             '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
@@ -6486,6 +6492,7 @@ document.addEventListener('click', function (event) {
       if (Math.abs(dx) < 8) return;
       if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
       drag.active = true;
+      drag.wrap.classList.add('swiping');
       drag.row.style.transition = 'none';
     }
     drag.dx = dx;
@@ -6498,6 +6505,7 @@ document.addEventListener('click', function (event) {
     var d = drag; drag = null;
     if (!d.active) return;
     d.row.style.transition = '';
+    d.wrap.classList.remove('swiping');
     var open = (d.base + d.dx) < -38;
     d.wrap.classList.toggle('swiped-open', open);
     d.row.style.transform = open ? 'translateX(-76px)' : '';
