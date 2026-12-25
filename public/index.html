@@ -5299,7 +5299,7 @@ $('r-chat-live').addEventListener('click', function () {
       }
       var sc = msg.serverContent;
       if (!sc) return;
-      if (sc.interrupted) liveStopPlayback(); if(sc.turnComplete){var u=$('live-user-text'),r=$('live-ruthy-text'); if(r.textContent.trim()){var nr=r.cloneNode(true);nr.id='';r.parentNode.appendChild(nr);r.textContent=''} if(u.textContent.trim()){var nu=u.cloneNode(true);nu.id='';u.parentNode.appendChild(nu);u.textContent=''}}
+      if (sc.interrupted) liveStopPlayback(); if(sc.turnComplete){var u=$('live-user-text'),r=$('live-ruthy-text'); if(r.textContent.trim()){var nr=r.cloneNode(true);nr.id='';r.parentNode.appendChild(nr);r.textContent=''} if(u.textContent.trim()){var nu=u.cloneNode(true);nu.id='';u.parentNode.appendChild(nu);u.textContent=''} var ov=$('live-overlay'); ov.scrollTop=ov.scrollHeight}
       if (sc.inputTranscription && sc.inputTranscription.text) {
         $('live-user-text').textContent += sc.inputTranscription.text;
         if (/zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
