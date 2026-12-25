@@ -4912,7 +4912,7 @@ function renderRuthy() {
         rCalDayHtml(sel) + '</div>';
       html += '<div class="ios-cal-foot">' +
         '<button type="button" class="ios-cal-pill" data-r-cal-today>' + rEsc(s.today) + '</button>' +
-        '<button type="button" class="ios-cal-pill" data-r-cal-add aria-label="' + rEsc(L.add) + '">🗓 +</button>' +
+        '<button type="button" class="ios-cal-pill" data-r-cal-add aria-label="' + rEsc(L.add) + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> +</button>' +
         '</div></div>';
       return html;
     }
@@ -4974,7 +4974,7 @@ function renderRuthy() {
     html += '</div></div>';
     html += '<div class="ios-cal-foot">' +
       '<button type="button" class="ios-cal-pill" data-r-cal-today>' + rEsc(s.today) + '</button>' +
-      '<button type="button" class="ios-cal-pill" data-r-cal-add aria-label="' + rEsc(L.add) + '">🗓 +</button>' +
+      '<button type="button" class="ios-cal-pill" data-r-cal-add aria-label="' + rEsc(L.add) + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> +</button>' +
       '</div></div>';
     return html;
   }
@@ -6331,7 +6331,7 @@ function rCalOpenEvent(l) {
     mini +
     '<div class="ios-ev-optlabel">' + rEsc(L.options) + '</div>' +
     '<div class="ios-ev-opts">' +
-    '<div class="ios-ev-opt"><span>🗓 ' + rEsc(L.calendar) + '</span><span class="val"><span class="r-cal-dot" style="background:' +
+    '<div class="ios-ev-opt"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> ' + rEsc(L.calendar) + '</span><span class="val"><span class="r-cal-dot" style="background:' +
       R_CAL_COLORS[l.type] + '"></span> ' + rEsc(s.filters[l.type] || l.type) + ' · ' + rEsc(personName(l.personId)) + ' ⇕</span></div></div>' +
     '<div class="ios-ev-opts">' +
     '<div class="ios-ev-opt"><span>🔔 ' + rEsc(L.alert) + '</span><span class="val">' +
