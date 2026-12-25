@@ -442,13 +442,13 @@
 
   <div style="text-align:center;margin:8px 0"><button type="button" id="account-toggle" style="border:0;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 14px rgba(0,0,0,.08);font-weight:700">👤 Account</button></div><section id="account-card" hidden style="display:none;background:#fff;border-radius:20px;padding:12px 16px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.06)">
 <h2 id="account-title" hidden></h2>
-<div style="display:grid;grid-template-columns:1fr auto;gap:8px">
-<input id="account-email" placeholder="Your email" type="email" autocomplete="email" style="flex:2;min-width:180px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
-<button type="button" id="account-send" hidden style="display:none;grid-column:2/4;border:0;border-radius:12px;padding:12px 16px;background:#0ea6aa;color:#fff;font-weight:700"></button>
-<input id="account-code" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border:1px solid #d1d1d6;border-radius:12px">
-<button type="button" id="account-login" style="border:0;border-radius:12px;padding:12px 16px;background:transparent;color:#d6336c;font-weight:700"></button>
-<button type="button" id="account-register" style="border:0;background:transparent;color:#0ea6aa;font-weight:700;padding:8px">Create account</button>
-<button type="button" id="account-logout" hidden style="border:0;border-radius:999px;padding:6px 12px;background:#e5e5ea;font-weight:600;font-size:14px"></button>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;box-sizing:border-box">
+<input id="account-email" placeholder="Your email" type="email" autocomplete="email" style="width:100%;min-width:0;box-sizing:border-box;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
+<button type="button" id="account-register" style="border:0;background:transparent;color:#0ea6aa;font-weight:700;padding:12px 8px;white-space:nowrap">Create account</button>
+<input id="account-code" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;min-width:0;box-sizing:border-box;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
+<button type="button" id="account-login" style="border:0;border-radius:12px;padding:12px 8px;background:transparent;color:#d6336c;font-weight:700;white-space:nowrap"></button>
+<button type="button" id="account-send" hidden style="display:none"></button>
+<button type="button" id="account-logout" hidden style="border:0;border-radius:999px;padding:6px 12px;background:#e5e5ea;font-weight:600;font-size:14px;white-space:nowrap"></button>
 </div><p id="account-status" style="margin:6px 0 0;color:#777;font-size:14px"></p></section>
 <section id="home">
     <div class="logo-row" aria-hidden="true">
@@ -7119,7 +7119,8 @@ function render(){el('account-title').textContent=txt('Konto i synchronizacja','
  el('account-send').textContent=txt('Wyślij link logowania','Send login link','Seol nasc logála isteach');
  el('account-login').textContent=txt('Zaloguj','Log in','Logáil isteach');
  el('account-logout').textContent=txt('Wyloguj','Log out','Logáil amach');
- el('account-logout').hidden=!user;el('account-send').hidden=!!user;el('account-login').hidden=!!user;el('account-email').hidden=!!user;el('account-code').hidden=!!user;el('account-login').hidden=!!user;
+ el('account-register').textContent=txt('Utwórz konto','Create account','Cruthaigh cuntas');
+ el('account-logout').hidden=!user;el('account-send').hidden=!!user;el('account-login').hidden=!!user;el('account-email').hidden=!!user;el('account-code').hidden=!!user;el('account-register').hidden=!!user;
  if(user){status(txt('Zalogowano: ','Logged in: ','Logáilte isteach: ')+user.email);el('account-toggle').textContent='✓ '+user.email}else{el('account-toggle').textContent='👤 '+txt('Zaloguj się','Log in','Logáil isteach')}}
 el('account-send').addEventListener('click',async function(){var email=el('account-email').value.trim();if(!email)return;status(txt('Wysyłam link…','Sending link…','Ag seoladh naisc…'));var r=await sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:true,emailRedirectTo:'https://rsr-med.com/'}});status(r.error?r.error.message:txt('Link logowania wysłany na e-mail. Kliknij go.','Login link sent to your email. Click it.','Seoladh nasc logála isteach. Cliceáil air.'))});
 el('account-register').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.signUp({email:email,password:code});status(r.error?r.error.message:txt('Konto utworzone. Zaloguj się hasłem.','Account created. Log in with password.','Cuntas cruthaithe.'))});el('account-login').addEventListener('click',async function(){var email=el('account-email').value.trim(),code=el('account-code').value.trim();var r=await sb.auth.signInWithPassword({email:email,password:code});if(r.error){status(r.error.message);return}user=r.data.user;render();await pull()});
