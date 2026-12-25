@@ -143,7 +143,7 @@
 
   .g-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
   .g-grid label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--muted); min-width:0; }
-  .g-grid input, .g-grid select { font-size:16px; height:44px; padding:6px 10px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:#fff; width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+  .g-grid input, .g-grid select { font-size:16px; height:38px; padding:6px 10px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:#fff; width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
   .g-table-wrap { overflow-x:auto; }
   .g-table { border-collapse:collapse; width:100%; font-size:14px; }
   .g-table th, .g-table td { border-bottom:1px solid var(--line); padding:6px 4px; text-align:left; }
@@ -431,6 +431,38 @@
   .ios-ev-opt .val{color:#8e8e93;text-align:right}
   .ios-ev-delete{display:block;width:100%;border:0;background:#fff;color:#0ea6aa;border-radius:999px;padding:17px;font:inherit;font-size:17px;font-weight:600;cursor:pointer;margin-top:26px}
   .ios-ev-open{display:block;width:100%;border:0;background:#0ea6aa;color:#fff;border-radius:999px;padding:16px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;margin-top:18px}
+
+  /* iOS form fields (2026-12-25): native date/time inputs have a large
+     intrinsic min-width and ignore height unless appearance is reset;
+     #ruthy padding also inflated fields past their set height.
+     All single-line inputs/selects: exactly 38px, border-box. */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),
+  select,
+  #ruthy input:not([type=checkbox]):not([type=radio]),
+  #ruthy select,
+  .g-grid input:not([type=checkbox]), .g-grid select,
+  .g-table input:not([type=checkbox]), .g-table select,
+  .ios-cal-addform input, .ios-cal-search {
+    -webkit-appearance:none; appearance:none;
+    height:38px; min-height:38px; max-height:38px;
+    padding:0 10px; margin-top:0;
+    box-sizing:border-box; min-width:0; max-width:100%;
+    line-height:36px; font-size:16px;
+  }
+  #ruthy input:not([type=checkbox]):not([type=radio]),
+  #ruthy select { margin-top:6px; }
+  select, #ruthy select, .g-grid select, .g-table select {
+    padding-right:28px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14'%3E%3Cpath d='M1 4l4-3 4 3M1 10l4 3 4-3' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 10px center;
+  }
+  input[type=date], input[type=time] { text-align:left; }
+  input[type=date]::-webkit-date-and-time-value,
+  input[type=time]::-webkit-date-and-time-value {
+    text-align:left; min-height:36px; line-height:36px; margin:0;
+  }
+  input[type=date]::-webkit-calendar-picker-indicator,
+  input[type=time]::-webkit-calendar-picker-indicator { margin:0; padding:0; }
 </style>
 </head>
 <body>
