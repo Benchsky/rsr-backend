@@ -417,7 +417,11 @@
   .ios-ev-title p{margin:2px 0;font-size:17px;color:#3a3a3c}
   .ios-ev-mini{background:#fff;border-radius:24px;padding:16px 14px;margin:18px 0}
   .ios-ev-optlabel{color:#8e8e93;font-size:19px;font-weight:600;margin:18px 4px 8px}
-  .ios-ev-opts{background:#fff;border-radius:24px;padding:4px 18px}
+  .ios-ev-opts{background:#fff;border-radius:24px;padding:4px 18px;margin-bottom:14px}
+  .ios-ev-axis{position:relative;margin:6px 0 2px 52px;border-left:3px solid #bfe3f2;background:#e8f6fc;border-radius:6px}
+  .ios-ev-axis .hr{position:absolute;left:-52px;width:44px;text-align:right;color:#8e8e93;font-size:14px;transform:translateY(-50%)}
+  .ios-ev-axis .ln{position:absolute;left:0;right:0;border-top:1px solid #d8e6ee}
+  .ios-ev-axis .blk{position:absolute;left:10px;right:10px;border-radius:8px;color:#fff;padding:6px 10px;font-weight:600;font-size:15px;overflow:hidden}
   .ios-ev-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;font-size:17px}
   .ios-ev-opt+.ios-ev-opt{border-top:1px solid #e9e9ee}
   .ios-ev-opt .val{color:#8e8e93;text-align:right}
@@ -4242,7 +4246,8 @@ var R_KEYS = {
   reminders:'rsr-ruthy-reminders-v1', meds:'rsr-ruthy-medications-v1',
   doses:'rsr-ruthy-dose-log-v1', appts:'rsr-ruthy-appointments-v1',
   care:'rsr-ruthy-care-v1', daily:'rsr-ruthy-daily-v1',
-  profiles:'rsr-ruthy-profiles-v1', period:'rsr-ruthy-period-v1', scans:'rsr-ruthy-scans-v1', notes:'rsr-ruthy-notes-v1', meals:'rsr-ruthy-meals-v1'
+  profiles:'rsr-ruthy-profiles-v1', period:'rsr-ruthy-period-v1', scans:'rsr-ruthy-scans-v1', notes:'rsr-ruthy-notes-v1', meals:'rsr-ruthy-meals-v1',
+  glucose:G_READINGS_KEY, bp:BP_READINGS_KEY, doseExcluded:'rsr-ruthy-dose-excluded-v1'
 };
 function rLoad(key) {
   try { var v = JSON.parse(window.localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
@@ -4672,18 +4677,20 @@ function renderRuthy() {
         (a.place ? ' · ' + a.place : '') + (a.note ? ' · ' + a.note : ''), a.personId, null, null, a.id, 'appts:' + a.id);
     });
     if (rCalShow('glucose')) day.glucose.forEach(function (r) {
-      push('glucose', r.time, (r.time ? r.time + ' · ' : '') + s.glucose + ' · ' + Math.round(r.valueMgDl) + ' mg/dl', r.personId);
+      push('glucose', r.time, (r.time ? r.time + ' · ' : '') + s.glucose + ' · ' + Math.round(r.valueMgDl) + ' mg/dl', r.personId, null, null, '', 'glucose:' + (r.id || ('~' + date + '|' + (r.time || '') + '|' + r.valueMgDl)));
     });
     if (rCalShow('bp')) day.bloodPressure.forEach(function (r) {
       push('bp', r.time, (r.time ? r.time + ' · ' : '') + s.bp + ' · ' + r.systolic + '/' + r.diastolic +
-        (r.pulse ? ' · ' + r.pulse : ''), r.personId);
+        (r.pulse ? ' · ' + r.pulse : ''), r.personId, null, null, '', 'bp:' + (r.id || ('~' + date + '|' + (r.time || '') + '|' + r.systolic + '/' + r.diastolic)));
     });
     if (rCalShow('meds')) {
+      var excludedDoses = rLoad(R_KEYS.doseExcluded);
       RSRRuthy.doseStatusForDate(meds, doseLog, date, today).forEach(function (x) {
+        if (excludedDoses.indexOf(x.medId + '|' + date + '|' + x.time) >= 0) return;
         push('meds', x.time, x.time + ' · ' + s.meds + ' · ' + x.name +
           (x.category === 'contraceptive' ? ' · ' + ft().contraceptive : '') + ' · ' +
           (x.status === 'taken' ? s.taken : x.status === 'missed' ? s.missed : s.pending), x.personId, null,
-          { medId: x.medId, date: date, time: x.time, name: x.name, taken: x.status === 'taken' });
+          { medId: x.medId, date: date, time: x.time, name: x.name, taken: x.status === 'taken' }, '', 'dose:' + x.medId + '|' + date + '|' + x.time);
       });
     }
     if (rCalShow('care')) day.care.forEach(function (c) {
@@ -6247,6 +6254,31 @@ function rCalDetailLabels() {
     : { edit:'Edit', options:'Options', calendar:'Calendar', alert:'Alert', travel:'Travel Time',
         none:'None', del:'Delete Event', open:'Open full description', allDay:'All day' };
 }
+function rCalDeleteSpec(spec) {
+  if (!spec) return false;
+  var idx = spec.indexOf(':');
+  var kind = spec.slice(0, idx), id = spec.slice(idx + 1);
+  if (kind === 'dose') {
+    // Delete only this one dose occurrence; the medication schedule stays.
+    var ex = rLoad(R_KEYS.doseExcluded);
+    if (ex.indexOf(id) < 0) ex.push(id);
+    rSave(R_KEYS.doseExcluded, ex);
+    renderRuthy(); return true;
+  }
+  var key = R_KEYS[kind];
+  if (!key) return false;
+  rSave(key, rLoad(key).filter(function (e) {
+    if (id.charAt(0) === '~') {
+      var parts = id.slice(1).split('|');
+      var val = kind === 'glucose' ? String(e.valueMgDl) : e.systolic + '/' + e.diastolic;
+      return !(e.date === parts[0] && (e.time || '') === parts[1] && val === parts[2]);
+    }
+    return e.id !== id;
+  }));
+  if (kind === 'glucose') { glucoseReadings = rLoad(key); saveGlucose(); }
+  if (kind === 'bp') { bpReadings = rLoad(key); saveBp(); }
+  renderRuthy(); return true;
+}
 function rCalOpenEvent(l) {
   if (!l) return;
   var s = rt(), L = rCalDetailLabels();
@@ -6266,24 +6298,29 @@ function rCalOpenEvent(l) {
   }
   var appt = null;
   if (l.appt && l.appt.id) appt = rLoad(R_KEYS.appts).filter(function (a) { return a.id === l.appt.id; })[0] || null;
-  var dayLines = (window.rCalDayLines || []).filter(function (x) { return /^\d{2}:\d{2}$/.test(x.time || ''); });
-  var mini = dayLines.length ? '<div class="ios-ev-mini">' + dayLines.map(function (x) {
-    var t = x.text, suf = ' · ' + personName(x.personId);
-    if (t.slice(-suf.length) === suf) t = t.slice(0, -suf.length);
-    if (x.time && t.indexOf(x.time + ' · ') === 0) t = t.slice(x.time.length + 3);
-    var active = x === l;
-    return '<div style="display:flex;gap:12px;align-items:stretch;margin:6px 0">' +
-      '<span style="width:44px;text-align:right;color:#8e8e93;font-size:14px;padding-top:8px">' + rEsc(x.time) + '</span>' +
-      '<div style="flex:1;border-left:4px solid ' + R_CAL_COLORS[x.type] + ';background:' +
-      R_CAL_COLORS[x.type] + (active ? '55' : '22') + ';border-radius:8px;padding:8px 10px">' +
-      '<strong style="font-size:15px">' + rEsc(t) + '</strong><br>' +
-      '<span style="color:#3d6a8a;font-size:13px">◷ ' + rEsc(x.time) + '</span></div></div>';
-  }).join('') + '</div>' : '';
+  var mini = '';
+  if (/^\d{2}:\d{2}$/.test(l.time || '')) {
+    var startMin = parseInt(l.time.slice(0,2),10) * 60 + parseInt(l.time.slice(3,5),10);
+    var durMin = l.type === 'appointments' ? 60 : 45;
+    var fromH = Math.max(0, Math.floor(startMin / 60) - 1);
+    var toH = Math.min(24, Math.ceil((startMin + durMin) / 60) + 1);
+    var pxPerMin = 1.1, axisH = (toH - fromH) * 60 * pxPerMin;
+    var rows = '';
+    for (var h = fromH; h <= toH; h++) {
+      var y = (h * 60 - fromH * 60) * pxPerMin;
+      rows += '<span class="hr" style="top:' + y + 'px">' + ('0' + h).slice(-2) + ':00</span>' +
+        '<span class="ln" style="top:' + y + 'px"></span>';
+    }
+    mini = '<div class="ios-ev-mini"><div class="ios-ev-axis" style="height:' + axisH + 'px">' + rows +
+      '<div class="blk" style="top:' + ((startMin - fromH * 60) * pxPerMin) + 'px;height:' +
+      Math.max(34, durMin * pxPerMin - 4) + 'px;background:' + R_CAL_COLORS[l.type] + '">' +
+      rEsc(title) + '</div></div></div>';
+  }
   var wrap = document.createElement('div');
   wrap.id = 'r-cal-event-sheet'; wrap.className = 'ios-ev-wrap';
   wrap.innerHTML = '<div class="ios-ev-sheet" role="dialog" aria-label="' + rEsc(title) + '">' +
     '<div class="ios-ev-top"><button type="button" class="ios-ev-x" data-ev-close aria-label="×">×</button>' +
-    (l.appt ? '<button type="button" class="ios-ev-edit" data-ev-edit>' + rEsc(L.edit) + '</button>' : '') + '</div>' +
+    '<button type="button" class="ios-ev-edit" data-ev-edit>' + rEsc(L.edit) + '</button></div>' +
     '<div class="ios-ev-title" style="border-left-color:' + R_CAL_COLORS[l.type] + '">' +
     '<h3>' + rEsc(title) + '</h3>' +
     '<p>' + rEsc((language === 'pl' ? ['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota']
@@ -6294,30 +6331,48 @@ function rCalOpenEvent(l) {
     '<div class="ios-ev-optlabel">' + rEsc(L.options) + '</div>' +
     '<div class="ios-ev-opts">' +
     '<div class="ios-ev-opt"><span>🗓 ' + rEsc(L.calendar) + '</span><span class="val"><span class="r-cal-dot" style="background:' +
-      R_CAL_COLORS[l.type] + '"></span> ' + rEsc(s.filters[l.type] || l.type) + ' · ' + rEsc(personName(l.personId)) + '</span></div>' +
+      R_CAL_COLORS[l.type] + '"></span> ' + rEsc(s.filters[l.type] || l.type) + ' · ' + rEsc(personName(l.personId)) + ' ⇕</span></div></div>' +
+    '<div class="ios-ev-opts">' +
     '<div class="ios-ev-opt"><span>🔔 ' + rEsc(L.alert) + '</span><span class="val">' +
-      (appt && appt.alertMinutes ? rEsc(String(appt.alertMinutes)) + ' min' : rEsc(L.none)) + '</span></div>' +
+      (appt && appt.alertMinutes ? rEsc(String(appt.alertMinutes)) + ' min' : rEsc(L.none)) + ' ⇕</span></div>' +
     '<div class="ios-ev-opt"><span>🚗 ' + rEsc(L.travel) + '</span><span class="val">' +
-      (appt && appt.travelMinutes ? rEsc(String(appt.travelMinutes)) + ' min' : rEsc(L.none)) + '</span></div>' +
+      (appt && appt.travelMinutes ? rEsc(String(appt.travelMinutes)) + ' min' : rEsc(L.none)) + ' ⇕</span></div>' +
     '</div>' +
     (l.scanLink ? '<button type="button" class="ios-ev-open" data-r-open-scan="' + rEsc(l.scanLink.historyId) +
       '" data-scan-heading="' + rEsc(l.scanLink.heading) + '" data-scan-summary="' +
       rEsc(l.scanLink.summary) + '">' + rEsc(L.open) + '</button>' : '') +
-    (l.deleteSpec ? '<button type="button" class="ios-ev-delete" data-r-delete="' +
-      rEsc(l.deleteSpec) + '">' + rEsc(L.del) + '</button>' : '') +
+    '<button type="button" class="ios-ev-delete" data-r-delete="' +
+      rEsc(l.deleteSpec || '') + '">' + rEsc(L.del) + '</button>' +
     '</div>';
   wrap.addEventListener('click', function (ev) {
     if (ev.target === wrap || (ev.target.closest && ev.target.closest('[data-ev-close]'))) { wrap.remove(); return; }
     if (ev.target.closest && ev.target.closest('[data-ev-edit]')) {
       wrap.remove();
-      var b = document.createElement('button');
-      b.setAttribute('data-r-appt-stock', l.date);
-      b.setAttribute('data-r-appt-text', l.text);
-      b.setAttribute('data-r-appt-id', l.appt ? l.appt.id : '');
-      b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove();
+      if (l.appt) {
+        var b = document.createElement('button');
+        b.setAttribute('data-r-appt-stock', l.date);
+        b.setAttribute('data-r-appt-text', l.text);
+        b.setAttribute('data-r-appt-id', l.appt.id || '');
+        b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove();
+      } else if (l.type === 'scan' && l.scanLink) {
+        var ob = wrap.querySelector('[data-r-open-scan]');
+        if (ob) { (document.getElementById('ruthy') || document.body).appendChild(ob); ob.click(); ob.remove(); }
+      } else if (l.type === 'glucose' || l.type === 'bp') {
+        openDiary();
+      } else {
+        var panel = { reminders:'reminders', meds:'meds', care:'care', daily:'daily',
+          diet:'diet', period:'period', notes:'hub' }[l.type] || 'hub';
+        show('ruthy'); rShowPanel(panel);
+      }
       return;
     }
-    if (ev.target.closest && ev.target.closest('[data-r-delete],[data-r-open-scan]')) wrap.remove();
+    var delBtnSheet = ev.target.closest && ev.target.closest('[data-r-delete]');
+    if (delBtnSheet) {
+      var confirmText = language === 'pl' ? 'Usunąć to wydarzenie?' : language === 'ga' ? 'Scrios an t-imeacht seo?' : 'Delete this event?';
+      if (!window.confirm(confirmText)) { ev.stopPropagation(); return; }
+      wrap.remove(); return;
+    }
+    if (ev.target.closest && ev.target.closest('[data-r-open-scan]')) wrap.remove();
   });
   (document.getElementById('ruthy') || document.body).appendChild(wrap);
 }
@@ -6383,10 +6438,7 @@ document.addEventListener('click', function (event) {
       if (openWrap) { openWrap.classList.remove('swiped-open'); var r0 = openWrap.querySelector('.r-cal-line'); if (r0) r0.style.transform = ''; }
       return;
     }
-    var idx = spec.indexOf(':');
-    var key = R_KEYS[spec.slice(0, idx)];
-    var delId = spec.slice(idx + 1);
-    if (key) { rSave(key, rLoad(key).filter(function (e) { return e.id !== delId; })); renderRuthy(); }
+    rCalDeleteSpec(spec);
     return;
   }
   var listEv = event.target.closest('[data-r-cal-list-event]');
@@ -6614,15 +6666,7 @@ $('ruthy').addEventListener('click', function (event) {
     return;
   }
   var delBtn = event.target.closest ? event.target.closest('[data-r-delete]') : null;
-  if (delBtn) {
-    var spec = delBtn.getAttribute('data-r-delete');
-    var idx = spec.indexOf(':');
-    var key = R_KEYS[spec.slice(0, idx)];
-    var id = spec.slice(idx + 1);
-    if (!key) return;
-    rSave(key, rLoad(key).filter(function (e) { return e.id !== id; }));
-    renderRuthy();
-  }
+  if (delBtn) rCalDeleteSpec(delBtn.getAttribute('data-r-delete'));
 });
 
 $('ruthy').addEventListener('change', function (event) {
