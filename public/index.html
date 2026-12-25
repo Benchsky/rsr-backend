@@ -372,9 +372,9 @@
 
   <div style="text-align:center;margin:8px 0"><button type="button" id="account-toggle" style="border:0;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 14px rgba(0,0,0,.08);font-weight:700">👤 Account</button></div><section id="account-card" hidden style="display:none;background:#fff;border-radius:20px;padding:12px 16px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.06)">
 <h2 id="account-title" hidden></h2>
-<div style="display:flex;gap:8px;flex-wrap:wrap">
-<input id="account-email" type="email" autocomplete="email" style="flex:2;min-width:180px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
-<input id="account-code" inputmode="numeric" autocomplete="one-time-code" style="flex:1;min-width:120px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
+<div style="display:grid;grid-template-columns:1fr auto;gap:8px">
+<input id="account-email" placeholder="Your email" type="email" autocomplete="email" style="flex:2;min-width:180px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
+<input id="account-code" type="password" autocomplete="current-password" placeholder="Password" style="flex:1;min-width:120px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
 <button type="button" id="account-send" style="border:0;border-radius:12px;padding:12px 16px;background:#0ea6aa;color:#fff;font-weight:700"></button>
 <button type="button" id="account-login" style="border:0;border-radius:12px;padding:12px 16px;background:transparent;color:#d6336c;font-weight:700"></button>
 <button type="button" id="account-logout" hidden style="border:0;border-radius:999px;padding:6px 12px;background:#e5e5ea;font-weight:600;font-size:14px"></button>
