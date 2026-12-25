@@ -388,6 +388,9 @@
   .ios-cal-now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#ff3b30}
   .ios-cal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
   .ios-cal-month-daylist{border-top:1px solid #e5e5ea;margin-top:10px;padding-top:2px;text-align:left}
+  .r-cal-line[data-r-cal-list-event]{cursor:pointer}
+  .r-cal-line[data-r-cal-list-event]:active{background:#d9ecfc}
+  .r-cal-line .r-cal-chev{margin-left:auto;color:#8e8e93;font-size:18px;line-height:1;padding-top:2px}
   .ios-cal-tools button[aria-pressed="true"]{background:#1c1c1e;color:#fff}
   .ios-cal-addform{background:#f2f2f7;border-radius:18px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
   .ios-cal-addform label{font-weight:600;font-size:15px;display:flex;flex-direction:column;gap:5px}
@@ -4760,19 +4763,25 @@ function renderRuthy() {
       : date === RSRRuthy.addDays(today, 1) ? s.tomorrow
       : s.days[new Date(date + 'T12:00:00').getDay()];
     var lines = rCalLines(date);
+    (window.rCalListLines = window.rCalListLines || {})[date] = lines;
     return '<div class="r-cal-dayhead">' + rEsc(label) + ' · ' + rEsc(date) + '</div>' +
       (date === today && lines.some(function (l) { return l.dose && !l.dose.taken && !rDoseTooEarly(l.dose.date, l.dose.time); })
         ? '<button type="button" class="big primary" style="width:100%;margin:8px 0" data-r-dose-all="' +
           rEsc(date) + '">' + rEsc(s.markAllTaken) + '</button>' : '') +
-      (lines.length ? lines.map(function (l) {
-        return '<div class="r-cal-line"><span class="r-cal-dot" style="background:' +
+      (lines.length ? lines.map(function (l, i) {
+        // Whole row opens the event detail sheet (with Delete where
+        // the entry can be deleted); dose switch and scan link inside
+        // keep their own actions.
+        return '<div class="r-cal-line" role="button" tabindex="0" data-r-cal-list-event="' +
+          rEsc(date) + '|' + i + '" aria-label="' + rEsc(l.text) + '">' +
+          '<span class="r-cal-dot" style="background:' +
           R_CAL_COLORS[l.type] + '"></span>' +
-          (l.appt ? '<button type="button" class="r-cal-med-entry" data-r-appt-stock="' + rEsc(l.appt.date) + '" data-r-appt-text="' + rEsc(l.appt.text) + '" data-r-appt-id="' + rEsc(l.appt.id) + '">' + rEsc(l.text) + '</button><span>' : l.dose ? '<button type="button" class="r-cal-med-entry" data-r-med-stock="' +
-            rEsc(l.dose.medId) + '">' + rEsc(l.text) + '</button><span>' : '<span>' + rEsc(l.text)) +
+          '<span>' + rEsc(l.text) +
           (l.scanLink ? ' <button type="button" class="report-link" style="display:inline;margin:0;padding:0" data-r-open-scan="' +
             rEsc(l.scanLink.historyId) + '" data-scan-heading="' + rEsc(l.scanLink.heading) +
             '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
-          '</span>' + rCalDoseBtn(l) + '</div>';
+          '</span>' + rCalDoseBtn(l) +
+          '<span class="r-cal-chev" aria-hidden="true">›</span></div>';
       }).join('') : '<p class="hint" style="text-align:left">' +
         rEsc(ruthyCalFilters ? s.noneFiltered : s.noneYet) + '</p>');
   }
@@ -6351,6 +6360,14 @@ document.addEventListener('click', function (event) {
     ruthyCalSelected = RSRRuthy.addDays(ruthyCalSelected, parseInt(wk.getAttribute('data-r-cal-week'), 10));
     ruthyCalMonth = ruthyCalSelected.slice(0, 7); renderRuthy(); return;
   }
+  var listEv = event.target.closest('[data-r-cal-list-event]');
+  if (listEv && !event.target.closest('[data-r-dose],[data-r-open-scan]')) {
+    var parts = listEv.getAttribute('data-r-cal-list-event').split('|');
+    var dayLines = (window.rCalListLines || {})[parts[0]] || [];
+    window.rCalDayLines = dayLines;
+    rCalOpenEvent(dayLines[parseInt(parts[1], 10)]);
+    return;
+  }
   var evBtn = event.target.closest('[data-r-cal-event]');
   if (evBtn && !event.target.closest('[data-r-dose]')) {
     rCalOpenEvent((window.rCalDayLines || [])[parseInt(evBtn.getAttribute('data-r-cal-event'), 10)]);
@@ -6358,11 +6375,21 @@ document.addEventListener('click', function (event) {
 });
 document.addEventListener('keydown', function (event) {
   if ((event.key === 'Enter' || event.key === ' ') && event.target.closest &&
-      event.target.closest('[data-r-cal-event]') &&
-      !event.target.closest('[data-r-dose]')) {
-    event.preventDefault();
-    var evEl = event.target.closest('[data-r-cal-event]');
-    rCalOpenEvent((window.rCalDayLines || [])[parseInt(evEl.getAttribute('data-r-cal-event'), 10)]);
+      !event.target.closest('[data-r-dose],[data-r-open-scan]')) {
+    var listEl = event.target.closest('[data-r-cal-list-event]');
+    if (listEl) {
+      event.preventDefault();
+      var parts = listEl.getAttribute('data-r-cal-list-event').split('|');
+      var dayLines = (window.rCalListLines || {})[parts[0]] || [];
+      window.rCalDayLines = dayLines;
+      rCalOpenEvent(dayLines[parseInt(parts[1], 10)]);
+      return;
+    }
+    if (event.target.closest('[data-r-cal-event]')) {
+      event.preventDefault();
+      var evEl = event.target.closest('[data-r-cal-event]');
+      rCalOpenEvent((window.rCalDayLines || [])[parseInt(evEl.getAttribute('data-r-cal-event'), 10)]);
+    }
   }
 });
 document.addEventListener('input', function (event) {
