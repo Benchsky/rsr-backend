@@ -391,6 +391,11 @@
   .r-cal-line[data-r-cal-list-event]{cursor:pointer}
   .r-cal-line[data-r-cal-list-event]:active{background:#d9ecfc}
   .r-cal-line .r-cal-chev{margin-left:auto;color:#8e8e93;font-size:18px;line-height:1;padding-top:2px}
+  .r-cal-swipe{position:relative;overflow:hidden;border-radius:12px;margin:6px 0}
+  .r-cal-swipe .r-cal-line{margin:0;position:relative;z-index:1;touch-action:pan-y;transition:transform .22s ease;will-change:transform;-webkit-user-select:none;user-select:none}
+  .r-cal-swipe.swiped-open .r-cal-line{transform:translateX(-76px)}
+  .r-cal-trash{position:absolute;top:0;right:0;bottom:0;width:76px;border:0;background:#ff3b30;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0 12px 12px 0;padding:0}
+  .r-cal-trash svg{width:26px;height:26px}
   .ios-cal-tools button[aria-pressed="true"]{background:#1c1c1e;color:#fff}
   .ios-cal-addform{background:#f2f2f7;border-radius:18px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
   .ios-cal-addform label{font-weight:600;font-size:15px;display:flex;flex-direction:column;gap:5px}
@@ -4772,7 +4777,7 @@ function renderRuthy() {
         // Whole row opens the event detail sheet (with Delete where
         // the entry can be deleted); dose switch and scan link inside
         // keep their own actions.
-        return '<div class="r-cal-line" role="button" tabindex="0" data-r-cal-list-event="' +
+        var row = '<div class="r-cal-line" role="button" tabindex="0" data-r-cal-list-event="' +
           rEsc(date) + '|' + i + '" aria-label="' + rEsc(l.text) + '">' +
           '<span class="r-cal-dot" style="background:' +
           R_CAL_COLORS[l.type] + '"></span>' +
@@ -4782,6 +4787,15 @@ function renderRuthy() {
             '" data-scan-summary="' + rEsc(l.scanLink.summary) + '">' + rEsc(t().openFull) + '</button>' : '') +
           '</span>' + rCalDoseBtn(l) +
           '<span class="r-cal-chev" aria-hidden="true">›</span></div>';
+        // Deletable entries: swipe left reveals a trash button behind
+        // the row (iOS style); tapping it asks to confirm deletion.
+        if (!l.deleteSpec) return row;
+        var delLabel = language === 'pl' ? 'Usuń wydarzenie' : language === 'ga' ? 'Scrios an t-imeacht' : 'Delete event';
+        return '<div class="r-cal-swipe">' +
+          '<button type="button" class="r-cal-trash" data-r-cal-trash="' + rEsc(l.deleteSpec) +
+          '" aria-label="' + rEsc(delLabel + ': ' + l.text) + '" title="' + rEsc(delLabel) + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>' +
+          row + '</div>';
       }).join('') : '<p class="hint" style="text-align:left">' +
         rEsc(ruthyCalFilters ? s.noneFiltered : s.noneYet) + '</p>');
   }
@@ -6360,7 +6374,29 @@ document.addEventListener('click', function (event) {
     ruthyCalSelected = RSRRuthy.addDays(ruthyCalSelected, parseInt(wk.getAttribute('data-r-cal-week'), 10));
     ruthyCalMonth = ruthyCalSelected.slice(0, 7); renderRuthy(); return;
   }
+  var trashBtn = event.target.closest('[data-r-cal-trash]');
+  if (trashBtn) {
+    var spec = trashBtn.getAttribute('data-r-cal-trash');
+    var confirmText = language === 'pl' ? 'Usunąć to wydarzenie?' : language === 'ga' ? 'Scrios an t-imeacht seo?' : 'Delete this event?';
+    if (!window.confirm(confirmText)) {
+      var openWrap = trashBtn.closest('.r-cal-swipe');
+      if (openWrap) { openWrap.classList.remove('swiped-open'); var r0 = openWrap.querySelector('.r-cal-line'); if (r0) r0.style.transform = ''; }
+      return;
+    }
+    var idx = spec.indexOf(':');
+    var key = R_KEYS[spec.slice(0, idx)];
+    var delId = spec.slice(idx + 1);
+    if (key) { rSave(key, rLoad(key).filter(function (e) { return e.id !== delId; })); renderRuthy(); }
+    return;
+  }
   var listEv = event.target.closest('[data-r-cal-list-event]');
+  if (listEv && window.rCalSwipeSuppressClickUntil && Date.now() < window.rCalSwipeSuppressClickUntil) return;
+  if (listEv && listEv.closest('.r-cal-swipe.swiped-open') &&
+      !event.target.closest('[data-r-dose],[data-r-open-scan]')) {
+    var wrapEl = listEv.closest('.r-cal-swipe');
+    wrapEl.classList.remove('swiped-open'); listEv.style.transform = '';
+    return;
+  }
   if (listEv && !event.target.closest('[data-r-dose],[data-r-open-scan]')) {
     var parts = listEv.getAttribute('data-r-cal-list-event').split('|');
     var dayLines = (window.rCalListLines || {})[parts[0]] || [];
@@ -6373,6 +6409,50 @@ document.addEventListener('click', function (event) {
     rCalOpenEvent((window.rCalDayLines || [])[parseInt(evBtn.getAttribute('data-r-cal-event'), 10)]);
   }
 });
+/* Swipe left on a calendar list event reveals the trash button. */
+(function () {
+  var drag = null;
+  function closeOthers(except) {
+    document.querySelectorAll('.r-cal-swipe.swiped-open').forEach(function (w) {
+      if (w !== except) { w.classList.remove('swiped-open'); var r = w.querySelector('.r-cal-line'); if (r) r.style.transform = ''; }
+    });
+  }
+  document.addEventListener('pointerdown', function (event) {
+    if (!event.target.closest || event.target.closest('[data-r-dose],[data-r-open-scan],[data-r-cal-trash]')) return;
+    var row = event.target.closest('.r-cal-swipe .r-cal-line[data-r-cal-list-event]');
+    if (!row) { closeOthers(null); return; }
+    var wrap = row.closest('.r-cal-swipe');
+    closeOthers(wrap);
+    drag = { row: row, wrap: wrap, startX: event.clientX, startY: event.clientY,
+      base: wrap.classList.contains('swiped-open') ? -76 : 0, dx: 0, active: false };
+  });
+  document.addEventListener('pointermove', function (event) {
+    if (!drag) return;
+    var dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
+    if (!drag.active) {
+      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      drag.active = true;
+      drag.row.style.transition = 'none';
+    }
+    drag.dx = dx;
+    var x = Math.max(-76, Math.min(0, drag.base + dx));
+    drag.row.style.transform = 'translateX(' + x + 'px)';
+    if (event.cancelable) event.preventDefault();
+  }, { passive: false });
+  function endDrag() {
+    if (!drag) return;
+    var d = drag; drag = null;
+    if (!d.active) return;
+    d.row.style.transition = '';
+    var open = (d.base + d.dx) < -38;
+    d.wrap.classList.toggle('swiped-open', open);
+    d.row.style.transform = open ? 'translateX(-76px)' : '';
+    window.rCalSwipeSuppressClickUntil = Date.now() + 400;
+  }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+})();
 document.addEventListener('keydown', function (event) {
   if ((event.key === 'Enter' || event.key === ' ') && event.target.closest &&
       !event.target.closest('[data-r-dose],[data-r-open-scan]')) {
