@@ -387,6 +387,13 @@
   .ios-cal-now{position:absolute;left:44px;right:0;height:2px;background:#ff3b30;z-index:3;pointer-events:none}
   .ios-cal-now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#ff3b30}
   .ios-cal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .ios-cal-tools button[aria-pressed="true"]{background:#1c1c1e;color:#fff}
+  .ios-cal-addform{background:#f2f2f7;border-radius:18px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+  .ios-cal-addform label{font-weight:600;font-size:15px;display:flex;flex-direction:column;gap:5px}
+  .ios-cal-addform input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #d1d1d6;border-radius:12px;background:#fff;font-size:16px}
+  .ios-cal-addrow{display:flex;gap:10px}.ios-cal-addrow>*{flex:1}
+  .ios-cal-addsave{border:0;border-radius:999px;padding:14px;background:#0ea6aa;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  .ios-cal-addcancel{border:0;border-radius:999px;padding:14px;background:#e5e5ea;font:inherit;font-weight:600;cursor:pointer}
   .ios-cal-search{width:100%;padding:12px 14px;border:1px solid #d1d1d6;border-radius:14px;font-size:16px;margin-top:12px;box-sizing:border-box}
   .ios-cal-result{display:block;width:100%;text-align:left;border:0;background:#f2f2f7;border-radius:14px;padding:12px 14px;margin-top:8px;font:inherit;cursor:pointer}
   .ios-ev-wrap{position:fixed;inset:0;z-index:1000;background:rgba(30,30,40,.28);display:flex;align-items:flex-end;justify-content:center}
@@ -4812,19 +4819,38 @@ function renderRuthy() {
       });
     });
     var L = language === 'pl'
-      ? { allDay:'Cały dzień', search:'Szukaj w kalendarzu', add:'Dodaj wydarzenie', month:'Miesiąc' }
+      ? { allDay:'Cały dzień', search:'Szukaj w kalendarzu', add:'Dodaj wydarzenie', month:'Miesiąc', day:'Szczegóły dnia', title:'Tytuł', date:'Data', time:'Godzina', save:'Zapisz', cancel:'Anuluj' }
       : language === 'ga'
-      ? { allDay:'An lá ar fad', search:'Cuardaigh an féilire', add:'Cuir imeacht leis', month:'Mí' }
-      : { allDay:'All day', search:'Search calendar', add:'Add event', month:'Month' };
+      ? { allDay:'An lá ar fad', search:'Cuardaigh an féilire', add:'Cuir imeacht leis', month:'Mí', day:'Sonraí an lae', title:'Teideal', date:'Dáta', time:'Am', save:'Sábháil', cancel:'Cealaigh' }
+      : { allDay:'All day', search:'Search calendar', add:'Add event', month:'Month', day:'Day details', title:'Title', date:'Date', time:'Time', save:'Save', cancel:'Cancel' };
+    // Month view first; the lines icon (top right) expands day details.
+    var calView = window.rCalView === 'day' ? 'day' : 'month';
+    var pillDate = new Date((calView === 'month' ? ruthyCalMonth + '-01' : sel) + 'T12:00:00');
+    var pillMonth = s.months[pillDate.getMonth()];
+    pillMonth = pillMonth.charAt(0).toUpperCase() + pillMonth.slice(1);
     var html = '<div class="ios-cal">' +
       '<div class="ios-cal-top">' +
-      '<button type="button" class="ios-cal-pill" data-r-cal-month-toggle aria-label="' + rEsc(L.month) + '">‹ ' +
-        rEsc(monthName.slice(0, 3)) + ' ' + selDate.getFullYear() + '</button>' +
+      '<button type="button" class="ios-cal-pill" data-r-cal-month-view aria-label="' + rEsc(L.month) + '">‹ ' +
+        rEsc(pillMonth.slice(0, 3)) + ' ' + pillDate.getFullYear() + '</button>' +
       '<div class="ios-cal-tools">' +
-      '<button type="button" data-r-cal-month-toggle aria-label="' + rEsc(L.month) + '">☰</button>' +
+      '<button type="button" data-r-cal-day-toggle aria-pressed="' + (calView === 'day') +
+        '" aria-label="' + rEsc(L.day) + '" title="' + rEsc(L.day) + '">☰</button>' +
       '<button type="button" data-r-cal-search-toggle aria-label="' + rEsc(L.search) + '">⌕</button>' +
       '<button type="button" data-r-cal-add aria-label="' + rEsc(L.add) + '">+</button>' +
       '</div></div>';
+    if (window.rCalAddOpen) {
+      html += '<div class="ios-cal-addform">' +
+        '<label>' + rEsc(L.title) + '<input type="text" id="r-cal-add-title" maxlength="100" value="' +
+          rEsc(window.rCalAddTitle || '') + '"></label>' +
+        '<div class="ios-cal-addrow">' +
+        '<label>' + rEsc(L.date) + '<input type="date" id="r-cal-add-date" value="' + rEsc(sel) + '"></label>' +
+        '<label>' + rEsc(L.time) + '<input type="time" id="r-cal-add-time" value="' +
+          rEsc(window.rCalAddTime || '') + '"></label></div>' +
+        '<div class="ios-cal-addrow">' +
+        '<button type="button" class="ios-cal-addcancel" data-r-cal-add-cancel>' + rEsc(L.cancel) + '</button>' +
+        '<button type="button" class="ios-cal-addsave" data-r-cal-add-save>' + rEsc(L.save) + '</button>' +
+        '</div></div>';
+    }
     if (window.rCalSearchOpen) {
       html += '<input type="search" class="ios-cal-search" id="r-cal-search" placeholder="' +
         rEsc(L.search) + '" value="' + rEsc(window.rCalSearch || '') + '">';
@@ -4839,12 +4865,19 @@ function renderRuthy() {
           });
         }
         html += hits.length ? hits.map(function (h) {
-          return '<button type="button" class="ios-cal-result" data-r-cal-day="' + h.date + '">' +
+          return '<button type="button" class="ios-cal-result" data-r-cal-day="' + h.date + '" data-r-cal-open-day="1">' +
             '<strong>' + rEsc(h.date) + '</strong> · ' + rEsc(h.text) + '</button>';
         }).join('') : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
       }
     }
-    if (window.rCalMonthOpen) html += rCalMonthHtml();
+    if (calView === 'month') {
+      html += rCalMonthHtml();
+      html += '<div class="ios-cal-foot">' +
+        '<button type="button" class="ios-cal-pill" data-r-cal-today>' + rEsc(s.today) + '</button>' +
+        '<button type="button" class="ios-cal-pill" data-r-cal-add aria-label="' + rEsc(L.add) + '">🗓 +</button>' +
+        '</div></div>';
+      return html;
+    }
     html += '<div class="ios-cal-week">' +
       '<button type="button" class="ios-cal-weeknav" data-r-cal-week="-7" aria-label="‹">‹</button>' +
       weekDays.map(function (dstr) {
@@ -6260,8 +6293,12 @@ function rCalOpenEvent(l) {
 }
 document.addEventListener('click', function (event) {
   if (!event.target.closest) return;
-  if (event.target.closest('[data-r-cal-month-toggle]')) {
-    window.rCalMonthOpen = !window.rCalMonthOpen; renderRuthy(); return;
+  if (event.target.closest('[data-r-cal-day-toggle]')) {
+    window.rCalView = window.rCalView === 'day' ? 'month' : 'day';
+    renderRuthy(); return;
+  }
+  if (event.target.closest('[data-r-cal-month-view]')) {
+    window.rCalView = 'month'; renderRuthy(); return;
   }
   if (event.target.closest('[data-r-cal-search-toggle]')) {
     window.rCalSearchOpen = !window.rCalSearchOpen;
@@ -6270,7 +6307,35 @@ document.addEventListener('click', function (event) {
     var inp = document.getElementById('r-cal-search'); if (inp) inp.focus();
     return;
   }
-  if (event.target.closest('[data-r-cal-add]')) { show('ruthy'); rShowPanel('appts'); return; }
+  if (event.target.closest('[data-r-cal-add-cancel]')) {
+    window.rCalAddOpen = false; window.rCalAddTitle = ''; window.rCalAddTime = '';
+    renderRuthy(); return;
+  }
+  if (event.target.closest('[data-r-cal-add-save]')) {
+    var addTitle = document.getElementById('r-cal-add-title');
+    var addDate = document.getElementById('r-cal-add-date');
+    var addTime = document.getElementById('r-cal-add-time');
+    var entry = RSRRuthy.normaliseAppointment({
+      id: rNewId('a'), date: addDate ? addDate.value : ruthyCalSelected,
+      time: addTime ? addTime.value : '', title: addTitle ? addTitle.value : '',
+      doctorType: 'other', place: '', note: '', personId: 'me'
+    });
+    if (!entry) { if (addTitle) addTitle.focus(); return; }
+    var apptList = rLoad(R_KEYS.appts); apptList.push(entry);
+    rSave(R_KEYS.appts, apptList);
+    ruthyCalSelected = entry.date; ruthyCalMonth = entry.date.slice(0, 7);
+    window.rCalAddOpen = false; window.rCalAddTitle = ''; window.rCalAddTime = '';
+    window.rCalView = 'day';
+    renderRuthy(); return;
+  }
+  if (event.target.closest('[data-r-cal-add]')) {
+    // Stay in the calendar: open the inline add form for the selected day.
+    window.rCalAddOpen = !window.rCalAddOpen;
+    renderRuthy();
+    var titleInp = document.getElementById('r-cal-add-title');
+    if (titleInp) titleInp.focus();
+    return;
+  }
   if (event.target.closest('[data-r-cal-today]')) {
     ruthyCalSelected = rToday(); ruthyCalMonth = ruthyCalSelected.slice(0, 7); renderRuthy(); return;
   }
@@ -6284,7 +6349,18 @@ document.addEventListener('click', function (event) {
     rCalOpenEvent((window.rCalDayLines || [])[parseInt(evBtn.getAttribute('data-r-cal-event'), 10)]);
   }
 });
+document.addEventListener('keydown', function (event) {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.closest &&
+      event.target.closest('[data-r-cal-event]') &&
+      !event.target.closest('[data-r-dose]')) {
+    event.preventDefault();
+    var evEl = event.target.closest('[data-r-cal-event]');
+    rCalOpenEvent((window.rCalDayLines || [])[parseInt(evEl.getAttribute('data-r-cal-event'), 10)]);
+  }
+});
 document.addEventListener('input', function (event) {
+  if (event.target.id === 'r-cal-add-title') { window.rCalAddTitle = event.target.value; return; }
+  if (event.target.id === 'r-cal-add-time') { window.rCalAddTime = event.target.value; return; }
   if (event.target.id !== 'r-cal-search') return;
   window.rCalSearch = event.target.value;
   clearTimeout(window.rCalSearchTimer);
@@ -6313,6 +6389,9 @@ $('ruthy').addEventListener('click', function (event) {
   if (calDay) {
     ruthyCalSelected = calDay.getAttribute('data-r-cal-day');
     ruthyCalMonth = ruthyCalSelected.slice(0, 7);
+    if (calDay.hasAttribute('data-r-cal-open-day')) {
+      window.rCalView = 'day'; window.rCalSearchOpen = false; window.rCalSearch = '';
+    }
     renderRuthy();
     return;
   }
