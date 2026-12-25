@@ -371,7 +371,7 @@
   </div>
 
   <div style="text-align:center;margin:8px 0"><button type="button" id="account-toggle" style="border:0;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 14px rgba(0,0,0,.08);font-weight:700">👤 Account</button></div><section id="account-card" hidden style="display:none;background:#fff;border-radius:20px;padding:12px 16px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.06)">
-<h2 id="account-title" style="margin:0 0 8px;font-size:17px">Account and sync</h2>
+<h2 id="account-title" style="margin:0 0 8px;font-size:17px">Log in</h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <input id="account-email" type="email" autocomplete="email" style="flex:2;min-width:180px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
 <input id="account-code" inputmode="numeric" autocomplete="one-time-code" style="flex:1;min-width:120px;padding:12px;border:1px solid #d1d1d6;border-radius:12px">
@@ -6598,7 +6598,7 @@ async function pull(){if(!user)return;var r=await sb.from('user_data').select('d
  var localTs=localStorage.getItem('rsr-sync-updated')||'';
  if(r.data&&r.data.data&&Object.keys(r.data.data).length&&r.data.updated_at>localTs){applyData(r.data.data);localStorage.setItem('rsr-sync-updated',r.data.updated_at);status(txt('Pobrano dane z konta. Odświeżam…','Downloaded account data. Refreshing…','Íoslódáladh sonraí. Ag athnuachan…'));setTimeout(function(){location.reload()},800)}
  else{await push()}}
-function render(){el('account-title').textContent=txt('Konto i synchronizacja','Account and sync','Cuntas agus sioncronú');
+function render(){el('account-title').textContent=txt('Konto i synchronizacja','Log in','Cuntas agus sioncronú');
  el('account-email').placeholder=txt('Twój e-mail','Your email','Do ríomhphost');
  el('account-code').placeholder=txt('Hasło','Password','Pasfhocal');
  el('account-send').textContent=txt('Wyślij link logowania','Send login link','Seol nasc logála isteach');
