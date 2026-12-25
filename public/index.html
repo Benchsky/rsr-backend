@@ -5136,7 +5136,7 @@ function sendLiveText() {
   $('live-text-input').value = '';
 }
 $('live-text-send').addEventListener('click', sendLiveText);
-var liveMuted = false;
+var liveMuted = true; window.liveMutedFlag=true;
 $('live-voice-toggle').addEventListener('click',function(){window.liveMutedFlag=!window.liveMutedFlag;if(window.liveMutedFlag)liveStopPlayback();this.style.opacity=window.liveMutedFlag?'.45':'1'}); $('live-mute').addEventListener('click', function(){
   liveMuted = !liveMuted; window.liveMutedFlag = liveMuted;
   if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled = !liveMuted; });
