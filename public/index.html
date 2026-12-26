@@ -602,6 +602,7 @@
       </div>
       <div style="max-width:640px;width:100%;text-align:left">
         <div id="live-status" style="text-align:center" style="font-size:18px;font-weight:600;color:#d6336c;min-height:26px"></div>
+        <div id="live-calendar" hidden class="live-calendar-bubble" style="flex:none;max-width:92%;width:100%;box-sizing:border-box;background:#f2f2f7;border-radius:22px;padding:16px;margin:10px auto 10px 0;text-align:left;overflow:visible"></div>
         <div id="live-transcript"></div>
         <div id="live-user-text" hidden></div>
         <div id="live-ruthy-text" hidden></div>
@@ -610,7 +611,6 @@
       <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:linear-gradient(180deg,#eef7fa,#ffffff);padding:0;width:48px;height:48px;border-radius:50%"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
       <button type="button" id="live-confirm-btn" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:0;width:48px;height:48px;border-radius:50%;font-size:24px;font-weight:700">✓</button>
       </div>
-      <div id="live-calendar" hidden style="max-width:640px;width:100%;max-height:38vh;overflow:auto;background:linear-gradient(180deg,#eef7fa,#ffffff);border-radius:24px;padding:16px;text-align:left"></div>
       <div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:1002;width:calc(100% - 24px);display:flex;gap:8px;max-width:640px;width:100%;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
         <label style="border:0;border-radius:999px;background:linear-gradient(180deg,#eef7fa,#ffffff);padding:6px 12px;font-size:17px;font-weight:700;cursor:pointer"><span style="font-size:28px;line-height:1">+</span><input id="live-file" type="file" accept="image/*" hidden></label>
         <button type="button" id="live-mute" aria-label="Mikrofon" style="border:0;border-radius:50%;width:40px;height:40px;flex:none;background:#fde7f1;color:#d6336c;font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg></button>
@@ -619,7 +619,7 @@
       </div>
       <button type="button" id="live-voice-toggle" aria-label="Głos" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
     </div>
-    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}</style>
+    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -5515,11 +5515,16 @@ $('live-calendar').addEventListener('click', function (ev) {
 $('live-zoom').addEventListener('input',function(){ var lp=$('live-image-preview'); if(lp){lp.style.maxWidth=this.value+'px'; lp.style.maxHeight=(this.value*0.8)+'px';} });
 $('live-calendar-btn').addEventListener('click', function () {
   var box = $('live-calendar');
-  renderRuthyHomePreview();
-  box.innerHTML = $('r-top-calendar') ? $('r-top-calendar').innerHTML : $('ruthy-home-preview').innerHTML;
-  box.hidden = !box.hidden;
-  $('live-orb').style.width = box.hidden ? '190px' : '110px';
-  $('live-orb').style.height = box.hidden ? '190px' : '110px';
+  if (box.hidden) {
+    renderRuthyHomePreview();
+    box.innerHTML = $('ruthy-home-preview').innerHTML;
+    box.hidden = false;
+    this.setAttribute('aria-pressed','true');
+    box.scrollIntoView({behavior:'smooth',block:'start'});
+  } else {
+    box.hidden = true;
+    this.setAttribute('aria-pressed','false');
+  }
 });
 $('xray-live').addEventListener('click', function(){
   var resultText = document.querySelector('#result') ? document.querySelector('#result').innerText.slice(0,4000) : '';
