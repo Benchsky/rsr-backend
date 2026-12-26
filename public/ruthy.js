@@ -593,6 +593,23 @@
       (day.meals || []).forEach(function (m) {
         items.push({ type: 'diet', time: m.time, label: m.text, personId: m.personId, mealType: m.mealType });
       });
+      (day.care || []).forEach(function (c) {
+        items.push({ type: 'care', time: '', label: c.type + (c.note ? ' · ' + c.note : ''), personId: c.personId });
+      });
+      (day.daily || []).forEach(function (d) {
+        var bits = [];
+        if (d.sleepHours !== null) bits.push(d.sleepHours + 'h');
+        if (d.weightKg !== null) bits.push(d.weightKg + 'kg');
+        if (d.mood !== null) bits.push('mood ' + d.mood + '/5');
+        if (d.note) bits.push(d.note);
+        items.push({ type: 'daily', time: '', label: bits.join(' · '), personId: d.personId });
+      });
+      (day.scans || []).forEach(function (sc) {
+        items.push({ type: 'scan', time: sc.time || '', label: sc.heading, personId: sc.personId });
+      });
+      (day.period || []).forEach(function (pe) {
+        items.push({ type: 'period', time: '', label: pe.startDate + (pe.endDate ? ' – ' + pe.endDate : ''), personId: pe.personId });
+      });
     }
     items.sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')) || String(a.label || '').localeCompare(String(b.label || '')); });
     var nextAppt = appts.filter(function (a) { return a.date > today; })[0] || null;
