@@ -623,7 +623,7 @@
       </div>
       <button type="button" id="live-voice-toggle" aria-label="Głos" aria-pressed="false" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
     </div>
-    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}/*bell-pink-press*/#live-voice-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,box-shadow .2s ease,opacity .2s ease}#live-voice-toggle svg{display:block;margin:auto;transition:stroke .2s ease}#live-voice-toggle.voice-on{background:linear-gradient(180deg,#f06ba8,#d6336c)!important;opacity:1!important;box-shadow:0 4px 16px rgba(214,51,108,.45)}#live-voice-toggle.voice-on svg{stroke:#fff}#live-voice-toggle:active{transform:scale(.86)}#live-voice-toggle.bell-pressed{animation:liveBellPress .38s ease}@keyframes liveBellPress{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}/*zoom-layout-fix*/html,body{max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}#live-overlay{width:100%;max-width:100vw;overflow-x:hidden;touch-action:manipulation;overscroll-behavior:contain}#live-overlay *{touch-action:manipulation}#live-transcript{width:100%;min-width:0;max-width:100%}.live-bubble{overflow-wrap:anywhere}.live-bubble-photo{max-width:100%}.live-bubble-photo img{max-width:100%!important;max-height:52dvh;object-fit:contain}#live-text-input{min-width:0!important;font-size:16px!important}#live-calendar button{max-width:100%;white-space:normal}@media(pointer:coarse){input,select,textarea{font-size:16px!important}}</style>
+    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}/*bell-pink-press*/#live-voice-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,box-shadow .2s ease,opacity .2s ease}#live-voice-toggle svg{display:block;margin:auto;transition:stroke .2s ease}#live-voice-toggle.voice-on{background:linear-gradient(180deg,#f06ba8,#d6336c)!important;opacity:1!important;box-shadow:0 4px 16px rgba(214,51,108,.45)}#live-voice-toggle.voice-on svg{stroke:#fff}#live-voice-toggle:active{transform:scale(.86)}#live-voice-toggle.bell-pressed{animation:liveBellPress .38s ease}@keyframes liveBellPress{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}.ios-ev-wrap{z-index:1005!important}.r-dose-bubble-wrap{z-index:1006!important}/*zoom-layout-fix*/html,body{max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}#live-overlay{width:100%;max-width:100vw;overflow-x:hidden;touch-action:manipulation;overscroll-behavior:contain}#live-overlay *{touch-action:manipulation}#live-transcript{width:100%;min-width:0;max-width:100%}.live-bubble{overflow-wrap:anywhere}.live-bubble-photo{max-width:100%}.live-bubble-photo img{max-width:100%!important;max-height:52dvh;object-fit:contain}#live-text-input{min-width:0!important;font-size:16px!important}#live-calendar button{max-width:100%;white-space:normal}@media(pointer:coarse){input,select,textarea{font-size:16px!important}}</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -5080,6 +5080,7 @@ function renderRuthy() {
   var rCalNextDay = RSRRuthy.addDays(ruthyCalSelected, 1);
   var rCalMonthAndDays = rCalMonthHtml() + rCalDayHtml(ruthyCalSelected) + rCalDayHtml(rCalNextDay);
 
+  window.rCalIosHtml = rCalIosHtml;
   $('r-calendar-filters').innerHTML = rCalIosHtml() + rCalChips(s);
   var calScroll = $('r-cal-scroll');
   if (calScroll) {
@@ -5700,10 +5701,66 @@ function liveDelShowBox(html) {
   var btn = $('live-calendar-btn'); if (btn) btn.setAttribute('aria-pressed', 'true');
 }
 function liveDelRefreshCalendar() {
-  try {
-    renderRuthyHomePreview();
-    liveDelShowBox($('ruthy-home-preview').innerHTML);
-  } catch (e) {}
+  try { liveCalShowMonth(); } catch (e) {}
+}
+// Live calendar preview: month first, lines icon (top right) expands
+// the same day-details view as on the Ruthy page (week strip, hour
+// axis, event blocks, medication taken switches).
+var liveCalView = 'month';
+function liveCalDayLabel() {
+  return language === 'pl' ? 'Szczegóły dnia' : language === 'ga' ? 'Sonraí an lae' : 'Day details';
+}
+function liveCalShowMonth() {
+  liveCalView = 'month'; window.rCalView = 'month';
+  renderRuthyHomePreview();
+  liveDelShowBox('<div style="display:flex;justify-content:flex-end;margin-bottom:6px">' +
+    '<button type="button" data-live-cal-day-toggle aria-pressed="false" aria-label="' +
+    rEsc(liveCalDayLabel()) + '" title="' + rEsc(liveCalDayLabel()) +
+    '" style="border:1px solid #e5e5ea;background:#fff;border-radius:999px;width:44px;height:36px;font-size:19px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05)">☰</button></div>' +
+    $('ruthy-home-preview').innerHTML);
+}
+function liveCalShowDay() {
+  liveCalView = 'day'; window.rCalView = 'day';
+  window.rCalAddOpen = false; window.rCalSearchOpen = false;
+  ruthyCalSelected = window.rPreviewSelected || ruthyCalSelected || rToday();
+  ruthyCalMonth = ruthyCalSelected.slice(0, 7);
+  try { renderRuthy(); } catch (e) {}
+  var html = '';
+  try { html = window.rCalIosHtml ? window.rCalIosHtml() : ''; } catch (e) {}
+  if (!html) { liveCalShowMonth(); return; }
+  // No search/add inside the live bubble; avoid duplicate element ids.
+  html = html.replace(/<button type="button" data-r-cal-search-toggle[^<]*<\/button>/, '')
+             .replace(/<button type="button" data-r-cal-add aria-label="[^"]*">\+<\/button>/g, '')
+             .replace('id="r-cal-scroll"', 'id="live-cal-scroll"');
+  liveDelShowBox(html);
+  var sc = $('live-calendar').querySelector('.ios-cal-scroll');
+  if (sc) {
+    var firstTimed = (window.rCalDayLines || []).filter(function (l) {
+      return /^\d{2}:\d{2}$/.test(l.time || ''); })[0];
+    var focusHour = firstTimed ? Math.max(0, parseInt(firstTimed.time.slice(0, 2), 10) - 1)
+      : ruthyCalSelected === rToday() ? Math.max(0, new Date().getHours() - 1) : 7;
+    sc.scrollTop = focusHour * 56;
+  }
+}
+function liveCalDoseToggle(btn) {
+  var parts = btn.getAttribute('data-r-dose').split('|');
+  var medId = parts[0], date = parts[1], time = parts[2], taken = parts[3] === '1';
+  var meds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
+  var med = meds.filter(function (m) { return m.id === medId; })[0];
+  if (!med) return;
+  if (taken && rDoseTooEarly(date, time)) { rShowDoseBubble(date, time, med); return; }
+  var updated = RSRRuthy.applyDoseToStock(med, taken);
+  rSave(R_KEYS.meds, meds.map(function (m) { return m.id === medId ? updated : m; }));
+  var log = rLoad(R_KEYS.doses).filter(function (e) {
+    return !(e.medId === medId && e.date === date && e.time === time);
+  });
+  log.push({ id: rNewId('x'), medId: medId, date: date, time: time, taken: taken,
+    personId: med.personId || 'me' });
+  rSave(R_KEYS.doses, log);
+  btn.classList.toggle('taken', taken);
+  btn.setAttribute('aria-checked', taken ? 'true' : 'false');
+  setTimeout(function () { if (liveCalView === 'day' && !$('live-calendar').hidden) liveCalShowDay(); }, 400);
+  if (taken) setTimeout(function () { rShowTakenBubble(updated); }, 450);
 }
 function liveDelExecute(spec, label) {
   var T = liveDelTexts();
@@ -6307,7 +6364,7 @@ function saveLiveAttachment() {
   savedDates.sort();
   if (savedDates.length) window.rPreviewSelected = savedDates[0];
   try { renderRuthy(); } catch(e){}
-  try { renderRuthyHomePreview(); $('live-calendar').style.paddingRight=''; $('live-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('live-calendar').hidden=false; } catch(e){}
+  try { $('live-calendar').style.paddingRight=''; liveCalShowMonth(); } catch(e){}
   liveCurRuthy = null;
   liveAddText('ruthy', savedCount
     ? (liveLang() === 'pl' ? 'Zapisane w kalendarzu ('+savedCount+')'+(savedDates.length?' — pokazuję dzień '+savedDates[0]+'. Sprawdź podgląd kalendarza.':'.') : 'Saved to the calendar ('+savedCount+'). Check the calendar preview.')
@@ -6349,7 +6406,7 @@ $('live-confirm-btn').addEventListener('click', function () {
       $('quick-save').click();
       setTimeout(function(){
         renderRuthyHomePreview();
-        box.innerHTML = $('r-top-calendar') ? $('r-top-calendar').innerHTML : $('ruthy-home-preview').innerHTML;
+        liveCalShowMonth();
         $('live-user-text').textContent='';
       }, 600);
     };
@@ -6357,6 +6414,57 @@ $('live-confirm-btn').addEventListener('click', function () {
   }).catch(function(){ box.textContent='Nie udało się sprawdzić. Spróbuj jeszcze raz.'; });
 });
 $('live-calendar').addEventListener('click', function (ev) {
+  if (!ev.target.closest) return;
+  if (ev.target.closest('[data-live-cal-day-toggle]')) {
+    ev.stopPropagation(); liveCalShowDay(); return;
+  }
+  if (liveCalView === 'day') {
+    var doseBtn = ev.target.closest('[data-r-dose]');
+    if (doseBtn) { ev.stopPropagation(); liveCalDoseToggle(doseBtn); return; }
+    if (ev.target.closest('[data-r-cal-day-toggle],[data-r-cal-month-view]')) {
+      ev.stopPropagation(); liveCalShowMonth(); return;
+    }
+    var wk = ev.target.closest('[data-r-cal-week]');
+    if (wk) {
+      ev.stopPropagation();
+      ruthyCalSelected = RSRRuthy.addDays(ruthyCalSelected, parseInt(wk.getAttribute('data-r-cal-week'), 10));
+      window.rPreviewSelected = ruthyCalSelected; liveCalShowDay(); return;
+    }
+    var wday = ev.target.closest('[data-r-cal-day]');
+    if (wday) {
+      ev.stopPropagation();
+      ruthyCalSelected = wday.getAttribute('data-r-cal-day');
+      window.rPreviewSelected = ruthyCalSelected; liveCalShowDay(); return;
+    }
+    if (ev.target.closest('[data-r-cal-today]')) {
+      ev.stopPropagation();
+      ruthyCalSelected = rToday(); window.rPreviewSelected = ruthyCalSelected;
+      liveCalShowDay(); return;
+    }
+    var doseAll = ev.target.closest('[data-r-dose-all]');
+    if (doseAll) {
+      // Mark all of today's eligible doses taken, then refresh day view.
+      ev.stopPropagation();
+      var allDate = doseAll.getAttribute('data-r-dose-all');
+      var allMeds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
+      var allLog = rLoad(R_KEYS.doses); var allUpdated = [];
+      RSRRuthy.doseStatusForDate(allMeds, allLog, allDate, rToday())
+        .filter(function (d) { return d.status !== 'taken' && !rDoseTooEarly(d.date, d.time); })
+        .forEach(function (d) {
+          var med = allMeds.filter(function (m) { return m.id === d.medId; })[0];
+          if (!med) return;
+          var updated = RSRRuthy.applyDoseToStock(med, true);
+          allUpdated = allUpdated.filter(function (m) { return m.id !== d.medId; }).concat([updated]);
+          allMeds = allMeds.map(function (m) { return m.id === d.medId ? updated : m; });
+          allLog = allLog.filter(function (e) {
+            return !(e.medId === d.medId && e.date === d.date && e.time === d.time); });
+          allLog.push({ id: rNewId('x'), medId: d.medId, date: d.date, time: d.time,
+            taken: true, personId: med.personId || 'me' });
+        });
+      rSave(R_KEYS.meds, allMeds); rSave(R_KEYS.doses, allLog);
+      liveCalShowDay(); rShowTakenBubble(allUpdated); return;
+    }
+  }
   var cell = ev.target.closest ? ev.target.closest('[data-date]') : null;
   if (!cell) return;
   var date = cell.getAttribute('data-date');
@@ -6407,8 +6515,7 @@ $('live-zoom').addEventListener('input',function(){ var lp=$('live-image-preview
 $('live-calendar-btn').addEventListener('click', function () {
   var box = $('live-calendar');
   if (box.hidden) {
-    renderRuthyHomePreview();
-    box.innerHTML = $('ruthy-home-preview').innerHTML;
+    liveCalShowMonth();
     box.hidden = false;
     this.setAttribute('aria-pressed','true');
     
