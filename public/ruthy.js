@@ -35,8 +35,9 @@
   }
 
   function isDateString(v) {
-    return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
-      !isNaN(Date.parse(v + 'T00:00:00Z'));
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    var p = v.split('-'); var d = new Date(Date.UTC(+p[0], +p[1]-1, +p[2]));
+    return d.getUTCFullYear() === +p[0] && d.getUTCMonth() === +p[1]-1 && d.getUTCDate() === +p[2];
   }
   function isTimeString(v) {
     return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
@@ -64,6 +65,8 @@
       return {
         id: 'me', name: cleanText(input.name, 60), relationship: 'me',
         ageGroup: ageGroup, isUser: true,
+        sex: input.sex === 'woman' || input.sex === 'man' ? input.sex : '',
+        heightCm: numOrNull(input.heightCm, 50, 250), weightKg: numOrNull(input.weightKg, 20, 400),
       };
     }
     var name = cleanText(input.name, 60);
@@ -74,6 +77,8 @@
       relationship: RELATIONSHIPS.indexOf(input.relationship) >= 0 &&
         input.relationship !== 'me' ? input.relationship : 'other',
       ageGroup: ageGroup, isUser: false,
+      sex: input.sex === 'woman' || input.sex === 'man' ? input.sex : '',
+      heightCm: numOrNull(input.heightCm, 50, 250), weightKg: numOrNull(input.weightKg, 20, 400),
     };
   }
   // The user profile is always first and always present; duplicate ids
@@ -170,6 +175,7 @@
       date: input.date,
       time: isTimeString(input.time) ? input.time : '',
       mealType: MEAL_TYPES.indexOf(input.mealType) >= 0 ? input.mealType : 'other',
+      calories: numOrNull(input.calories, 0, 10000),
       text: text,
       personId: cleanPersonId(input.personId),
     };
@@ -182,6 +188,8 @@
       date: input.date,
       sleepHours: numOrNull(input.sleepHours, 0, 24),
       weightKg: numOrNull(input.weightKg, 20, 400),
+      heightCm: numOrNull(input.heightCm, 50, 250),
+      sex: input.sex === 'woman' || input.sex === 'man' ? input.sex : '',
       mood: mood === null ? null : Math.round(mood),
       note: cleanText(input.note, 300),
       personId: cleanPersonId(input.personId),
@@ -426,8 +434,8 @@
       doctorType: DOCTOR_TYPES.indexOf(input.doctorType) >= 0 ? input.doctorType : 'other',
       kind: appointmentKind(DOCTOR_TYPES.indexOf(input.doctorType) >= 0 ? input.doctorType : 'other'),
       place: cleanText(input.place, 120),
-      alertMinutes: Number.isFinite(input.alertMinutes) ? Math.max(0, Math.min(10080, input.alertMinutes)) : 0,
-      travelMinutes: Number.isFinite(input.travelMinutes) ? Math.max(0, Math.min(1440, input.travelMinutes)) : 0,
+      alertMinutes: isFinite(parseFloat(input.alertMinutes)) ? Math.max(0, Math.min(10080, parseFloat(input.alertMinutes))) : 0,
+      travelMinutes: isFinite(parseFloat(input.travelMinutes)) ? Math.max(0, Math.min(1440, parseFloat(input.travelMinutes))) : 0,
       note: cleanText(input.note, 300),
       personId: cleanPersonId(input.personId),
     };
@@ -444,6 +452,9 @@
       time: isTimeString(input.time) ? input.time : '',
       title: title,
       note: cleanText(input.note, 300),
+      alertMinutes: isFinite(parseFloat(input.alertMinutes)) ? Math.max(0, Math.min(10080, parseFloat(input.alertMinutes))) : 0,
+      travelMinutes: isFinite(parseFloat(input.travelMinutes)) ? Math.max(0, Math.min(1440, parseFloat(input.travelMinutes))) : 0,
+      endTime: isTimeString(input.endTime) ? input.endTime : '',
       category: 'fit',
     };
   }
@@ -584,13 +595,15 @@
         if (day.notes && day.notes.length) add('notes');
         if (day.meals && day.meals.length) add('diet');
       }
-      if (doseStatusForDate(meds, doses, date, today).length) add('meds');
+      if (doseStatusForDate(meds, doses, date, today).filter(function(d){ return !(src.doseExcluded||[]).some(function(x){ return x === d.medId+'|'+d.date+'|'+d.time || (x && x.medId===d.medId && x.date===d.date && x.time===d.time); }); }).length) add('meds');
       var wd = new Date(date + 'T12:00:00Z').getUTCDay();
       if (remindersForDay(reminders, wd).length) add('reminders');
       return seen;
     }
+    var excluded = {}; (src.doseExcluded || []).forEach(function (x) { if (typeof x === 'string') excluded[x] = true; else if (x) excluded[x.medId + '|' + x.date + '|' + x.time] = true; });
+    function notExcluded(d) { return !excluded[d.medId + '|' + d.date + '|' + d.time]; }
     var items = [];
-    doseStatusForDate(meds, doses, today, today).forEach(function (d) {
+    doseStatusForDate(meds, doses, today, today).filter(notExcluded).forEach(function (d) {
       items.push({ type: 'meds', time: d.time, label: d.name, personId: d.personId, status: d.status });
     });
     var wdToday = new Date(today + 'T12:00:00Z').getUTCDay();
@@ -615,7 +628,7 @@
         items.push({ type: 'notes', time: n.time, label: n.text, personId: n.personId });
       });
       (day.meals || []).forEach(function (m) {
-        items.push({ type: 'diet', time: m.time, label: m.text, personId: m.personId, mealType: m.mealType });
+        items.push({ type: 'diet', time: m.time, label: m.text + (m.calories != null ? ' · ' + Math.round(m.calories) + ' kcal' : ''), personId: m.personId, mealType: m.mealType });
       });
       (day.care || []).forEach(function (c) {
         items.push({ type: 'care', time: '', label: c.type + (c.note ? ' · ' + c.note : ''), personId: c.personId });
@@ -640,7 +653,7 @@
     var nextMed = null;
     for (var i = 1; i <= 31 && !nextMed; i++) {
       var date = addDays(today, i);
-      var due = doseStatusForDate(meds, doses, date, today);
+      var due = doseStatusForDate(meds, doses, date, today).filter(notExcluded);
       if (due.length) nextMed = { date: date, time: due[0].time, label: due[0].name, personId: due[0].personId };
     }
     var year = parseInt(today.slice(0, 4), 10);
