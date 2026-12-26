@@ -5710,28 +5710,45 @@ var liveCalView = 'month';
 function liveCalDayLabel() {
   return language === 'pl' ? 'Szczegóły dnia' : language === 'ga' ? 'Sonraí an lae' : 'Day details';
 }
+function liveCalToolsLabels() {
+  return language === 'pl'
+    ? { day:'Szczegóły dnia', search:'Szukaj w kalendarzu', add:'Dodaj wydarzenie' }
+    : language === 'ga'
+    ? { day:'Sonraí an lae', search:'Cuardaigh an féilire', add:'Cuir imeacht leis' }
+    : { day:'Day details', search:'Search calendar', add:'Add event' };
+}
 function liveCalShowMonth() {
   liveCalView = 'month'; window.rCalView = 'month';
+  window.rCalAddOpen = false; window.rCalSearchOpen = false;
   renderRuthyHomePreview();
+  var L = liveCalToolsLabels();
   liveDelShowBox('<div style="display:flex;justify-content:flex-end;margin-bottom:6px">' +
+    '<div class="ios-cal-tools">' +
     '<button type="button" data-live-cal-day-toggle aria-pressed="false" aria-label="' +
-    rEsc(liveCalDayLabel()) + '" title="' + rEsc(liveCalDayLabel()) +
-    '" style="border:1px solid #e5e5ea;background:#fff;border-radius:999px;width:44px;height:36px;font-size:19px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05)">☰</button></div>' +
+    rEsc(L.day) + '" title="' + rEsc(L.day) + '">☰</button>' +
+    '<button type="button" data-live-cal-search-toggle aria-label="' +
+    rEsc(L.search) + '" title="' + rEsc(L.search) + '">⌕</button>' +
+    '<button type="button" data-live-cal-add aria-label="' +
+    rEsc(L.add) + '" title="' + rEsc(L.add) + '">+</button>' +
+    '</div></div>' +
     $('ruthy-home-preview').innerHTML);
 }
-function liveCalShowDay() {
+function liveCalShowDay(keepPanels) {
   liveCalView = 'day'; window.rCalView = 'day';
-  window.rCalAddOpen = false; window.rCalSearchOpen = false;
+  if (!keepPanels) { window.rCalAddOpen = false; window.rCalSearchOpen = false; }
   ruthyCalSelected = window.rPreviewSelected || ruthyCalSelected || rToday();
   ruthyCalMonth = ruthyCalSelected.slice(0, 7);
   try { renderRuthy(); } catch (e) {}
   var html = '';
   try { html = window.rCalIosHtml ? window.rCalIosHtml() : ''; } catch (e) {}
   if (!html) { liveCalShowMonth(); return; }
-  // No search/add inside the live bubble; avoid duplicate element ids.
-  html = html.replace(/<button type="button" data-r-cal-search-toggle[^<]*<\/button>/, '')
-             .replace(/<button type="button" data-r-cal-add aria-label="[^"]*">\+<\/button>/g, '')
-             .replace('id="r-cal-scroll"', 'id="live-cal-scroll"');
+  // Search/add stay available in the live bubble; rename ids so they
+  // do not clash with the Ruthy-page calendar behind the overlay.
+  html = html.replace('id="r-cal-scroll"', 'id="live-cal-scroll"')
+             .replace('id="r-cal-search"', 'id="live-cal-search"')
+             .replace('id="r-cal-add-title"', 'id="live-cal-add-title"')
+             .replace('id="r-cal-add-date"', 'id="live-cal-add-date"')
+             .replace('id="r-cal-add-time"', 'id="live-cal-add-time"');
   liveDelShowBox(html);
   var sc = $('live-calendar').querySelector('.ios-cal-scroll');
   if (sc) {
@@ -6418,11 +6435,71 @@ $('live-calendar').addEventListener('click', function (ev) {
   if (ev.target.closest('[data-live-cal-day-toggle]')) {
     ev.stopPropagation(); liveCalShowDay(); return;
   }
+  if (ev.target.closest('[data-live-cal-search-toggle]')) {
+    ev.stopPropagation();
+    window.rCalSearchOpen = true; window.rCalAddOpen = false;
+    liveCalShowDay(true);
+    var sinp = $('live-cal-search'); if (sinp) sinp.focus();
+    return;
+  }
+  if (ev.target.closest('[data-live-cal-add]')) {
+    ev.stopPropagation();
+    window.rCalAddOpen = true; window.rCalSearchOpen = false;
+    liveCalShowDay(true);
+    var ainp = $('live-cal-add-title'); if (ainp) ainp.focus();
+    return;
+  }
   if (liveCalView === 'day') {
     var doseBtn = ev.target.closest('[data-r-dose]');
     if (doseBtn) { ev.stopPropagation(); liveCalDoseToggle(doseBtn); return; }
     if (ev.target.closest('[data-r-cal-day-toggle],[data-r-cal-month-view]')) {
       ev.stopPropagation(); liveCalShowMonth(); return;
+    }
+    if (ev.target.closest('[data-r-cal-search-toggle]')) {
+      ev.stopPropagation();
+      window.rCalSearchOpen = !window.rCalSearchOpen;
+      if (!window.rCalSearchOpen) window.rCalSearch = '';
+      if (window.rCalSearchOpen) window.rCalAddOpen = false;
+      liveCalShowDay(true);
+      var sinp2 = $('live-cal-search'); if (sinp2) sinp2.focus();
+      return;
+    }
+    if (ev.target.closest('[data-r-cal-add]')) {
+      ev.stopPropagation();
+      window.rCalAddOpen = !window.rCalAddOpen;
+      if (window.rCalAddOpen) window.rCalSearchOpen = false;
+      liveCalShowDay(true);
+      var ainp2 = $('live-cal-add-title'); if (ainp2) ainp2.focus();
+      return;
+    }
+    if (ev.target.closest('[data-r-cal-add-cancel]')) {
+      ev.stopPropagation();
+      window.rCalAddOpen = false; window.rCalAddTitle = ''; window.rCalAddTime = '';
+      liveCalShowDay(true); return;
+    }
+    if (ev.target.closest('[data-r-cal-add-save]')) {
+      ev.stopPropagation();
+      var addTitle = $('live-cal-add-title');
+      var addDate = $('live-cal-add-date');
+      var addTime = $('live-cal-add-time');
+      var isActivity = rIsWalkActivity(addTitle ? addTitle.value : '');
+      var entry = isActivity
+        ? RSRRuthy.normaliseActivity({
+            id: rNewId('act'), date: addDate ? addDate.value : ruthyCalSelected,
+            time: addTime ? addTime.value : '', title: rActivityTitle(addTitle ? addTitle.value : ''),
+            note: '', personId: 'me' })
+        : RSRRuthy.normaliseAppointment({
+            id: rNewId('a'), date: addDate ? addDate.value : ruthyCalSelected,
+            time: addTime ? addTime.value : '', title: addTitle ? addTitle.value : '',
+            doctorType: 'other', place: '', note: '', personId: 'me' });
+      if (!entry) { if (addTitle) addTitle.focus(); return; }
+      var entryList = rLoad(isActivity ? R_KEYS.activities : R_KEYS.appts);
+      entryList.push(entry);
+      rSave(isActivity ? R_KEYS.activities : R_KEYS.appts, entryList);
+      ruthyCalSelected = entry.date; window.rPreviewSelected = entry.date;
+      ruthyCalMonth = entry.date.slice(0, 7);
+      window.rCalAddOpen = false; window.rCalAddTitle = ''; window.rCalAddTime = '';
+      liveCalShowDay(); return;
     }
     var wk = ev.target.closest('[data-r-cal-week]');
     if (wk) {
@@ -6434,7 +6511,11 @@ $('live-calendar').addEventListener('click', function (ev) {
     if (wday) {
       ev.stopPropagation();
       ruthyCalSelected = wday.getAttribute('data-r-cal-day');
-      window.rPreviewSelected = ruthyCalSelected; liveCalShowDay(); return;
+      window.rPreviewSelected = ruthyCalSelected;
+      if (wday.hasAttribute('data-r-cal-open-day')) {
+        window.rCalSearchOpen = false; window.rCalSearch = '';
+      }
+      liveCalShowDay(true); return;
     }
     if (ev.target.closest('[data-r-cal-today]')) {
       ev.stopPropagation();
@@ -6510,6 +6591,20 @@ $('live-calendar').addEventListener('click', function (ev) {
         }).join('')
       : '<div class="ruthy-preview-empty">' + rEsc(s.previewEmpty) + '</div>');
   }
+});
+$('live-calendar').addEventListener('input', function (ev) {
+  if (ev.target.id === 'live-cal-add-title') { window.rCalAddTitle = ev.target.value; return; }
+  if (ev.target.id === 'live-cal-add-time') { window.rCalAddTime = ev.target.value; return; }
+  if (ev.target.id !== 'live-cal-search') return;
+  window.rCalSearch = ev.target.value;
+  clearTimeout(window.liveCalSearchTimer);
+  window.liveCalSearchTimer = setTimeout(function () {
+    var cur = $('live-cal-search');
+    var pos = cur ? cur.selectionStart : 0;
+    if (liveCalView === 'day' && !$('live-calendar').hidden) liveCalShowDay(true);
+    var inp = $('live-cal-search');
+    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
+  }, 250);
 });
 $('live-zoom').addEventListener('input',function(){ var lp=$('live-image-preview'); if(lp){lp.style.maxWidth=this.value+'px'; lp.style.maxHeight=(this.value*0.8)+'px';} });
 $('live-calendar-btn').addEventListener('click', function () {
