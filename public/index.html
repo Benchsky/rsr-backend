@@ -602,8 +602,9 @@
       </div>
       <div style="max-width:640px;width:100%;text-align:left">
         <div id="live-status" style="text-align:center" style="font-size:18px;font-weight:600;color:#d6336c;min-height:26px"></div>
-        <div id="live-user-text" style="font-size:16px;color:#333;min-height:26px;margin:10px 0 0 auto;max-width:85%;text-align:left;background:#efe6da;border-radius:22px;padding:12px 16px"></div>
-        <div id="live-ruthy-text" style="font-size:16px;line-height:1.45;min-height:56px;margin:10px auto 0 0;max-width:85%;text-align:left;background:linear-gradient(180deg,#eef7fa,#ffffff);border-radius:22px;padding:12px 16px"></div>
+        <div id="live-transcript"></div>
+        <div id="live-user-text" hidden></div>
+        <div id="live-ruthy-text" hidden></div>
       </div>
       <div style="position:fixed;top:72px;right:16px;z-index:1002;display:flex;flex-direction:column;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:flex-end;background:transparent;padding:0;border-radius:999px">
       <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:linear-gradient(180deg,#eef7fa,#ffffff);padding:0;width:48px;height:48px;border-radius:50%"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
@@ -618,7 +619,7 @@
       </div>
       <button type="button" id="live-voice-toggle" aria-label="Głos" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
     </div>
-    <style>#live-overlay:not([hidden]){display:flex}#live-user-text:empty,#live-ruthy-text:empty{display:none}</style>
+    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -5376,6 +5377,21 @@ function liveStopPlayback() {
   liveSources = [];
   livePlayAt = 0;
 }
+var liveCurUser = null, liveCurRuthy = null;
+function liveScroll() { var ov = $('live-overlay'); requestAnimationFrame(function(){ ov.scrollTop = ov.scrollHeight; }); }
+function liveAddText(role, text, replace) {
+  if (!text) return;
+  var cur = role === 'user' ? liveCurUser : liveCurRuthy;
+  if (!cur) {
+    cur = document.createElement('div');
+    cur.className = 'live-bubble ' + (role === 'user' ? 'live-bubble-user' : 'live-bubble-ruthy');
+    $('live-transcript').appendChild(cur);
+    if (role === 'user') { liveCurUser = cur; liveCurRuthy = null; } else { liveCurRuthy = cur; liveCurUser = null; }
+  }
+  if (replace) cur.textContent = text; else cur.textContent += text;
+  liveScroll();
+}
+function liveFinishTurn() { liveCurUser = null; liveCurRuthy = null; liveScroll(); }
 function stopLiveConversation() {
   liveActive = false;
   if (liveProcessor) { try { liveProcessor.disconnect(); } catch (e) {} liveProcessor = null; }
@@ -5407,6 +5423,7 @@ function sendLiveText() {
     liveStopPlayback();
   }
   $('live-user-text').textContent += ' ' + txt;
+  liveAddText('user', txt); liveCurUser = null;
   liveWs.send(JSON.stringify({ clientContent: { turns: [{ role:'user', parts:[{ text: txt }] }], turnComplete: true } }));
   $('live-text-input').value = '';
 }
@@ -5422,7 +5439,7 @@ $('live-file').addEventListener('change', function(){
   var f = $('live-file').files[0]; if (!f) return;
   var reader = new FileReader();
   reader.onload = function(){ var lp=$('live-image-preview'); if(lp){lp.src=reader.result;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';}
-    $('live-ruthy-text').textContent += ' Czytam załącznik…';
+    $('live-ruthy-text').textContent += ' Czytam załącznik…'; liveAddText('ruthy', 'Czytam załącznik…'); liveCurRuthy = null;
     postJson('/v1/extract-medications', { imageDataUrl: reader.result, language: language, consent: true })
     .then(function(result){
       quickPending = { kind:'parsed', transcript:'Załącznik: '+f.name, date:rToday(), time:'',
@@ -5435,7 +5452,7 @@ $('live-file').addEventListener('change', function(){
       if (liveWs && liveWs.readyState === WebSocket.OPEN) {
         liveWs.send(JSON.stringify({ clientContent:{ turns:[{role:'user',parts:[{text:'Użytkownik wysłał zdjęcie recepty. Odczytano: '+found+'. Przeczytaj to na głos, zapytaj czy wszystko się zgadza i pozwól poprawiać na bieżąco.'}]}], turnComplete:true } }));
       }
-    }).catch(function(){ $('live-ruthy-text').textContent += ' Nie udało się odczytać załącznika.'; });
+    }).catch(function(){ $('live-ruthy-text').textContent += ' Nie udało się odczytać załącznika.'; liveAddText('ruthy', 'Nie udało się odczytać załącznika.'); liveCurRuthy = null; });
   };
   reader.readAsDataURL(f);
 });
@@ -5518,6 +5535,7 @@ $('r-chat-live').addEventListener('click', function () {
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
+  $('live-transcript').innerHTML = ''; liveCurUser = null; liveCurRuthy = null;
   liveActive = true; window.liveSetupDone = false;
   Promise.all([
     fetch('/v1/gemini-live-token', { method:'POST', headers:{'Content-Type':'application/json'},
@@ -5574,21 +5592,24 @@ $('r-chat-live').addEventListener('click', function () {
       }
       var sc = msg.serverContent;
       if (!sc) return;
-      if (sc.interrupted) liveStopPlayback(); if(sc.turnComplete){var u=$('live-user-text'),r=$('live-ruthy-text'); if(u.textContent.trim()){var nu=u.cloneNode(true);nu.id='';u.parentNode.appendChild(nu);u.textContent=''} if(r.textContent.trim()){var nr=r.cloneNode(true);nr.id='';r.parentNode.appendChild(nr);r.textContent=''} var ov=$('live-overlay'); ov.scrollTop=ov.scrollHeight}
+      if (sc.interrupted) liveStopPlayback();
       if (sc.inputTranscription && sc.inputTranscription.text) {
         $('live-user-text').textContent += sc.inputTranscription.text;
+        liveAddText('user', sc.inputTranscription.text);
         if (/zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
           setTimeout(function(){ $('live-confirm-btn').click(); }, 800);
         }
       }
       if (sc.outputTranscription && sc.outputTranscription.text) {
         $('live-ruthy-text').textContent += sc.outputTranscription.text;
+        liveAddText('ruthy', sc.outputTranscription.text);
       }
       var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
       parts.forEach(function (part) {
         if (part.inlineData && part.inlineData.data && !window.liveMutedFlag) livePlayPcm24(part.inlineData.data);
-        if (part.text) $('live-ruthy-text').textContent = part.text;
+        if (part.text) { $('live-ruthy-text').textContent = part.text; liveAddText('ruthy', part.text, true); }
       });
+      if (sc.turnComplete) liveFinishTurn();
     };
     liveWs.onerror = function () {
       if (liveActive) $('live-status').textContent = t.liveError + ' (websocket)';
