@@ -6174,6 +6174,7 @@ var liveDictation = null;
 var liveGeminiDictation = false, liveDictationBase = '', liveDictationText = '';
 var liveDictationCaptureUntil = 0, liveSuppressOutputUntil = 0;
 var liveDictationPrevMutedFlag = true, liveDictationTimer = null;
+var liveDictationPending = false, liveDictationSilence = false;
 function liveDictationCapturing() { return liveGeminiDictation || Date.now() < liveDictationCaptureUntil; }
 function liveOutputSuppressed() { return liveDictationCapturing() || Date.now() < liveSuppressOutputUntil; }
 function setLiveMicIcon(on) {
@@ -6188,7 +6189,52 @@ function setGeminiMic(on) {
   if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled = on; });
   $('live-orb').style.filter = on ? 'none' : 'grayscale(.6) opacity(.65)';
 }
+function ensureLiveAudioPipeline() {
+  if (liveProcessor) return true;
+  if (!liveStream) return false;
+  try {
+    if (!liveCtx) liveCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (liveCtx.state === 'suspended') liveCtx.resume();
+    liveSource = liveCtx.createMediaStreamSource(liveStream);
+    liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
+    liveProcessor.onaudioprocess = function (e) {
+      if (liveMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN || Date.now() < (window.liveMicReadyAt||0)) return;
+      var floats = e.inputBuffer.getChannelData(0);
+      if (liveDictationSilence) {
+        // Trailing silence after dictation stops: Gemini's voice-activity
+        // detection needs it to finish the utterance and return the
+        // transcription. Cutting the audio at the tap lost the text.
+        floats = new Float32Array(floats.length);
+      } else if (!liveDictationCapturing() && Date.now() < liveEchoGuardUntil) {
+        floats = new Float32Array(floats.length); // silence while Ruthy speaks: no echo
+      }
+      var data = liveB64FromPcm16(floats, liveCtx.sampleRate);
+      liveWs.send(JSON.stringify({ realtimeInput: { audio: { data: data, mimeType: 'audio/pcm;rate=16000' } } }));
+    };
+    liveSource.connect(liveProcessor);
+    var liveZeroGain = liveCtx.createGain(); liveZeroGain.gain.value = 0;
+    liveProcessor.connect(liveZeroGain);
+    liveZeroGain.connect(liveCtx.destination);
+    return true;
+  } catch (e) { return false; }
+}
+function startGeminiDictation() {
+  if (liveDictationTimer) { clearTimeout(liveDictationTimer); liveDictationTimer = null; }
+  liveDictationPending = false; liveDictationSilence = false;
+  liveDictationPrevMutedFlag = window.liveMutedFlag;
+  window.liveMutedFlag = true; liveStopPlayback(); liveEchoGuardUntil = 0; updateLiveVoiceFace();
+  liveSuppressOutputUntil = 0; liveDictationCaptureUntil = 0;
+  liveDictationBase = $('live-text-input').value.trim();
+  liveDictationText = '';
+  liveGeminiDictation = true;
+  liveUnlockAudio();
+  ensureLiveAudioPipeline();
+  setGeminiMic(true);
+  setLiveMicIcon(true);
+  $('live-status').textContent = liveLang() === 'pl' ? 'Dyktuj... tekst pojawi się w polu poniżej. Dotknij mikrofonu, aby skończyć' : liveLang() === 'ga' ? 'Deachtaigh... beidh an téacs sa réimse thíos' : 'Dictate... text will appear in the field below. Tap the mic to finish';
+}
 function stopLiveDictation(noRestore) {
+  liveDictationPending = false; liveDictationSilence = false;
   if (liveDictation) { var rec = liveDictation; liveDictation = null; try { rec.stop(); } catch (e) {} setLiveMicIcon(false); }
   if (liveGeminiDictation || liveDictationCaptureUntil) {
     liveGeminiDictation = false; liveDictationCaptureUntil = 0;
@@ -6203,12 +6249,21 @@ function stopGeminiDictationGrace() {
   liveGeminiDictation = false;
   liveDictationCaptureUntil = Date.now() + 3000;
   liveSuppressOutputUntil = Date.now() + 10000;
-  setGeminiMic(false); setLiveMicIcon(false);
+  // Do not cut the audio here: keep the pipeline running and send
+  // silence (liveDictationSilence) so Gemini endpoints the utterance
+  // and returns the transcription during the grace period.
+  liveDictationSilence = true;
+  liveMuted = false; window.liveMicReadyAt = 0;
+  if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled = true; });
+  setLiveMicIcon(false);
   $('live-status').textContent = liveLang() === 'pl' ? 'Kończę dyktowanie…' : liveLang() === 'ga' ? 'Ag críochnú an deachtú…' : 'Finishing dictation…';
   if (liveDictationTimer) clearTimeout(liveDictationTimer);
   liveDictationTimer = setTimeout(function () {
-    liveDictationTimer = null; liveDictationCaptureUntil = 0;
-    window.liveMutedFlag = liveDictationPrevMutedFlag; updateLiveVoiceToggle();
+    liveDictationTimer = null; liveDictationCaptureUntil = 0; liveDictationSilence = false;
+    window.liveMutedFlag = liveDictationPrevMutedFlag; updateLiveVoiceToggle(); updateLiveVoiceFace();
+    // Restore the mic to how it was before dictation: on only if the
+    // voice call (bell) was on, otherwise off again.
+    setGeminiMic(!liveDictationPrevMutedFlag); setLiveMicIcon(!liveDictationPrevMutedFlag);
     $('live-status').textContent = $('live-text-input').value.trim()
       ? (liveLang() === 'pl' ? 'Tekst gotowy — sprawdź i wyślij strzałką' : liveLang() === 'ga' ? 'Téacs réidh — seiceáil agus seol é' : 'Text ready — check it and tap send')
       : (liveLang() === 'pl' ? 'Nie usłyszałam tekstu — spróbuj jeszcze raz' : liveLang() === 'ga' ? 'Níor chuala mé téacs — bain triail eile as' : 'No text heard — please try again');
@@ -6235,27 +6290,45 @@ $('live-mute').addEventListener('click', function(){
   // so use the already-connected Gemini Live input transcription instead:
   // audio goes to Gemini, transcribed words land in the input field,
   // and Ruthy's spoken/written reply to the dictation is suppressed.
+  // Dictation must work with the voice call (bell) off, including when
+  // tapped before the connection has finished setting up: queue it and
+  // start automatically once setup completes (the bell already worked
+  // when pressed early; dictation used to just refuse and do nothing).
   if (liveGeminiDictation) { stopGeminiDictationGrace(); return; }
   if (liveDictation) { stopLiveDictation(); return; }
-  if (!liveWs || liveWs.readyState !== WebSocket.OPEN || !window.liveSetupDone) {
-    $('live-status').textContent = liveLang() === 'pl' ? 'Łączę… spróbuj za chwilę' : liveLang() === 'ga' ? 'Ag ceangal… bain triail as ar ball' : 'Connecting… try again in a moment';
+  if (liveDictationPending) {
+    liveDictationPending = false; setLiveMicIcon(false);
+    $('live-status').textContent = liveLang() === 'pl' ? 'Dyktowanie anulowane' : liveLang() === 'ga' ? 'Cealaíodh an deachtú' : 'Dictation cancelled';
+    return;
+  }
+  liveUnlockAudio();
+  if (!liveActive || !liveWs || liveWs.readyState !== WebSocket.OPEN || !window.liveSetupDone) {
+    liveDictationPending = true; setLiveMicIcon(true);
+    $('live-status').textContent = liveLang() === 'pl' ? 'Łączę… dyktowanie zacznie się samo za chwilę' : liveLang() === 'ga' ? 'Ag ceangal… tosóidh an deachtú go luath' : 'Connecting… dictation will start by itself in a moment';
     return;
   }
   if (!liveStream) {
-    $('live-status').textContent = liveLang() === 'pl' ? 'Mikrofon niedostępny — możesz pisać' : liveLang() === 'ga' ? 'Micreafón ar fáil — is féidir leat clóscríobh' : 'Microphone unavailable — you can type';
+    // Mic was unavailable/denied at open: ask again inside this tap
+    // (iOS only grants it from a user gesture), then dictate.
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+      $('live-status').textContent = liveLang() === 'pl' ? 'Mikrofon niedostępny — możesz pisać' : liveLang() === 'ga' ? 'Micreafón ar fáil — is féidir leat clóscríobh' : 'Microphone unavailable — you can type';
+      return;
+    }
+    liveDictationPending = true; setLiveMicIcon(true);
+    $('live-status').textContent = liveLang() === 'pl' ? 'Włączam mikrofon…' : liveLang() === 'ga' ? 'Ag casadh an mhicreafóin air…' : 'Turning the microphone on…';
+    navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:{ideal:true}, noiseSuppression:{ideal:true}, autoGainControl:{ideal:false}, channelCount:{ideal:1} } })
+      .then(function (stream) {
+        liveStream = stream;
+        if (!liveDictationPending) { stream.getTracks().forEach(function(tr){ tr.enabled = false; }); return; }
+        if (liveActive && window.liveSetupDone) startGeminiDictation();
+      })
+      .catch(function () {
+        liveDictationPending = false; setLiveMicIcon(false);
+        $('live-status').textContent = liveLang() === 'pl' ? 'Mikrofon niedostępny — możesz pisać' : liveLang() === 'ga' ? 'Micreafón ar fáil — is féidir leat clóscríobh' : 'Microphone unavailable — you can type';
+      });
     return;
   }
-  if (liveDictationTimer) { clearTimeout(liveDictationTimer); liveDictationTimer = null; }
-  liveDictationPrevMutedFlag = window.liveMutedFlag;
-  window.liveMutedFlag = true; liveStopPlayback(); updateLiveVoiceFace();
-  liveSuppressOutputUntil = 0; liveDictationCaptureUntil = 0;
-  liveDictationBase = $('live-text-input').value.trim();
-  liveDictationText = '';
-  liveGeminiDictation = true;
-  liveUnlockAudio();
-  setGeminiMic(true);
-  setLiveMicIcon(true);
-  $('live-status').textContent = liveLang() === 'pl' ? 'Dyktuj... tekst pojawi się w polu poniżej. Dotknij mikrofonu, aby skończyć' : liveLang() === 'ga' ? 'Deachtaigh... beidh an téacs sa réimse thíos' : 'Dictate... text will appear in the field below. Tap the mic to finish';
+  startGeminiDictation();
 });
 var liveAttachmentBusy = false;
 $('live-file').addEventListener('change', function(){
@@ -6680,24 +6753,13 @@ $('r-chat-live').addEventListener('click', function () {
         if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
         else if (window.guideGreeting) { opening = window.guideGreeting === 'xray' ? 'Przywitaj się dokładnie: Cześć, jestem X-Ray, Twój przewodnik. Potem krótko zapytaj, w czym możesz pomóc.' : 'Przywitaj się dokładnie: Cześć, jestem Ruthy, Twoja przewodniczka. Potem krótko zapytaj, w czym możesz pomóc.'; window.guideGreeting = null; }
         if (opening) setTimeout(function(){ if(liveWs&&liveWs.readyState===WebSocket.OPEN) liveWs.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:opening}]}],turnComplete:true}})); },600);
-        if (!liveStream) { $('live-status').textContent = (document.documentElement.lang==='pl' ? 'Połączono. Mikrofon niedostępny — możesz pisać.' : 'Connected. Microphone unavailable — you can type.'); return; }
-        if (!liveCtx) liveCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (liveCtx.state === 'suspended') { try { liveCtx.resume(); } catch (e) {} }
-        liveSource = liveCtx.createMediaStreamSource(liveStream);
-        liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
-        liveProcessor.onaudioprocess = function (e) {
-          if (liveMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN || Date.now() < (window.liveMicReadyAt||0)) return;
-          var floats = e.inputBuffer.getChannelData(0);
-          if (!liveDictationCapturing() && Date.now() < liveEchoGuardUntil) {
-            floats = new Float32Array(floats.length); // silence while Ruthy speaks: no echo
-          }
-          var data = liveB64FromPcm16(floats, liveCtx.sampleRate);
-          liveWs.send(JSON.stringify({ realtimeInput: { audio: { data: data, mimeType: 'audio/pcm;rate=16000' } } }));
-        };
-        liveSource.connect(liveProcessor);
-        var liveZeroGain = liveCtx.createGain(); liveZeroGain.gain.value = 0;
-        liveProcessor.connect(liveZeroGain);
-        liveZeroGain.connect(liveCtx.destination);
+        if (!liveStream) {
+          if (liveDictationPending) { $('live-status').textContent = liveLang() === 'pl' ? 'Dotknij mikrofonu, aby włączyć dyktowanie' : liveLang() === 'ga' ? 'Tapáil an micreafón chun deachtú a chasadh air' : 'Tap the microphone to turn dictation on'; liveDictationPending = false; setLiveMicIcon(false); }
+          else $('live-status').textContent = (document.documentElement.lang==='pl' ? 'Połączono. Mikrofon niedostępny — możesz pisać.' : 'Connected. Microphone unavailable — you can type.');
+          return;
+        }
+        ensureLiveAudioPipeline();
+        if (liveDictationPending) startGeminiDictation();
         return;
       }
       var sc = msg.serverContent;
