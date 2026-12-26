@@ -621,9 +621,9 @@
         <input id="live-text-input" type="text" placeholder="Mów do Ruthy…" style="flex:1;border:0;outline:0;padding:4px;font-size:16px;min-width:80px">
         <button type="button" id="live-text-send" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:9px 16px;font-size:16px;font-weight:700">➤</button>
       </div>
-      <button type="button" id="live-voice-toggle" aria-label="Głos" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
+      <button type="button" id="live-voice-toggle" aria-label="Głos" aria-pressed="false" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
     </div>
-    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}</style>
+    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}/*bell-pink-press*/#live-voice-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,box-shadow .2s ease,opacity .2s ease}#live-voice-toggle svg{display:block;margin:auto;transition:stroke .2s ease}#live-voice-toggle.voice-on{background:linear-gradient(180deg,#f06ba8,#d6336c)!important;opacity:1!important;box-shadow:0 4px 16px rgba(214,51,108,.45)}#live-voice-toggle.voice-on svg{stroke:#fff}#live-voice-toggle:active{transform:scale(.86)}#live-voice-toggle.bell-pressed{animation:liveBellPress .38s ease}@keyframes liveBellPress{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -5438,7 +5438,15 @@ function liveStopPlayback() {
   livePlayAt = 0;
   liveEchoGuardUntil = Date.now() + 400; // brief tail for speaker echo to die out
 }
+function updateLiveVoiceToggle() {
+  var b = $('live-voice-toggle'); if (!b) return;
+  var on = !window.liveMutedFlag;
+  b.classList.toggle('voice-on', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.style.opacity = on ? '1' : '.45';
+}
 function updateLiveVoiceFace() {
+  updateLiveVoiceToggle();
   var el = $('live-voice-face'); if (!el) return;
   var on = !window.liveMutedFlag && window.liveSetupDone && liveActive;
   el.hidden = !on; el.style.display = on ? 'flex' : 'none';
@@ -5797,7 +5805,7 @@ function stopLiveDictation(noRestore) {
     liveGeminiDictation = false; liveDictationCaptureUntil = 0;
     if (liveDictationTimer) { clearTimeout(liveDictationTimer); liveDictationTimer = null; }
     setGeminiMic(false); setLiveMicIcon(false);
-    if (!noRestore) window.liveMutedFlag = liveDictationPrevMutedFlag;
+    if (!noRestore) { window.liveMutedFlag = liveDictationPrevMutedFlag; updateLiveVoiceToggle(); }
   }
 }
 function stopGeminiDictationGrace() {
@@ -5811,7 +5819,7 @@ function stopGeminiDictationGrace() {
   if (liveDictationTimer) clearTimeout(liveDictationTimer);
   liveDictationTimer = setTimeout(function () {
     liveDictationTimer = null; liveDictationCaptureUntil = 0;
-    window.liveMutedFlag = liveDictationPrevMutedFlag;
+    window.liveMutedFlag = liveDictationPrevMutedFlag; updateLiveVoiceToggle();
     $('live-status').textContent = $('live-text-input').value.trim()
       ? (liveLang() === 'pl' ? 'Tekst gotowy — sprawdź i wyślij strzałką' : liveLang() === 'ga' ? 'Téacs réidh — seiceáil agus seol é' : 'Text ready — check it and tap send')
       : (liveLang() === 'pl' ? 'Nie usłyszałam tekstu — spróbuj jeszcze raz' : liveLang() === 'ga' ? 'Níor chuala mé téacs — bain triail eile as' : 'No text heard — please try again');
@@ -5825,8 +5833,9 @@ function toggleGeminiMicFallback() {
     : (liveLang() === 'pl' ? 'Słucham... mów śmiało' : 'Listening... go ahead');
 }
 $('live-voice-toggle').addEventListener('click', function(){
+  this.classList.remove('bell-pressed'); void this.offsetWidth; this.classList.add('bell-pressed');
   window.liveMutedFlag = !window.liveMutedFlag;
-  this.style.opacity = window.liveMutedFlag ? '.45' : '1';
+  updateLiveVoiceToggle();
   if (window.liveMutedFlag) { liveStopPlayback(); setGeminiMic(false); if (!liveDictation) setLiveMicIcon(false); updateLiveVoiceFace(); }
   else { liveUnlockAudio(); stopLiveDictation(true); liveSuppressOutputUntil = 0; setGeminiMic(true); setLiveMicIcon(true);
     $('live-status').textContent = liveLang() === 'pl' ? 'Słucham... mów śmiało' : liveLang() === 'ga' ? 'Ag éisteacht...' : 'Listening... go ahead'; updateLiveVoiceFace(); }
@@ -6060,7 +6069,7 @@ $('r-chat-live').addEventListener('click', function () {
   liveUnlockAudio();
   if (window.liveMode !== 'xray') { var lp0 = $('live-image-preview'); if (lp0) { lp0.hidden = true; lp0.removeAttribute('src'); } }
   stopLiveDictation(); liveSuppressOutputUntil = 0; setGeminiMic(false); setLiveMicIcon(false);
-  window.liveMutedFlag = true; $('live-voice-toggle').style.opacity = '.45'; updateLiveVoiceFace();
+  window.liveMutedFlag = true; updateLiveVoiceFace();
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
