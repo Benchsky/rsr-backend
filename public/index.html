@@ -6028,17 +6028,46 @@ $('live-calendar').addEventListener('click', function (ev) {
   var cell = ev.target.closest ? ev.target.closest('[data-date]') : null;
   if (!cell) return;
   var date = cell.getAttribute('data-date');
+  window.rPreviewSelected = date;
+  // Highlight the selected day (move the turquoise marker to it).
+  $('live-calendar').querySelectorAll('.ruthy-mini-day').forEach(function (d) {
+    var on = d.getAttribute('data-date') === date;
+    d.classList.toggle('today', on);
+    if (on) d.setAttribute('aria-current', 'date'); else d.removeAttribute('aria-current');
+  });
   var items = [];
   try {
-    (JSON.parse(localStorage.getItem('rsr-ruthy-appointments-v1')||'[]')).forEach(function(a){ if(a.date===date) items.push((a.time||'')+' '+a.title); });
-    (JSON.parse(localStorage.getItem('rsr-ruthy-notes-v1')||'[]')).forEach(function(n){ if(n.date===date) items.push('Notatka: '+String(n.text||'').slice(0,80)); });
-    (JSON.parse(localStorage.getItem('rsr-ruthy-medications-v1')||'[]')).forEach(function(m){ var med=window.RSRRuthy?RSRRuthy.normaliseMedication(m):null; if(med&&RSRRuthy.medicationDueOnDate(med,date)) items.push('Lek: '+med.name+' '+(med.times.join(', '))+(med.durationDays?' (przez '+med.durationDays+' dni)':'')); });
-  } catch(e) {}
+    var preview = window.RSRRuthy.homePreview({
+      reminders: rPreviewLoad('rsr-ruthy-reminders-v1'),
+      meds: rPreviewLoad('rsr-ruthy-medications-v1'),
+      doses: rPreviewLoad('rsr-ruthy-dose-log-v1'),
+      appointments: rPreviewLoad('rsr-ruthy-appointments-v1'),
+      glucose: rPreviewLoad('rsr-glucose-readings-v1'),
+      bloodPressure: rPreviewLoad('rsr-blood-pressure-readings-v1'),
+      care: rPreviewLoad('rsr-ruthy-care-v1'),
+      daily: rPreviewLoad('rsr-ruthy-daily-v1'),
+      period: rPreviewLoad(PERIOD_KEY),
+      scans: rPreviewLoad('rsr-ruthy-scans-v1'),
+      notes: rPreviewLoad('rsr-ruthy-notes-v1'),
+      meals: rPreviewLoad('rsr-ruthy-meals-v1')
+    }, date);
+    items = preview.today || [];
+  } catch (e) {}
   var side = $('live-calendar').querySelector('.ruthy-preview-side');
   if (side) {
+    var s = t();
     var d = new Date(date + 'T12:00:00');
-    var label = d.toLocaleDateString(language === 'pl' ? 'pl-PL' : language === 'ga' ? 'ga-IE' : 'en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
-    side.innerHTML = '<h3>' + label + '</h3>' + (items.length ? items.map(function(i){ return '<div class="ruthy-preview-row"><span>' + rEsc(i) + '</span></div>'; }).join('') : '<div class="ruthy-preview-empty">brak wpisów</div>');
+    var label = d.toLocaleDateString(s.locale, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    label = label.charAt(0).toUpperCase() + label.slice(1);
+    side.innerHTML = '<h3>' + rEsc(label) + '</h3>' + (items.length
+      ? items.map(function (item) {
+          return '<div class="ruthy-preview-row"><span class="ruthy-mini-dot" style="background:' +
+            (R_PREVIEW_COLORS[item.type] || '#999') + '"></span><span>' +
+            (item.time ? rEsc(item.time) + ' · ' : '') +
+            rEsc(s.previewTypes[item.type] || '') + ' · ' + rEsc(item.label) +
+            ' · ' + rEsc(personName(item.personId)) + '</span></div>';
+        }).join('')
+      : '<div class="ruthy-preview-empty">' + rEsc(s.previewEmpty) + '</div>');
   }
 });
 $('live-zoom').addEventListener('input',function(){ var lp=$('live-image-preview'); if(lp){lp.style.maxWidth=this.value+'px'; lp.style.maxHeight=(this.value*0.8)+'px';} });
