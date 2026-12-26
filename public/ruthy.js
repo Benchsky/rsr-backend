@@ -209,7 +209,7 @@
     var src = input || {};
     var byDate = {};
     function bucket(date) {
-      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], period: [], scans: [], notes: [], meals: [] };
+      if (!byDate[date]) byDate[date] = { date: date, glucose: [], bloodPressure: [], care: [], daily: [], doses: [], appointments: [], activities: [], period: [], scans: [], notes: [], meals: [] };
       return byDate[date];
     }
     // Only readings the user agreed to show appear in the calendar;
@@ -236,6 +236,9 @@
     });
     (src.appointments || []).forEach(function (r) {
       var a = normaliseAppointment(r); if (a) bucket(a.date).appointments.push(a);
+    });
+    (src.activities || []).forEach(function (r) {
+      var a = normaliseActivity(r); if (a) bucket(a.date).activities.push(a);
     });
     (src.daily || []).forEach(function (r) {
       var d = normaliseDailyEntry(r); if (d) bucket(d.date).daily.push(d);
@@ -429,6 +432,21 @@
       personId: cleanPersonId(input.personId),
     };
   }
+  // Walk / Fit is an Activity, not a doctor appointment.
+  function normaliseActivity(input) {
+    if (!input || typeof input !== 'object' || !isDateString(input.date)) return null;
+    var title = cleanText(input.title, 100);
+    if (!title) return null;
+    return {
+      id: cleanText(input.id, 64) || ('act' + Date.now()),
+      personId: cleanPersonId(input.personId),
+      date: input.date,
+      time: isTimeString(input.time) ? input.time : '',
+      title: title,
+      note: cleanText(input.note, 300),
+      category: 'fit',
+    };
+  }
   function sortedAppointments(list) {
     return (Array.isArray(list) ? list : []).map(normaliseAppointment).filter(Boolean)
       .sort(function (a, b) {
@@ -545,6 +563,8 @@
     var doses = src.doses || [];
     var reminders = sortedReminders(src.reminders || []);
     var appts = sortedAppointments(src.appointments || []);
+    var activities = (src.activities || []).map(normaliseActivity).filter(Boolean)
+      .sort(function (a, b) { return a.date.localeCompare(b.date) || a.time.localeCompare(b.time); });
     var days = groupByDay(src);
     var dayByDate = {};
     days.forEach(function (d) { dayByDate[d.date] = d; });
@@ -556,6 +576,7 @@
         if (day.glucose.length) add('glucose');
         if (day.bloodPressure.length) add('bp');
         if (day.appointments.length) add('appointments');
+        if (day.activities && day.activities.length) add('activity');
         if (day.care.length) add('care');
         if (day.daily.length) add('daily');
         if (day.period.length) add('period');
@@ -578,6 +599,9 @@
     });
     appts.filter(function (a) { return a.date === today; }).forEach(function (a) {
       items.push({ type: 'appointments', time: a.time, label: a.title, personId: a.personId, doctorType: a.doctorType });
+    });
+    activities.filter(function (a) { return a.date === today; }).forEach(function (a) {
+      items.push({ type: 'activity', time: a.time, label: a.title, personId: a.personId });
     });
     var day = dayByDate[today];
     if (day) {
@@ -670,6 +694,7 @@
     doseStatusForDate: doseStatusForDate,
     applyDoseToStock: applyDoseToStock,
     normaliseAppointment: normaliseAppointment,
+    normaliseActivity: normaliseActivity,
     sortedAppointments: sortedAppointments,
     upcomingAppointments: upcomingAppointments,
     addDays: addDays,
