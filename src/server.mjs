@@ -136,7 +136,7 @@ not written to disk or logged by the RSR backend. Please do not upload
 images containing personal data, such as your name, date of birth, or
 patient identifiers.</p>
 
-<h2>Ruthy — health assistant: test results and care routines</h2>
+<h2>Ruthy — care assistant: test results and care routines</h2>
 <p>Ruthy is the care-routine side of RSR: glucose and blood pressure diaries,
 reminders, a medication calendar (your own schedule and stock count),
 doctor appointments and examinations, care checks (teeth colour/smile, skin,
@@ -145,12 +145,15 @@ kept for each family member), period diary entries, quick calendar notes and sca
 choose to add to the calendar (the image-kind heading and summary only —
 the photo itself is not stored in the calendar entry). All Ruthy entries,
 including family profiles, period data and care-check photos, are stored
-only in your browser or on your device, never
-on our server, and care-check photos are never uploaded. Reminders are an
+in your browser or on your device. If you create an account and log in,
+they are also synchronised to your account (stored with our account
+provider, Supabase, in Ireland) so you can use them on another device;
+logging out stops syncing, and entries stay on the device. Care-check
+photos are only uploaded as part of that account sync if you log in. Reminders are an
 in-app list only; no push notifications are sent. Ruthy gives no diagnosis
 and no medication or dose advice.</p>
-<p>Glucose and blood pressure readings you enter or confirm are stored only in your browser or
-on your device, never on our server. If you photograph a handwritten note,
+<p>Glucose and blood pressure readings you enter or confirm are stored in your browser or
+on your device, and in your account if you log in to sync. If you photograph a handwritten note,
 the photo is sent the same way as a scan photo (via the RSR backend to
 OpenAI, metadata stripped, not stored) so the readings can be read back to
 you for checking; nothing is saved until you confirm the values. The same
@@ -177,7 +180,8 @@ on our server.</p>
 <p>On the website, Previous results — including a smaller copy of each
 photo and its description — are stored only in your browser
 (localStorage, up to the 20 most recent results) so you can reopen them.
-They are not stored on our server. You can delete a single result or all
+They are not stored on our server unless you log in, in which case they
+are synchronised to your account as described above. You can delete a single result or all
 of them at any time in Previous results; clearing your browser data also
 removes them. In the mobile app, descriptions you save are stored only on
 your device, you can delete them in the app at any time, and deleting the
@@ -185,8 +189,10 @@ app removes them. Your language choice and your consent choice are also
 remembered only on your device or in your browser.</p>
 
 <h2>What we do not do</h2>
-<p>We do not ask for an account and we do not collect your name or
-location. An email address is only received if you choose to include one
+<p>An account is optional and only used to synchronise your entries
+between devices; we do not collect your name or location. Your account
+email address is held by our account provider (Supabase) for login, and
+login emails are sent through Resend. An email address is also received if you choose to include one
 in a problem report. We do not use advertising or tracking, and we do not
 sell data.</p>
 
@@ -200,7 +206,7 @@ function sendHtml(res, status, html, extraHeaders = {}) {
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Content-Length': Buffer.byteLength(html),
-    'Cache-Control': 'public, max-age=3600',
+    'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
     ...extraHeaders,
   });
@@ -565,7 +571,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
         const lang = ['en','pl','ga'].includes(rawBody.language) ? rawBody.language : 'en';
         const chatToday = /^\d{4}-\d{2}-\d{2}$/.test(rawBody.today || '') ? rawBody.today : new Date().toISOString().slice(0,10);
         const prompt = [
-          'You are Ruthy, a friendly health-calendar assistant in an educational app.',
+          'You are Ruthy, a friendly care assistant who manages the care calendar in an educational app.',
           'Reply in language code: ' + lang + ' (pl=Polish, ga=Irish, en=English).',
           'Today is ' + chatToday + '. Resolve relative dates from today.',
           'You DO have access to the calendar summary below and the last analysed image description if included. Answer from it; never say you have no access.',
