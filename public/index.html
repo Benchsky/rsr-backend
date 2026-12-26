@@ -5776,11 +5776,11 @@ $('live-file').addEventListener('change', function(){
     // Phone photos are often >8 MB / HEIC and the server rejects them raw:
     // shrink to a readable JPEG first, retry once smaller if still rejected.
     downscaleImage(reader.result, 1600, 0.85).then(function(small){
-      return postJson('/v1/extract-medications', { imageDataUrl: small, language: language, consent: true })
+      return postJson('/v1/extract-medications', { imageDataUrl: small, language: language })
         .catch(function(err){
           if (err && (err.status === 413 || err.status === 400)) {
             return downscaleImage(reader.result, 1024, 0.75).then(function(smaller){
-              return postJson('/v1/extract-medications', { imageDataUrl: smaller, language: language, consent: true });
+              return postJson('/v1/extract-medications', { imageDataUrl: smaller, language: language });
             });
           }
           throw err;
