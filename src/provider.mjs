@@ -359,7 +359,7 @@ export function buildBloodPressureExtractPrompt(language = 'en') {
  * before anything is saved. Transcription only — never advise on doses,
  * never invent a medication, dose, time or quantity.
  */
-export function buildMedicationsExtractPrompt(language = 'en') {
+export function buildMedicationsExtractPrompt(language = 'en', today = new Date().toISOString().slice(0, 10)) {
   return [
     'This photo may show doctor recommendations, a prescription, a discharge',
     'note, a handwritten glucose/blood-pressure diary page or a medication',
@@ -404,7 +404,8 @@ export function buildMedicationsExtractPrompt(language = 'en') {
     'and confidence "low", "medium" or "high" for how clearly that medication',
     'is written (unclear handwriting or ambiguous digits must be "low").',
     'Glucose readings: date YYYY-MM-DD (a written 19.12 means 19 December',
-    'of the current year unless a year is written), time HH:MM or null,',
+    'of the current year (today is ' + today + ') unless a year is written),',
+    'time HH:MM or null,',
     'value, unit mg/dl or mmol/l, context fasting/before_meal/after_meal/',
     'evening/other (fasting in English or Polish na czczo = fasting;',
     'evening/wieczorem = evening), tags only from exercise/alcohol/',
