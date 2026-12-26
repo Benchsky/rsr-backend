@@ -635,7 +635,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
               prompt: buildMedicationsExtractPrompt(body.language),
               imageBuffer,
               mimeType: body.mimeType,
-              repairHint: 'Medications array only: each medication needs a non-empty name, doseText string, times array of "HH:MM" clock times only if written, frequency one of daily/weekdays/weekly/every_other_day/every_n_days, days array of weekday numbers 0-6, intervalDays integer, startDate "YYYY-MM-DD" or null, stock number or null, at most 50 medications, and no personal data. Never invent doses, times or quantities.',
+              repairHint: 'Medications, appointments, glucoseReadings and bpReadings arrays, same shape as medication text extraction; glucose value/unit mg/dl or mmol/l/context/date/time, BP systolic/diastolic; no personal data, never invent doses, times, quantities or readings.',
             }, (raw) => validateMedicationsExtract(raw))
           : await callVisionValidated(vision, {
             prompt: buildDescribePrompt(body.scanType, body.style, body.language),
