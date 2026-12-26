@@ -5707,7 +5707,7 @@ function liveDelRefreshCalendar() {
 }
 function liveDelExecute(spec, label) {
   var T = liveDelTexts();
-  livePendingDelete = null;
+  livePendingDelete = null; livePendingTaken = null;
   var ok = false;
   try { ok = rCalDeleteSpec(spec); } catch (e) {}
   if (ok) {
@@ -5732,8 +5732,11 @@ function liveDelCancel() {
 function handleLiveDeleteRequest(raw) {
   liveDetectLang(raw);
   if (window.liveMode === 'xray') return false;
+  // Marking taken is never a deletion, even if the sentence mentions removing.
+  if (liveTakenIntent(raw)) return false;
   var n = liveDelNorm(raw);
   if (!/\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(n)) return false;
+  livePendingTaken = null;
   var T = liveDelTexts();
   var cands = liveDelCandidates(raw);
   if (!cands.length) {
@@ -5810,6 +5813,7 @@ function liveTakenIntent(raw) {
   return /\b(wzialem|wzielam|przyjalem|przyjelam|wzielismy|przyjelismy)\b/.test(n) ||
     /\b(zaznacz|oznacz|mark)\b[^.!?]*\b(wziete|przyjete|jako wziete|jako przyjete|taken)\b/.test(n) ||
     /\b(leki|dawki|tabletki|medications?|doses?)\b[^.!?]*\b(byly przyjete|byly wziete|przyjete|wziete|were taken|taken)\b/.test(n) ||
+    /\b(zostaly|zostala|zostal|zostalo)\b[^.!?]*\b(wziete|przyjete|wzieta|przyjeta|wziety|przyjety)\b/.test(n) ||
     /\b(i took|i have taken|ive taken|mark .* as taken|thog me)\b/.test(n);
 }
 function liveTakenIsAll(raw) {
@@ -5865,8 +5869,9 @@ function liveTakenCandidates(raw) {
       jedenastej:'11:00', dwunastej:'12:00' };
     Object.keys(hourWords).forEach(function (w) { if (new RegExp('\\b' + w + '\\b').test(n)) wantedTime = hourWords[w]; });
   }
-  var stop = ('zaznacz oznacz ze wzialem wzielam przyjalem przyjelam wziete przyjete jako leki lek dawke dawki tabletki ' +
+  var stop = ('zaznacz zaznaczyc oznacz oznaczyc ze wzialem wzielam przyjalem przyjelam wziete przyjete jako leki lek dawke dawki tabletki ' +
     'dzisiaj dzis jutro wczoraj rano wieczorem kalendarzu kalendarza prosze vitamin witamina mark taken medication dose doses ' +
+    'zostaly zostala zostal byly byla byl mozesz moze powiedziec teraz czy oraz tez juz ladnie przeczytalas przeczytales ' +
     'today tomorrow yesterday morning evening please have took').split(' ');
   var tokens = n.replace(/[^a-z0-9: ]/g, ' ').split(/\s+/).filter(function (w) {
     return (w.length >= 3 || w === 'd') && stop.indexOf(w) < 0 && !/^\d{1,2}:\d{2}$/.test(w) && !/^20\d{2}$/.test(w);
@@ -5881,13 +5886,29 @@ function liveTakenCandidates(raw) {
     });
     if (tokens.length && !hits) return null;
     if (wantedTime && d.time !== wantedTime) return null;
+    d._hits = hits;
     d._score = hits * 2 + (wantedTime ? 3 : 0);
     return d;
   }).filter(Boolean);
-  scored.sort(function (a, b) { return b._score - a._score || a.time.localeCompare(b.time); });
-  if (scored.length && tokens.length) {
-    var top = scored[0]._score;
-    scored = scored.filter(function (d) { return d._score >= top - 1; });
+  scored.sort(function (a, b) { return a.time.localeCompare(b.time) || b._score - a._score; });
+  // Keep EVERY named medication: "Apap i witamina D zostały wzięte" must
+  // mark both. (The old top-score filter dropped the lower-scoring med.)
+  var distinct = {};
+  scored.forEach(function (d) { distinct[d.medId] = true; });
+  if (Object.keys(distinct).length > 1 && !wantedTime) {
+    // Several meds named, no time given: one dose per med — the latest
+    // dose whose time has come (never a future evening dose as well).
+    var nowMin = new Date().getHours() * 60 + new Date().getMinutes() + 15;
+    var byMed = {};
+    scored.forEach(function (d) {
+      var cur = byMed[d.medId];
+      var mins = parseInt(d.time.slice(0, 2), 10) * 60 + parseInt(d.time.slice(3, 5), 10);
+      if (!cur) { byMed[d.medId] = d; return; }
+      var curMins = parseInt(cur.time.slice(0, 2), 10) * 60 + parseInt(cur.time.slice(3, 5), 10);
+      if (mins <= nowMin && (curMins > nowMin || mins > curMins)) byMed[d.medId] = d;
+    });
+    scored = Object.keys(byMed).map(function (k) { return byMed[k]; })
+      .sort(function (a, b) { return a.time.localeCompare(b.time); });
   }
   return { all:false, date:date, list:scored.slice(0, 6) };
 }
@@ -5900,7 +5921,7 @@ function liveTakenCleanTranscript() {
 }
 function liveTakenExecute(list) {
   var T = liveTakenTexts();
-  livePendingTaken = null;
+  livePendingTaken = null; livePendingDelete = null;
   var meds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
   var log = rLoad(R_KEYS.doses);
   var done = [], already = [], tooEarly = [];
@@ -5942,6 +5963,8 @@ function liveTakenCancel() {
 function handleLiveTakenRequest(raw) {
   liveDetectLang(raw);
   if (window.liveMode === 'xray' || !liveTakenIntent(raw)) return false;
+  // A stale pending delete must never hijack the confirmation of this.
+  livePendingDelete = null;
   var T = liveTakenTexts();
   var found = liveTakenCandidates(raw);
   var list = found.list || [];
@@ -5986,6 +6009,26 @@ function handleLiveTakenRequest(raw) {
     livePendingTaken = { list: list, allToday: false };
     liveAddText('ruthy', T.ask + list[0].label + '?'); liveCurRuthy = null;
     liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.ask + list[0].label + '?') + '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
+      '<button type="button" data-live-taken="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.mark) + '</button>' +
+      '<button type="button" data-live-taken-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button></div>');
+  } else if (list.every(function (d) { return d._hits > 0; }) &&
+             list.some(function (d) { return d.medId !== list[0].medId; })) {
+    // Two or more different named medications: confirm marking all of them.
+    var elig = list.filter(function (d) { return d.status !== 'taken' && !rDoseTooEarly(d.date, d.time); });
+    var late = list.filter(function (d) { return d.status !== 'taken' && rDoseTooEarly(d.date, d.time); });
+    if (!elig.length) {
+      livePendingTaken = null;
+      liveAddText('ruthy', list.every(function (d) { return d.status === 'taken'; })
+        ? T.already + list.map(function (d) { return d.label; }).join('; ') + '.'
+        : T.ask + list.map(function (d) { return d.label; }).join('; ') + '?' + T.later);
+      liveCurRuthy = null; liveDelRefreshCalendar(); return true;
+    }
+    livePendingTaken = { list: elig, allToday: false };
+    var askMulti = T.ask + elig.map(function (d) { return d.time + ' ' + d.name; }).join('; ') + '?' +
+      (late.length ? T.later : '');
+    liveAddText('ruthy', askMulti); liveCurRuthy = null;
+    liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(askMulti) + '</div>' +
       '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
       '<button type="button" data-live-taken="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.mark) + '</button>' +
       '<button type="button" data-live-taken-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button></div>');
@@ -6273,8 +6316,8 @@ function saveLiveAttachment() {
 }
 $('live-confirm-btn').addEventListener('click', function () {
   if (window.liveAttachmentPending) { saveLiveAttachment(); return; }
-  if (livePendingDelete && livePendingDelete.spec) { var pd = livePendingDelete; liveDelExecute(pd.spec, pd.label); return; }
   if (livePendingTaken && !livePendingTaken.choose) { var pt = livePendingTaken; liveTakenExecute(pt.list); return; }
+  if (livePendingDelete && livePendingDelete.spec) { var pd = livePendingDelete; liveDelExecute(pd.spec, pd.label); return; }
   var said = $('live-user-text').textContent.trim();
   if (window.liveMode !== 'xray' && liveTakenIntent(said)) { handleLiveTakenRequest(said); return; } if(window.liveMode==='xray'){ show(window.liveFromResult ? 'result' : 'home'); return; }
   var box = $('live-calendar'); box.hidden = false;
