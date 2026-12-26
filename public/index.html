@@ -5401,6 +5401,7 @@ function liveAddText(role, text, replace) {
 function liveFinishTurn() { liveCurUser = null; liveCurRuthy = null; liveScroll(); }
 function stopLiveConversation() {
   liveActive = false;
+  if (typeof stopLiveDictation === 'function') stopLiveDictation();
   if (liveProcessor) { try { liveProcessor.disconnect(); } catch (e) {} liveProcessor = null; }
   if (liveSource) { try { liveSource.disconnect(); } catch (e) {} liveSource = null; }
   if (liveStream) { liveStream.getTracks().forEach(function (tr) { tr.stop(); }); liveStream = null; }
@@ -5408,7 +5409,7 @@ function stopLiveConversation() {
   if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
   liveStopPlayback();
   $('live-overlay').hidden = true;
-  var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show(window.liveFromResult ? 'result' : 'home'); return; }
+  var said = ($('live-user-text').textContent + ' ' + $('live-text-input').value).trim(); $('live-text-input').value=''; if(window.liveMode==='xray'){ show(window.liveFromResult ? 'result' : 'home'); return; }
   if (said.length > 3) {
     show('home');
     $('quick-panel').hidden = false;
@@ -5421,10 +5422,11 @@ function stopLiveConversation() {
 }
 $('live-stop').addEventListener('click', stopLiveConversation);
 function sendLiveText() {
+  if (typeof stopLiveDictation === 'function') stopLiveDictation();
   var txt = $('live-text-input').value.trim();
   if (!txt || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
   if (/tylko pisa|tylko odpisy|bez głosu|bez glosu|text only/i.test(txt)) {
-    window.liveMutedFlag = true;
+    window.liveMutedFlag = true; liveMuted = true;
     if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled=false; });
     $('live-mute').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg>'; $('live-mute').style.background='#fde7f1'; $('live-mute').style.color='#d6336c';
     liveStopPlayback();
@@ -5436,11 +5438,62 @@ function sendLiveText() {
 }
 $('live-text-send').addEventListener('click', sendLiveText);
 var liveMuted = true; window.liveMutedFlag=true;
-$('live-voice-toggle').addEventListener('click',function(){window.liveMutedFlag=!window.liveMutedFlag;if(window.liveMutedFlag)liveStopPlayback();this.style.opacity=window.liveMutedFlag?'.45':'1'}); $('live-mute').addEventListener('click', function(){
-  liveMuted = !liveMuted;
-  if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled = !liveMuted; });
-  $('live-mute').innerHTML = liveMuted ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg>' : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'; $('live-mute').style.background = liveMuted ? '#fde7f1' : '#d6336c'; $('live-mute').style.color = liveMuted ? '#d6336c' : '#fff';
-  if (liveMuted) liveStopPlayback(); $('live-orb').style.filter = liveMuted ? 'grayscale(.6) opacity(.65)' : 'none'; $('live-status').textContent = liveMuted ? 'Pisz do Ruthy albo włącz mikrofon' : 'Słucham... mów śmiało';
+var liveDictation = null;
+function setLiveMicIcon(on) {
+  $('live-mute').innerHTML = on ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>' : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg>';
+  $('live-mute').style.background = on ? '#d6336c' : '#fde7f1';
+  $('live-mute').style.color = on ? '#fff' : '#d6336c';
+  $('live-mute').setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function setGeminiMic(on) {
+  liveMuted = !on;
+  if (on) window.liveMicReadyAt = 0;
+  if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled = on; });
+  $('live-orb').style.filter = on ? 'none' : 'grayscale(.6) opacity(.65)';
+}
+function stopLiveDictation() {
+  if (liveDictation) { var rec = liveDictation; liveDictation = null; try { rec.stop(); } catch (e) {} setLiveMicIcon(false); }
+}
+function toggleGeminiMicFallback() {
+  setGeminiMic(liveMuted);
+  setLiveMicIcon(!liveMuted);
+  $('live-status').textContent = liveMuted
+    ? (language === 'pl' ? 'Pisz do Ruthy albo włącz mikrofon' : 'Type to Ruthy or turn the microphone on')
+    : (language === 'pl' ? 'Słucham... mów śmiało' : 'Listening... go ahead');
+}
+$('live-voice-toggle').addEventListener('click', function(){
+  window.liveMutedFlag = !window.liveMutedFlag;
+  this.style.opacity = window.liveMutedFlag ? '.45' : '1';
+  if (window.liveMutedFlag) { liveStopPlayback(); setGeminiMic(false); if (!liveDictation) setLiveMicIcon(false); }
+  else { stopLiveDictation(); setGeminiMic(true); }
+});
+$('live-mute').addEventListener('click', function(){
+  if (liveDictation) { stopLiveDictation(); return; }
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toggleGeminiMicFallback(); return; }
+  setGeminiMic(false);
+  var rec = new SR();
+  rec.lang = language === 'pl' ? 'pl-PL' : language === 'ga' ? 'ga-IE' : 'en-US';
+  rec.interimResults = true; rec.continuous = true;
+  var base = $('live-text-input').value.trim();
+  rec.onresult = function (ev) {
+    var finalText = ''; var interim = '';
+    for (var i = 0; i < ev.results.length; i++) {
+      if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript + ' ';
+      else interim += ev.results[i][0].transcript;
+    }
+    $('live-text-input').value = ((base ? base + ' ' : '') + finalText + interim).trim();
+  };
+  rec.onerror = function (ev) {
+    var wasDictating = !!liveDictation;
+    liveDictation = null; setLiveMicIcon(false);
+    if (wasDictating && ev && ev.error !== 'aborted' && ev.error !== 'no-speech') toggleGeminiMicFallback();
+  };
+  rec.onend = function () { if (liveDictation === rec) { liveDictation = null; setLiveMicIcon(false); } };
+  liveDictation = rec;
+  setLiveMicIcon(true);
+  $('live-status').textContent = language === 'pl' ? 'Dyktuj... tekst pojawi się w polu poniżej' : 'Dictate... text will appear in the field below';
+  try { rec.start(); } catch (e) { liveDictation = null; setLiveMicIcon(false); toggleGeminiMicFallback(); }
 });
 $('live-file').addEventListener('change', function(){
   var f = $('live-file').files[0]; if (!f) return;
@@ -5544,6 +5597,8 @@ $('r-chat-live').addEventListener('click', function () {
   if (!$('r-chat-consent').checked) { $('r-chat-status').textContent = t.needConsent; return; }
   try { localStorage.setItem('rsr-ai-consent', '1'); } catch (e) {}
   $('live-overlay').hidden = false;
+  stopLiveDictation(); setGeminiMic(false); setLiveMicIcon(false);
+  window.liveMutedFlag = true; $('live-voice-toggle').style.opacity = '.45';
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
@@ -5562,6 +5617,7 @@ $('r-chat-live').addEventListener('click', function () {
   .then(function (cfg) {
     if (!liveActive) { if (cfg.stream) cfg.stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
     liveStream = cfg.stream;
+    if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled = !liveMuted; });
     var wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + cfg.token;
     liveWs = new WebSocket(wsUrl);
     liveWs.onopen = function () {
@@ -5583,7 +5639,7 @@ $('r-chat-live').addEventListener('click', function () {
     function handleLiveMessage(raw) {
       var msg;
       try { msg = JSON.parse(raw); } catch (e) { return; }
-      if (msg.setupComplete) { window.liveSetupDone = true; window.liveMicReadyAt = Date.now() + 6000;
+      if (msg.setupComplete) { window.liveSetupDone = true; window.liveMicReadyAt = liveMuted ? Date.now() + 6000 : 0;
         $('live-status').textContent = t.liveListening;
         var opening = null;
         if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
@@ -5594,7 +5650,7 @@ $('r-chat-live').addEventListener('click', function () {
         liveSource = liveCtx.createMediaStreamSource(liveStream);
         liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
         liveProcessor.onaudioprocess = function (e) {
-          if (!liveWs || liveWs.readyState !== WebSocket.OPEN || Date.now() < (window.liveMicReadyAt||0)) return;
+          if (liveMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN || Date.now() < (window.liveMicReadyAt||0)) return;
           var data = liveB64FromPcm16(e.inputBuffer.getChannelData(0), liveCtx.sampleRate);
           liveWs.send(JSON.stringify({ realtimeInput: { audio: { data: data, mimeType: 'audio/pcm;rate=16000' } } }));
         };
