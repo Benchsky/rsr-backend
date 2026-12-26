@@ -602,7 +602,7 @@
       </div>
       <div style="max-width:640px;width:100%;text-align:left">
         <div id="live-status" style="text-align:center" style="font-size:18px;font-weight:600;color:#d6336c;min-height:26px"></div>
-        <div id="live-calendar" hidden class="live-calendar-bubble" style="flex:none;max-width:92%;width:100%;box-sizing:border-box;background:#f2f2f7;border-radius:22px;padding:16px;margin:10px auto 10px 0;text-align:left;overflow:visible"></div>
+        <div id="live-calendar" hidden class="live-calendar-bubble" style="position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:1003;width:calc(100% - 24px);max-width:640px;max-height:calc(100dvh - 190px);overflow-y:auto;box-sizing:border-box;background:#f2f2f7;border-radius:22px;padding:16px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.22)"></div>
         <div id="live-transcript"></div>
         <div id="live-user-text" hidden></div>
         <div id="live-ruthy-text" hidden></div>
@@ -619,7 +619,7 @@
       </div>
       <button type="button" id="live-voice-toggle" aria-label="Głos" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
     </div>
-    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}</style>
+    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -5609,7 +5609,7 @@ $('live-calendar-btn').addEventListener('click', function () {
     box.innerHTML = $('ruthy-home-preview').innerHTML;
     box.hidden = false;
     this.setAttribute('aria-pressed','true');
-    box.scrollIntoView({behavior:'smooth',block:'start'});
+    
   } else {
     box.hidden = true;
     this.setAttribute('aria-pressed','false');
