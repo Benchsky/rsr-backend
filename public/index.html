@@ -1588,10 +1588,7 @@ function renderRuthyHomePreview() {
   }
   var side = '<div class="ruthy-preview-side"><h3>' + fEsc((window.rPreviewSelected&&window.rPreviewSelected!==today)?window.rPreviewSelected:s.previewToday) + '</h3>';
   if (preview.today.length) {
-    side += preview.today.slice(0, 3).map(function (item) { return row(item, ''); }).join('');
-    if (preview.today.length > 3) {
-      side += '<div class="ruthy-preview-next">' + fEsc(s.previewMore(preview.today.length - 3)) + '</div>';
-    }
+    side += preview.today.map(function (item) { return row(item, ''); }).join('');
   } else {
     side += '<div class="ruthy-preview-empty">' + fEsc(s.previewEmpty) + '</div>';
   }
