@@ -597,7 +597,7 @@
 
     <div id="live-overlay" hidden style="position:fixed;inset:0;z-index:1001;background:#fff;flex-direction:column;align-items:center;justify-content:flex-start;gap:16px;overflow-y:auto;padding:48px 20px 120px">
       <img id="live-image-preview" alt="" hidden style="max-width:320px;max-height:240px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.18)">
-      <input type="range" id="live-zoom" hidden min="240" max="900" value="420" style="width:240px"><div id="live-orb" style="width:150px;height:150px;aspect-ratio:1;flex:none;border-radius:50%;margin-top:0;position:sticky;top:8px;z-index:5;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite">
+      <input type="range" id="live-zoom" hidden min="240" max="900" value="420" style="width:240px"><div id="live-orb" style="width:150px;height:150px;aspect-ratio:1;flex:none;border-radius:50%;margin-top:0;position:relative;z-index:1;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite">
         <svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg>
       </div>
       <div style="max-width:640px;width:100%;text-align:left">
@@ -614,7 +614,7 @@
       <div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:1002;width:calc(100% - 24px);display:flex;gap:8px;max-width:640px;width:100%;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
         <label aria-label="Dodaj zdjęcie" title="Dodaj zdjęcie" style="border:0;border-radius:50%;background:#eef7fa;padding:0;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font-size:22px;font-weight:300;line-height:1;color:#333">+</span><input id="live-file" type="file" accept="image/*" hidden></label>
         <button type="button" id="live-mute" aria-label="Mikrofon" style="border:0;border-radius:50%;width:40px;height:40px;flex:none;background:#fde7f1;color:#d6336c;font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg></button>
-        <input id="live-text-input" type="text" placeholder="Napisz do Ruthy…" style="flex:1;border:0;outline:0;padding:4px;font-size:16px;min-width:80px">
+        <input id="live-text-input" type="text" placeholder="Mów do Ruthy…" style="flex:1;border:0;outline:0;padding:4px;font-size:16px;min-width:80px">
         <button type="button" id="live-text-send" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:9px 16px;font-size:16px;font-weight:700">➤</button>
       </div>
       <button type="button" id="live-voice-toggle" aria-label="Głos" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
@@ -1324,6 +1324,14 @@ try {
   var saved = window.localStorage.getItem('rsr-language');
   if (saved === 'en' || saved === 'pl' || saved === 'ga') language = saved;
 } catch (e) { /* storage unavailable */ }
+function liveLang() {
+  if (window.liveLangOverride) return window.liveLangOverride;
+  var l = document.documentElement.lang || language;
+  return (l === 'pl' || l === 'ga') ? l : 'en';
+}
+function liveDetectLang(text) {
+  if (/[ąćęłńóśźż]/i.test(text) || /\b(usun|notatk\w*|dzisiaj|kalendarz\w*|czesc|prosze|spacer)\b/i.test(String(text||'').toLowerCase())) window.liveLangOverride = 'pl';
+}
 var lastResult = null;
 var pendingScanCal = null; // scan result awaiting Add-to-calendar answer
 var scanCalAnsweredKey = null; // result key already answered, so language change does not resurrect prompt
@@ -5233,7 +5241,7 @@ function setGuideMode(mode) {
   $('guide-top-ruthy').classList.toggle('active', mode === 'ruthy');
   $('guide-top-xray').classList.toggle('active', mode === 'xray');
   var lp = $('live-image-preview'); if (lp && mode === 'ruthy') lp.hidden = true;
-  $('live-text-input').placeholder = mode === 'xray' ? 'Napisz do X-Ray…' : 'Napisz do Ruthy…';
+  $('live-text-input').placeholder = mode === 'xray' ? 'Mów do X-Ray…' : 'Mów do Ruthy…';
   $('live-orb').style.background = mode === 'xray' ? 'radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)' : 'radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%)';
   $('live-text-send').style.background = mode === 'xray' ? '#0ea6aa' : '#d6336c';
   $('live-confirm-btn').style.background = mode === 'xray' ? '#0ea6aa' : '#d6336c';
@@ -5514,7 +5522,7 @@ function liveDelCandidates(raw) {
       !/wizyt|appointment|spacer|walk|fit/.test(n)) wantedTypes = [];
   var stop = ('usun usunac skasuj skasowac wykasuj delete remove cancel kalendarz kalendarza calendar ' +
     'dzisiaj dzis jutro pojutrze wczoraj today tomorrow yesterday na z ze w we do mi prosze please ' +
-    'notatke notatka wizyte wizyta spacer wydarzenie przypomnienie lek leki skan posilek ' +
+    'note notatki notatke notatka wizyte wizyta spacer wydarzenie przypomnienie lek leki skan posilek ' +
     'poniedzialek wtorek sroda srode czwartek piatek sobota sobote niedziela niedziele ' +
     'monday tuesday wednesday thursday friday saturday sunday o godzinie godzina').split(' ');
   var tokens = n.replace(/[^a-z0-9: ]/g, ' ').split(/\s+/).filter(function (w) {
@@ -5532,7 +5540,7 @@ function liveDelCandidates(raw) {
     tokens.forEach(function (w) {
       if (hay.indexOf(w) >= 0 || hay.indexOf(w.slice(0, Math.max(4, w.length - 2))) >= 0) hits++;
     });
-    if (tokens.length && !hits) return null;
+    if (tokens.length && !hits && !wantedTypes.length) return null;
     score += hits * 2;
     if (!wantedDate && e.date === liveDelToday(0)) score += 1;
     e._score = score;
@@ -5546,12 +5554,12 @@ function liveDelCandidates(raw) {
   return (tokens.length || wantedTime) ? best.slice(0, 6) : scored.slice(0, 6);
 }
 function liveDelTexts() {
-  return language === 'pl'
+  return liveLang() === 'pl'
     ? { ask: 'Czy na pewno usunąć z kalendarza: ', askMany: 'Znalazłam kilka wpisów. Dotknij ten, który mam usunąć:',
         del: 'Usuń', cancel: 'Anuluj', done: 'Usunięte: ', check: '. Sprawdź w kalendarzu — już tego tam nie ma.',
         none: 'Nie znalazłam takiego wpisu w kalendarzu, więc nic nie usunęłam. Sprawdź podgląd kalendarza i powiedz dokładniej, co usunąć.',
         cancelled: 'Dobrze, nic nie usuwam.' }
-    : language === 'ga'
+    : liveLang() === 'ga'
     ? { ask: 'An bhfuil tú cinnte gur mhaith leat é seo a scriosadh ón bhféilire: ', askMany: 'Fuair mé roinnt iontrálacha. Tapáil an ceann le scriosadh:',
         del: 'Scrios', cancel: 'Cealaigh', done: 'Scriosta: ', check: '. Seiceáil an féilire — níl sé ann a thuilleadh.',
         none: 'Ní bhfuair mé iontráil den sórt sin sa bhféilire, mar sin níor scrios mé aon rud.',
@@ -5598,6 +5606,7 @@ function liveDelCancel() {
   liveAddText('ruthy', liveDelTexts().cancelled); liveCurRuthy = null;
 }
 function handleLiveDeleteRequest(raw) {
+  liveDetectLang(raw);
   if (window.liveMode === 'xray') return false;
   var n = liveDelNorm(raw);
   if (!/\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(n)) return false;
@@ -5653,6 +5662,7 @@ function sendLiveText() {
   if (typeof stopLiveDictation === 'function') stopLiveDictation();
   liveSuppressOutputUntil = 0;
   var txt = $('live-text-input').value.trim();
+  liveDetectLang(txt);
   if (!txt) return;
   if ((!liveWs || liveWs.readyState !== WebSocket.OPEN) && !livePendingDelete && !/\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(txt))) return;
   if (/tylko pisa|tylko odpisy|bez głosu|bez glosu|text only/i.test(txt)) {
@@ -5714,22 +5724,22 @@ function stopGeminiDictationGrace() {
   liveDictationCaptureUntil = Date.now() + 3000;
   liveSuppressOutputUntil = Date.now() + 10000;
   setGeminiMic(false); setLiveMicIcon(false);
-  $('live-status').textContent = language === 'pl' ? 'Kończę dyktowanie…' : language === 'ga' ? 'Ag críochnú an deachtú…' : 'Finishing dictation…';
+  $('live-status').textContent = liveLang() === 'pl' ? 'Kończę dyktowanie…' : liveLang() === 'ga' ? 'Ag críochnú an deachtú…' : 'Finishing dictation…';
   if (liveDictationTimer) clearTimeout(liveDictationTimer);
   liveDictationTimer = setTimeout(function () {
     liveDictationTimer = null; liveDictationCaptureUntil = 0;
     window.liveMutedFlag = liveDictationPrevMutedFlag;
     $('live-status').textContent = $('live-text-input').value.trim()
-      ? (language === 'pl' ? 'Tekst gotowy — sprawdź i wyślij strzałką' : language === 'ga' ? 'Téacs réidh — seiceáil agus seol é' : 'Text ready — check it and tap send')
-      : (language === 'pl' ? 'Nie usłyszałam tekstu — spróbuj jeszcze raz' : language === 'ga' ? 'Níor chuala mé téacs — bain triail eile as' : 'No text heard — please try again');
+      ? (liveLang() === 'pl' ? 'Tekst gotowy — sprawdź i wyślij strzałką' : liveLang() === 'ga' ? 'Téacs réidh — seiceáil agus seol é' : 'Text ready — check it and tap send')
+      : (liveLang() === 'pl' ? 'Nie usłyszałam tekstu — spróbuj jeszcze raz' : liveLang() === 'ga' ? 'Níor chuala mé téacs — bain triail eile as' : 'No text heard — please try again');
   }, 3000);
 }
 function toggleGeminiMicFallback() {
   setGeminiMic(liveMuted);
   setLiveMicIcon(!liveMuted);
   $('live-status').textContent = liveMuted
-    ? (language === 'pl' ? 'Pisz do Ruthy albo włącz mikrofon' : 'Type to Ruthy or turn the microphone on')
-    : (language === 'pl' ? 'Słucham... mów śmiało' : 'Listening... go ahead');
+    ? (liveLang() === 'pl' ? 'Pisz do Ruthy albo włącz mikrofon' : 'Type to Ruthy or turn the microphone on')
+    : (liveLang() === 'pl' ? 'Słucham... mów śmiało' : 'Listening... go ahead');
 }
 $('live-voice-toggle').addEventListener('click', function(){
   window.liveMutedFlag = !window.liveMutedFlag;
@@ -5746,11 +5756,11 @@ $('live-mute').addEventListener('click', function(){
   if (liveGeminiDictation) { stopGeminiDictationGrace(); return; }
   if (liveDictation) { stopLiveDictation(); return; }
   if (!liveWs || liveWs.readyState !== WebSocket.OPEN || !window.liveSetupDone) {
-    $('live-status').textContent = language === 'pl' ? 'Łączę… spróbuj za chwilę' : language === 'ga' ? 'Ag ceangal… bain triail as ar ball' : 'Connecting… try again in a moment';
+    $('live-status').textContent = liveLang() === 'pl' ? 'Łączę… spróbuj za chwilę' : liveLang() === 'ga' ? 'Ag ceangal… bain triail as ar ball' : 'Connecting… try again in a moment';
     return;
   }
   if (!liveStream) {
-    $('live-status').textContent = language === 'pl' ? 'Mikrofon niedostępny — możesz pisać' : language === 'ga' ? 'Micreafón ar fáil — is féidir leat clóscríobh' : 'Microphone unavailable — you can type';
+    $('live-status').textContent = liveLang() === 'pl' ? 'Mikrofon niedostępny — możesz pisać' : liveLang() === 'ga' ? 'Micreafón ar fáil — is féidir leat clóscríobh' : 'Microphone unavailable — you can type';
     return;
   }
   if (liveDictationTimer) { clearTimeout(liveDictationTimer); liveDictationTimer = null; }
@@ -5763,24 +5773,24 @@ $('live-mute').addEventListener('click', function(){
   if (liveCtx && liveCtx.state === 'suspended') { try { liveCtx.resume(); } catch (e) {} }
   setGeminiMic(true);
   setLiveMicIcon(true);
-  $('live-status').textContent = language === 'pl' ? 'Dyktuj... tekst pojawi się w polu poniżej. Dotknij mikrofonu, aby skończyć' : language === 'ga' ? 'Deachtaigh... beidh an téacs sa réimse thíos' : 'Dictate... text will appear in the field below. Tap the mic to finish';
+  $('live-status').textContent = liveLang() === 'pl' ? 'Dyktuj... tekst pojawi się w polu poniżej. Dotknij mikrofonu, aby skończyć' : liveLang() === 'ga' ? 'Deachtaigh... beidh an téacs sa réimse thíos' : 'Dictate... text will appear in the field below. Tap the mic to finish';
 });
 $('live-file').addEventListener('change', function(){
   var f = $('live-file').files[0]; if (!f) return;
   $('live-file').value = ''; // allow choosing the same photo again after a failure
   var reader = new FileReader();
-  reader.onerror = function(){ liveAddText('ruthy', language === 'pl' ? 'Nie udało się wczytać zdjęcia. Spróbuj jeszcze raz.' : 'Could not load the photo. Please try again.'); liveCurRuthy = null; };
+  reader.onerror = function(){ liveAddText('ruthy', liveLang() === 'pl' ? 'Nie udało się wczytać zdjęcia. Spróbuj jeszcze raz.' : 'Could not load the photo. Please try again.'); liveCurRuthy = null; };
   reader.onload = function(){
     var lp=$('live-image-preview'); if(lp){lp.src=reader.result;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';}
-    liveAddText('ruthy', language === 'pl' ? 'Czytam załącznik…' : language === 'ga' ? 'Ag léamh an cheangaltáin…' : 'Reading the attachment…'); liveCurRuthy = null;
+    liveCurRuthy = null; liveAddText('ruthy', liveLang() === 'pl' ? 'Czytam załącznik…' : liveLang() === 'ga' ? 'Ag léamh an cheangaltáin…' : 'Reading the attachment…'); liveCurRuthy = null;
     // Phone photos are often >8 MB / HEIC and the server rejects them raw:
     // shrink to a readable JPEG first, retry once smaller if still rejected.
     downscaleImage(reader.result, 1600, 0.85).then(function(small){
-      return postJson('/v1/extract-medications', { imageDataUrl: small, language: language })
+      return postJson('/v1/extract-medications', { imageDataUrl: small, language: liveLang() })
         .catch(function(err){
           if (err && (err.status === 413 || err.status === 400)) {
             return downscaleImage(reader.result, 1024, 0.75).then(function(smaller){
-              return postJson('/v1/extract-medications', { imageDataUrl: smaller, language: language });
+              return postJson('/v1/extract-medications', { imageDataUrl: smaller, language: liveLang() });
             });
           }
           throw err;
@@ -5792,28 +5802,51 @@ $('live-file').addEventListener('change', function(){
       try { renderQuickConfirm(); } catch (e) {}
       var parts = quickPending.meds.map(function(m){return m.name+' '+((m.times||[]).join(', '))})
         .concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title}))
-        .concat(quickPending.glucose.map(function(g){return 'Cukier '+(g.value||'')+' '+(g.unit||'')}))
+        .concat(quickPending.glucose.map(function(g){return 'Cukier '+(g.date||'')+' '+(g.time||'')+' '+(g.value||'')+' '+(g.unit||'mg/dl')+(g.context?' ('+g.context+')':'')}))
         .concat(quickPending.bp.map(function(b){return 'Ciśnienie '+b.systolic+'/'+b.diastolic}));
-      var found = parts.join('; ') || (language === 'pl' ? 'nie znaleziono leków ani wpisów do kalendarza' : 'no medications or calendar entries found');
+      var found = parts.join('; ') || (liveLang() === 'pl' ? 'nie znaleziono leków ani wpisów do kalendarza' : 'no medications or calendar entries found');
       var box=$('live-calendar'); box.hidden=false;
-      box.textContent=(language === 'pl' ? 'Z załącznika: ' : 'From the attachment: ')+found+(language === 'pl' ? ' — możesz poprawić w rozmowie, potem kliknij Zatwierdź i dodaj.' : ' — you can correct it in the conversation, then tap confirm.');
-      liveAddText('ruthy', (language === 'pl' ? 'Z załącznika odczytałam: ' : 'From the attachment I read: ')+found+'.'); liveCurRuthy = null;
+      window.liveAttachmentPending = parts.length > 0;
+      box.innerHTML='';
+      var info=document.createElement('div');
+      info.textContent=(liveLang() === 'pl' ? 'Z załącznika: ' : 'From the attachment: ')+found+(parts.length ? (liveLang() === 'pl' ? ' — zatwierdź, aby zapisać w kalendarzu.' : ' — confirm to save to the calendar.') : '');
+      box.appendChild(info);
+      if (parts.length) {
+        var saveBtn=document.createElement('button'); saveBtn.type='button';
+        saveBtn.textContent = liveLang() === 'pl' ? 'Zatwierdź i dodaj do kalendarza' : 'Confirm and add to calendar';
+        saveBtn.style.cssText='margin-top:12px;border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
+        saveBtn.onclick=function(){ saveLiveAttachment(); };
+        box.appendChild(saveBtn);
+      }
+      liveCurRuthy = null; liveAddText('ruthy', (liveLang() === 'pl' ? 'Z załącznika odczytałam: ' : 'From the attachment I read: ')+found+'.'); liveCurRuthy = null;
       if (liveWs && liveWs.readyState === WebSocket.OPEN) {
         liveWs.send(JSON.stringify({ clientContent:{ turns:[{role:'user',parts:[{text:'Użytkownik wysłał zdjęcie załącznika. Odczytano: '+found+'. Przeczytaj to na głos, zapytaj czy wszystko się zgadza i pozwól poprawiać na bieżąco.'}]}], turnComplete:true } }));
       }
     }).catch(function(err){
       var msg = err && err.code === 'daily_limit_reached'
-        ? (language === 'pl' ? 'Dzienny limit odczytów został wykorzystany. Spróbuj jutro.' : 'The daily reading limit has been reached. Please try tomorrow.')
-        : (language === 'pl' ? 'Nie udało się odczytać załącznika' : 'Could not read the attachment') +
+        ? (liveLang() === 'pl' ? 'Dzienny limit odczytów został wykorzystany. Spróbuj jutro.' : 'The daily reading limit has been reached. Please try tomorrow.')
+        : (liveLang() === 'pl' ? 'Nie udało się odczytać załącznika' : 'Could not read the attachment') +
           (err && err.message ? ' ('+err.message+')' : '') +
-          (language === 'pl' ? '. Spróbuj jeszcze raz, najlepiej wyraźniejsze zdjęcie.' : '. Please try again with a clearer photo.');
+          (liveLang() === 'pl' ? '. Spróbuj jeszcze raz, najlepiej wyraźniejsze zdjęcie.' : '. Please try again with a clearer photo.');
       liveAddText('ruthy', msg); liveCurRuthy = null;
     });
   };
   reader.readAsDataURL(f);
 });
 $('live-text-input').addEventListener('keydown', function(e){ if(e.key==='Enter') sendLiveText(); });
+function saveLiveAttachment() {
+  if (!window.liveAttachmentPending || !quickPending) return;
+  window.liveAttachmentPending = false;
+  $('quick-save').click();
+  setTimeout(function(){
+    try { renderRuthyHomePreview(); $('live-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('live-calendar').hidden=false; } catch(e){}
+    liveCurRuthy = null;
+    liveAddText('ruthy', liveLang() === 'pl' ? 'Zapisane w kalendarzu. Sprawdź podgląd kalendarza.' : 'Saved to the calendar. Check the calendar preview.');
+    liveCurRuthy = null;
+  }, 500);
+}
 $('live-confirm-btn').addEventListener('click', function () {
+  if (window.liveAttachmentPending) { saveLiveAttachment(); return; }
   if (livePendingDelete && livePendingDelete.spec) { var pd = livePendingDelete; liveDelExecute(pd.spec, pd.label); return; }
   var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show(window.liveFromResult ? 'result' : 'home'); return; }
   var box = $('live-calendar'); box.hidden = false;
@@ -5885,7 +5918,7 @@ $('live-calendar-btn').addEventListener('click', function () {
 });
 $('xray-live').addEventListener('click', function(){
   var resultText = document.querySelector('#result') ? document.querySelector('#result').innerText.slice(0,4000) : '';
-  window.liveFromResult = true; window.guideGreeting = null; setGuideMode('xray'); window.xrayLiveContext = 'Result: ' + resultText; var ri=document.getElementById('result-image'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; var lp2=$('live-image-preview'); if(lp2) lp2.hidden=false; $('live-text-input').placeholder='Napisz do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
+  window.liveFromResult = true; window.guideGreeting = null; setGuideMode('xray'); window.xrayLiveContext = 'Result: ' + resultText; var ri=document.getElementById('result-image'); var lp=$('live-image-preview'); if(ri&&lp){lp.src=ri.src;lp.hidden=false;$('live-orb').style.width='84px';$('live-orb').style.height='84px';$('live-orb').style.width='84px';$('live-orb').style.height='84px';} window.liveMode='xray'; var lp2=$('live-image-preview'); if(lp2) lp2.hidden=false; $('live-text-input').placeholder='Mów do X-Ray…'; $('live-orb').style.background='radial-gradient(circle at 35% 30%,#ffffff 0,#bfeef0 28%,#35b8bc 62%,#0e7c80 100%)'; $('live-text-send').style.background='#0ea6aa'; $('live-confirm-btn').style.background='#0ea6aa'; $('live-status').style.color='#0e7c80';
   $('r-chat-consent').checked = true;
   $('r-chat-live').click();
 });
