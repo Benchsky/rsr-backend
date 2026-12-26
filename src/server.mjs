@@ -253,7 +253,7 @@ function sendAsset(res, asset, extraHeaders = {}) {
   res.writeHead(200, {
     'Content-Type': asset.contentType,
     'Content-Length': asset.body.length,
-    'Cache-Control': 'public, max-age=3600',
+    'Cache-Control': /text\/html|javascript/.test(asset.contentType) ? 'no-cache' : 'public, max-age=3600',
     'X-Content-Type-Options': 'nosniff',
     ...extraHeaders,
   });
