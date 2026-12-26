@@ -24,7 +24,7 @@
   .logo-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; }
   .logo-line { display:flex; align-items:center; justify-content:center; }
   .logo { width:144px; height:144px; border-radius:32px; animation:rsr-spin 16s ease-in-out infinite; }
-  .ray { font-family:'Comic Sans MS','Chalkboard SE',cursive; font-size:44px; font-weight:700; letter-spacing:-1px; color:#000; margin-left:6px;
+  .ray { font-family:'Comic Sans MS','Chalkboard SE',cursive; font-size:44px; font-weight:700; letter-spacing:-1px; color:#000; margin-left:6px; transform:translateY(-9px);
          opacity:0; max-width:0; overflow:hidden; white-space:nowrap; animation:rsr-ray 16s ease-in-out infinite; }
   @keyframes rsr-spin {
     0%,8% { transform:rotate(0deg); }
@@ -45,14 +45,14 @@
          font-size:clamp(24px,6vw,32px); font-weight:700; color:#f28bb4; line-height:36px; height:36px; margin-top:-44px;
          opacity:0; white-space:nowrap; animation:rsr-ruthy-logo 16s ease-in-out infinite; }
   @keyframes rsr-ruthy-logo {
-    0%,44% { opacity:0; transform:translate(78px,6px); }
-    54%,66% { opacity:1; transform:translate(78px,0); }
-    74%,100% { opacity:0; transform:translate(78px,6px); }
+    0%,44% { opacity:0; transform:translate(78px,-3px); }
+    54%,66% { opacity:1; transform:translate(78px,-9px); }
+    74%,100% { opacity:0; transform:translate(78px,-3px); }
   }
   @media (prefers-reduced-motion: reduce) {
     .logo-row { height:180px; }
     .logo, .ray, .ruthy-logo { animation:none; }
-    .ray { opacity:1; max-width:130px; } .ruthy-logo { opacity:1; transform:translate(78px,0); }
+    .ray { opacity:1; max-width:130px; } .ruthy-logo { opacity:1; transform:translate(78px,-9px); }
   }
   .xray-frame { background:#fff;box-shadow:0 12px 32px rgba(14,124,128,.12);border:0; border-radius:24px; padding:18px; margin-top:4px; }
   .xray-frame .scan-type { margin-top:0; text-align:center; }
