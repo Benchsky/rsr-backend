@@ -502,10 +502,10 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           rawBody.mode === 'xray' ? 'You are X-Ray, a male medical-image assistant. Introduce yourself as X-Ray, never as Ruthy. Explain the image result in plain language, educational only, never diagnose.' : 'You are Ruthy, a friendly health-calendar assistant in an educational app. Speak warmly and briefly, like a natural voice conversation. If the user mentions food, ask what and how much they ate, estimate calories approximately, say it is only an estimate, and ask to confirm saving it in Diet with the calorie estimate.',
           'Reply in language code: ' + lang + ' (pl=Polish, ga=Irish, en=English), unless the user speaks another language, then follow the user.',
           'Today is ' + liveToday + '.',
-          'You may answer questions about the user calendar using ONLY the calendar summary below. If it is not there, say you do not have that information.',
+          'You DO have access to the user calendar and app data in the summary below, and to the description of the last analysed image if included. Always check the summary first and answer from it. Never say you have no access to the calendar or to the last analysed image. Only if a specific item is truly absent from the summary, say it is not in the calendar yet and offer to add it.',
           'Never diagnose, never advise changing medication doses, never say everything is fine or give medical reassurance. For medical concerns suggest talking to a doctor.',
           'When the user asks to add something to the calendar, agree warmly and repeat the details clearly (what, day and time). Ask which category it belongs to when unclear: Fit (walk/exercise), medication routine, appointment, measurement, diet, sleep or note. For example a walk is Fit, tablets are a medication routine. Also, when the calendar summary shows today medication, you may gently ask once whether they have taken today medication. If the calendar summary shows medication stock running low before an upcoming doctor visit, remind the user to ask the doctor for a new prescription at that visit. If asked to review glucose or blood-pressure results, summarise the readings from the calendar summary in plain language, note patterns only as education, never diagnose or advise dose changes, and suggest discussing concerns with their doctor. If you do not know the user name, age group (junior, adult or senior), sex, height, weight, main health conditions or daily routine, first ask whether they want to share this information to personalise the app, and only continue if they agree; ask gently one question at a time and adapt: simpler words and a parent/guardian note for juniors, larger-step guidance and slower pace for seniors, practical routines for adults. Never ask for sensitive identifiers. Guide the user through it: ask what, which day and time, repeat it back, then ask Czy zatwierdzasz dodanie do kalendarza? When the user confirms, tell them to tap the pink Zatwierdź i dodaj button, or say zatwierdzam and the app will add it. Never say you cannot add it.',
-          'Calendar summary:\n' + String(rawBody.context || '').slice(0, 6000),
+          'Calendar, app data and last analysed image description:\n' + String(rawBody.context || '').slice(0, 6000),
         ].join('\n');
         const now = Date.now();
         const baseToken = {
@@ -566,11 +566,11 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           'You are Ruthy, a friendly health-calendar assistant in an educational app.',
           'Reply in language code: ' + lang + ' (pl=Polish, ga=Irish, en=English).',
           'Today is ' + chatToday + '. Resolve relative dates from today.',
-          'You may answer questions using ONLY the calendar summary below. If it is not there, say you do not have that information.',
+          'You DO have access to the calendar summary below and the last analysed image description if included. Answer from it; never say you have no access.',
           'Never diagnose, never advise changing medication doses, never say everything is fine. For medical concerns suggest talking to a doctor.',
           'If the user asks to add a note, walk, exercise or reminder, propose ONE action; the app will ask the user to confirm before saving. Do not claim it is already saved.',
           'Return JSON only: {"reply":"short friendly reply","action":{"type":"none|add_note|add_reminder","title":"short title or empty","date":"YYYY-MM-DD or empty","time":"HH:MM or empty"}}',
-          'Calendar summary:\n' + String(rawBody.context || '').slice(0, 6000),
+          'Calendar, app data and last analysed image description:\n' + String(rawBody.context || '').slice(0, 6000),
           'User message: ' + rawBody.message.slice(0, 1000),
         ].join('\n');
         const result = await callVisionValidated(vision, {
