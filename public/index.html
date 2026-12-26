@@ -603,10 +603,7 @@
       <div style="max-width:640px;width:100%;text-align:left">
         <div id="live-status" style="text-align:center" style="font-size:18px;font-weight:600;color:#d6336c;min-height:26px"></div>
         <div id="live-voice-face" hidden style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px" aria-live="polite">
-          <span style="position:relative;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 45%,#f28bb4 100%);display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(214,51,108,.3)">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7a1f45" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".6" fill="#7a1f45"/><circle cx="15" cy="10" r=".6" fill="#7a1f45"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg>
-            <span style="position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#2ecc71;border:2px solid #fff"></span>
-          </span>
+          <span style="width:10px;height:10px;border-radius:50%;background:#2ecc71;flex:none"></span>
           <span id="live-voice-face-label" style="font-weight:700;color:#d6336c">Ruthy · głos połączony</span>
         </div>
         <div id="live-calendar" hidden class="live-calendar-bubble" style="position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:1003;width:calc(100% - 24px);max-width:640px;max-height:calc(100dvh - 190px);overflow-y:auto;box-sizing:border-box;background:#f2f2f7;border-radius:22px;padding:16px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.22)"></div>
@@ -614,11 +611,11 @@
         <div id="live-user-text" hidden></div>
         <div id="live-ruthy-text" hidden></div>
       </div>
-      <div style="position:fixed;top:72px;right:16px;z-index:1002;display:flex;flex-direction:column;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:flex-end;background:transparent;padding:0;border-radius:999px">
+      <div style="position:fixed;top:calc(72px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));z-index:1002;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:flex-end;background:transparent;padding:0;border-radius:999px">
       <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:linear-gradient(180deg,#eef7fa,#ffffff);padding:0;width:48px;height:48px;border-radius:50%"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
       <button type="button" id="live-confirm-btn" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:0;width:48px;height:48px;border-radius:50%;font-size:24px;font-weight:700">✓</button>
       </div>
-      <div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:1002;width:calc(100% - 24px);display:flex;gap:8px;max-width:640px;width:100%;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
+      <div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:1002;width:calc(100% - 24px);display:flex;gap:8px;max-width:640px;box-sizing:border-box;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
         <label aria-label="Dodaj zdjęcie" title="Dodaj zdjęcie" style="border:0;background:transparent;padding:0;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font-size:28px;font-weight:200;line-height:1;color:#111">+</span><input id="live-file" type="file" accept="image/*" hidden></label>
         <button type="button" id="live-mute" aria-label="Mikrofon" style="border:0;border-radius:50%;width:40px;height:40px;flex:none;background:#fde7f1;color:#d6336c;font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg></button>
         <input id="live-text-input" type="text" placeholder="Mów do Ruthy…" style="flex:1;border:0;outline:0;padding:4px;font-size:16px;min-width:80px">
@@ -626,7 +623,7 @@
       </div>
       <button type="button" id="live-voice-toggle" aria-label="Głos" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
     </div>
-    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}</style>
+    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -5370,6 +5367,24 @@ function ruthyChatBubble(text, mine) {
 // ---- Ruthy live conversation (Gemini Live, ephemeral token from our server) ----
 var liveWs = null, liveStream = null, liveCtx = null, liveProcessor = null, liveSource = null;
 var livePlayCtx = null, livePlayAt = 0, liveSources = [], liveActive = false;
+var liveEchoGuardUntil = 0, liveRecentOutput = '', liveRecentOutputAt = 0;
+function liveEchoNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();}
+function liveIsEcho(text){
+  // Backup layer: a user transcription that repeats what Ruthy just said
+  // (speaker echo picked up by the mic) is not the user speaking.
+  if (typeof liveDictationCapturing === 'function' && liveDictationCapturing()) return false;
+  if (!liveRecentOutput || Date.now() - liveRecentOutputAt > 20000) return false;
+  var n = liveEchoNorm(text);
+  if (n.length < 8) return false;
+  var recent = liveEchoNorm(liveRecentOutput);
+  if (recent.indexOf(n) >= 0) return true;
+  var words = n.split(' ').filter(function(w){return w.length>2;});
+  if (words.length >= 3) {
+    var hit = words.filter(function(w){return recent.indexOf(w) >= 0;}).length;
+    if (hit / words.length >= 0.85) return true;
+  }
+  return false;
+}
 function liveB64FromPcm16(floats, inRate) {
   var ratio = inRate / 16000;
   var outLen = Math.floor(floats.length / ratio);
@@ -5405,6 +5420,11 @@ function livePlayPcm24(b64) {
     var startAt = Math.max(livePlayCtx.currentTime, livePlayAt);
     src.start(startAt);
     livePlayAt = startAt + buffer.duration;
+    // Half-duplex: while Ruthy speaks through the speaker the mic would
+    // hear her and Gemini would transcribe her as the user (echo loop,
+    // duplicate bubbles, self-interruption). Gate mic audio until
+    // playback ends plus a short room-echo tail.
+    liveEchoGuardUntil = Date.now() + Math.max(0, livePlayAt - livePlayCtx.currentTime) * 1000 + 800;
     liveSources.push(src);
     src.onended = function () {
       var k = liveSources.indexOf(src);
@@ -5416,6 +5436,7 @@ function liveStopPlayback() {
   liveSources.slice().forEach(function (src) { try { src.stop(); } catch (e) {} });
   liveSources = [];
   livePlayAt = 0;
+  liveEchoGuardUntil = Date.now() + 400; // brief tail for speaker echo to die out
 }
 function updateLiveVoiceFace() {
   var el = $('live-voice-face'); if (!el) return;
@@ -6043,14 +6064,14 @@ $('r-chat-live').addEventListener('click', function () {
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
-  $('live-transcript').innerHTML = ''; liveCurUser = null; liveCurRuthy = null; livePendingDelete = null; $('live-calendar').hidden = true;
+  $('live-transcript').innerHTML = ''; liveCurUser = null; liveCurRuthy = null; livePendingDelete = null; $('live-calendar').hidden = true; liveEchoGuardUntil = 0; liveRecentOutput = ''; liveRecentOutputAt = 0;
   liveActive = true; window.liveSetupDone = false;
   Promise.all([
     fetch('/v1/gemini-live-token', { method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ consent:true, language:document.documentElement.lang || 'en',
         context:ruthyChatContext(), mode:window.liveMode||'ruthy', today:new Date().toISOString().slice(0,10) }) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.token) throw new Error('token'); return j; }); }),
-    (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }).catch(function(){ return null; }) : Promise.resolve(null))
+    (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:{ideal:true}, noiseSuppression:{ideal:true}, autoGainControl:{ideal:false}, channelCount:{ideal:1} } }).catch(function(){ return null; }) : Promise.resolve(null))
   ]).then(function (parts) {
     var j = parts[0];
     return { token:j.token, model:j.model, instruction:j.instruction, stream:parts[1] };
@@ -6093,11 +6114,17 @@ $('r-chat-live').addEventListener('click', function () {
         liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
         liveProcessor.onaudioprocess = function (e) {
           if (liveMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN || Date.now() < (window.liveMicReadyAt||0)) return;
-          var data = liveB64FromPcm16(e.inputBuffer.getChannelData(0), liveCtx.sampleRate);
+          var floats = e.inputBuffer.getChannelData(0);
+          if (!liveDictationCapturing() && Date.now() < liveEchoGuardUntil) {
+            floats = new Float32Array(floats.length); // silence while Ruthy speaks: no echo
+          }
+          var data = liveB64FromPcm16(floats, liveCtx.sampleRate);
           liveWs.send(JSON.stringify({ realtimeInput: { audio: { data: data, mimeType: 'audio/pcm;rate=16000' } } }));
         };
         liveSource.connect(liveProcessor);
-        liveProcessor.connect(liveCtx.destination);
+        var liveZeroGain = liveCtx.createGain(); liveZeroGain.gain.value = 0;
+        liveProcessor.connect(liveZeroGain);
+        liveZeroGain.connect(liveCtx.destination);
         return;
       }
       var sc = msg.serverContent;
@@ -6108,6 +6135,8 @@ $('r-chat-live').addEventListener('click', function () {
           liveDetectLang(sc.inputTranscription.text);
           liveDictationText += sc.inputTranscription.text;
           $('live-text-input').value = ((liveDictationBase ? liveDictationBase + ' ' : '') + liveDictationText).replace(/\s+/g, ' ').trim();
+        } else if (liveIsEcho(sc.inputTranscription.text)) {
+          // Speaker echo of Ruthy's own voice: no bubble, no commands.
         } else {
           $('live-user-text').textContent += sc.inputTranscription.text;
           liveAddText('user', sc.inputTranscription.text);
@@ -6133,6 +6162,8 @@ $('r-chat-live').addEventListener('click', function () {
         }
       }
       if (sc.outputTranscription && sc.outputTranscription.text && !liveOutputSuppressed()) {
+        liveRecentOutput = (liveRecentOutput + sc.outputTranscription.text).slice(-600);
+        liveRecentOutputAt = Date.now();
         $('live-ruthy-text').textContent += sc.outputTranscription.text;
         liveAddText('ruthy', sc.outputTranscription.text);
       }
