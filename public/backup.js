@@ -102,6 +102,7 @@
       heading: heading,
       summary: typeof r.summary === 'string' ? r.summary.trim().slice(0, 600) : '',
       scanType: typeof r.scanType === 'string' ? r.scanType.trim().slice(0, 40) : '',
+      historyId: typeof r.historyId === 'string' ? r.historyId.trim().slice(0, 64) : '',
     };
   }
   function cleanScans(list) {
@@ -142,6 +143,7 @@
       personId: cleanPersonId(r.personId) || 'me',
       date: r.date, time: validTime(r.time) ? r.time : '',
       mealType: MEAL_TYPES.indexOf(r.mealType) !== -1 ? r.mealType : 'other',
+      calories: isFinite(parseFloat(r.calories)) ? Math.max(0, Math.min(10000, parseFloat(r.calories))) : null,
       text: text,
     };
   }
