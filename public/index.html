@@ -5421,16 +5421,257 @@ function stopLiveConversation() {
   } else { show('ruthy'); rShowPanel('hub'); }
 }
 $('live-stop').addEventListener('click', stopLiveConversation);
+// ---- Ruthy live: delete a calendar entry by voice/text, with confirmation ----
+var livePendingDelete = null; // {spec,label} or {list:[{spec,label}]}
+var liveDeleteTimer = null;
+function liveDelNorm(s) {
+  return String(s || '').toLowerCase()
+    .replace(/ą/g,'a').replace(/ć/g,'c').replace(/ę/g,'e').replace(/ł/g,'l')
+    .replace(/ń/g,'n').replace(/ó/g,'o').replace(/ś/g,'s').replace(/ź/g,'z').replace(/ż/g,'z')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+function liveDelToday(offset) {
+  var d = new Date(); d.setDate(d.getDate() + (offset || 0));
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function liveDelWantedDate(n) {
+  var m = n.match(/(20\d{2})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  m = n.match(/\b(\d{1,2})[.\/](\d{1,2})(?:[.\/](20\d{2}))?\b/);
+  if (m) return (m[3] || liveDelToday().slice(0, 4)) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  if (/\b(dzisiaj|dzis|today|inniu)\b/.test(n)) return liveDelToday(0);
+  if (/\b(jutro|tomorrow|amarach)\b/.test(n)) return liveDelToday(1);
+  if (/\b(wczoraj|yesterday|inne)\b/.test(n)) return liveDelToday(-1);
+  if (/\bpojutrze\b/.test(n)) return liveDelToday(2);
+  var wd = [['poniedzialek','monday','luain'],['wtorek','tuesday','mairt'],['sroda','srode','wednesday','ceadaoin'],
+    ['czwartek','thursday','deardaoin'],['piatek','friday','aoine'],['sobota','sobote','saturday','sathairn'],
+    ['niedziela','niedziele','sunday','domhnaigh']];
+  for (var i = 0; i < wd.length; i++) {
+    if (wd[i].some(function (w) { return new RegExp('\\b' + w + '\\b').test(n); })) {
+      var target = i + 1; // Monday=1 .. Sunday=7
+      var cur = (new Date().getDay() + 6) % 7 + 1;
+      return liveDelToday((target - cur + 7) % 7);
+    }
+  }
+  return '';
+}
+function liveDelEntries() {
+  var out = [];
+  function add(kind, typeLabel, date, time, text, spec) {
+    if (!spec) return;
+    out.push({ kind: kind, date: date || '', time: time || '',
+      label: (date ? date + ' ' : '') + (time ? time + ' ' : '') + typeLabel + (text ? ' · ' + text : ''),
+      text: text || '', spec: spec });
+  }
+  try {
+    rLoad(R_KEYS.notes).forEach(function (e) { add('notes', 'Notatka', e.date, e.time, e.text, 'notes:' + e.id); });
+    rLoad(R_KEYS.appts).forEach(function (e) { add('appointments', 'Wizyta', e.date, e.time,
+      [e.title, e.place, e.note].filter(Boolean).join(' · '), 'appts:' + e.id); });
+    rLoad(R_KEYS.scans).forEach(function (e) { add('scan', 'Skan', e.date, e.time,
+      [e.heading, e.summary].filter(Boolean).join(' · ').slice(0, 160), 'scans:' + e.id); });
+    rLoad(R_KEYS.meals).forEach(function (e) { add('diet', 'Dieta', e.date, e.time, e.text, 'meals:' + e.id); });
+    rLoad(R_KEYS.care).forEach(function (e) { add('care', 'Kontrola', e.date, e.time, [e.type, e.note].filter(Boolean).join(' · '), 'care:' + e.id); });
+    rLoad(R_KEYS.daily).forEach(function (e) { add('daily', 'Sen/waga/nastrój', e.date, e.time,
+      [e.sleepHours != null ? 'sen ' + e.sleepHours : '', e.weightKg != null ? e.weightKg + ' kg' : '',
+       e.mood != null ? 'nastrój ' + e.mood : '', e.note].filter(Boolean).join(' · '), 'daily:' + e.id); });
+    rLoad(R_KEYS.period).forEach(function (e) { add('period', 'Cykl', e.startDate || e.date, '', e.note, 'period:' + e.id); });
+    rLoad(R_KEYS.reminders).forEach(function (e) { add('reminders', 'Przypomnienie', e.date || '', e.time, e.label || e.title, 'reminders:' + e.id); });
+    rLoad(R_KEYS.glucose).forEach(function (e) { add('glucose', 'Cukier', e.date, e.time,
+      Math.round(e.valueMgDl) + ' mg/dl', 'glucose:' + (e.id || ('~' + e.date + '|' + (e.time || '') + '|' + e.valueMgDl))); });
+    rLoad(R_KEYS.bp).forEach(function (e) { add('bp', 'Ciśnienie', e.date, e.time,
+      e.systolic + '/' + e.diastolic, 'bp:' + (e.id || ('~' + e.date + '|' + (e.time || '') + '|' + e.systolic + '/' + e.diastolic))); });
+    // Medication: deleting removes only that day's dose, never the schedule.
+    var excluded = rLoad(R_KEYS.doseExcluded);
+    [liveDelToday(-1), liveDelToday(0), liveDelToday(1), liveDelToday(2)].forEach(function (date) {
+      rLoad(R_KEYS.meds).forEach(function (med) {
+        (med.times || []).forEach(function (time) {
+          var spec = 'dose:' + med.id + '|' + date + '|' + time;
+          if (excluded.indexOf(med.id + '|' + date + '|' + time) >= 0) return;
+          add('meds', 'Lek', date, time, med.name, spec);
+        });
+      });
+    });
+  } catch (e) {}
+  return out;
+}
+function liveDelCandidates(raw) {
+  var n = liveDelNorm(raw);
+  var wantedDate = liveDelWantedDate(n);
+  var typeWords = {
+    notes: ['notatk', 'note', 'nota '], appointments: ['wizyt', 'appointment', 'spacer', 'walk', 'fit', 'wydarzen', 'event'],
+    scan: ['skan', 'scan', 'zdjec', 'mammogra', 'rentgen', 'x-ray', 'xray'],
+    diet: ['diet', 'posilek', 'posilk', 'jedzeni', 'meal'], care: ['kontrol', 'care check'],
+    daily: ['sen', 'waga', 'wage', 'nastroj', 'sleep', 'weight', 'mood', 'bmi'],
+    period: ['cykl', 'miesiaczk', 'period'], reminders: ['przypomnien', 'reminder'],
+    glucose: ['cukier', 'glukoz', 'glucose'], bp: ['cisnien', 'blood pressure'],
+    meds: ['lek', 'tablet', 'medication', 'dawk', 'dose']
+  };
+  var wantedTypes = Object.keys(typeWords).filter(function (k) {
+    return typeWords[k].some(function (w) { return n.indexOf(w) >= 0; });
+  });
+  // "spacer" is stored as an appointment; a bare "wydarzenie/event" means any type.
+  if (wantedTypes.length === 1 && wantedTypes[0] === 'appointments' &&
+      !/wizyt|appointment|spacer|walk|fit/.test(n)) wantedTypes = [];
+  var stop = ('usun usunac skasuj skasowac wykasuj delete remove cancel kalendarz kalendarza calendar ' +
+    'dzisiaj dzis jutro pojutrze wczoraj today tomorrow yesterday na z ze w we do mi prosze please ' +
+    'notatke notatka wizyte wizyta spacer wydarzenie przypomnienie lek leki skan posilek ' +
+    'poniedzialek wtorek sroda srode czwartek piatek sobota sobote niedziela niedziele ' +
+    'monday tuesday wednesday thursday friday saturday sunday o godzinie godzina').split(' ');
+  var tokens = n.replace(/[^a-z0-9: ]/g, ' ').split(/\s+/).filter(function (w) {
+    return w.length >= 3 && stop.indexOf(w) < 0 && !/^\d{1,2}:\d{2}$/.test(w) && !/^20\d{2}$/.test(w);
+  });
+  var timeM = n.match(/\b(\d{1,2})[:.](\d{2})\b/);
+  var wantedTime = timeM ? ('0' + timeM[1]).slice(-2) + ':' + timeM[2] : '';
+  var scored = liveDelEntries().map(function (e) {
+    var hay = liveDelNorm(e.label + ' ' + e.text);
+    var score = 0;
+    if (wantedDate) { if (e.date === wantedDate) score += 4; else if (e.date) return null; }
+    if (wantedTypes.length) { if (wantedTypes.indexOf(e.kind) >= 0) score += 4; else return null; }
+    if (wantedTime) { if (e.time === wantedTime) score += 3; else if (e.time) return null; }
+    var hits = 0;
+    tokens.forEach(function (w) {
+      if (hay.indexOf(w) >= 0 || hay.indexOf(w.slice(0, Math.max(4, w.length - 2))) >= 0) hits++;
+    });
+    if (tokens.length && !hits) return null;
+    score += hits * 2;
+    if (!wantedDate && e.date === liveDelToday(0)) score += 1;
+    e._score = score;
+    return e;
+  }).filter(Boolean);
+  scored.sort(function (a, b) { return b._score - a._score || String(a.date).localeCompare(String(b.date)); });
+  if (!scored.length) return [];
+  // Keep only the best-matching group when keywords clearly singled entries out.
+  var top = scored[0]._score;
+  var best = scored.filter(function (e) { return e._score >= top - 1; });
+  return (tokens.length || wantedTime) ? best.slice(0, 6) : scored.slice(0, 6);
+}
+function liveDelTexts() {
+  return language === 'pl'
+    ? { ask: 'Czy na pewno usunąć z kalendarza: ', askMany: 'Znalazłam kilka wpisów. Dotknij ten, który mam usunąć:',
+        del: 'Usuń', cancel: 'Anuluj', done: 'Usunięte: ', check: '. Sprawdź w kalendarzu — już tego tam nie ma.',
+        none: 'Nie znalazłam takiego wpisu w kalendarzu, więc nic nie usunęłam. Sprawdź podgląd kalendarza i powiedz dokładniej, co usunąć.',
+        cancelled: 'Dobrze, nic nie usuwam.' }
+    : language === 'ga'
+    ? { ask: 'An bhfuil tú cinnte gur mhaith leat é seo a scriosadh ón bhféilire: ', askMany: 'Fuair mé roinnt iontrálacha. Tapáil an ceann le scriosadh:',
+        del: 'Scrios', cancel: 'Cealaigh', done: 'Scriosta: ', check: '. Seiceáil an féilire — níl sé ann a thuilleadh.',
+        none: 'Ní bhfuair mé iontráil den sórt sin sa bhféilire, mar sin níor scrios mé aon rud.',
+        cancelled: 'Ceart go leor, ní scriosfaidh mé aon rud.' }
+    : { ask: 'Are you sure you want to delete this from the calendar: ', askMany: 'I found a few entries. Tap the one I should delete:',
+        del: 'Delete', cancel: 'Cancel', done: 'Deleted: ', check: '. Check the calendar — it is no longer there.',
+        none: 'I could not find such an entry in the calendar, so I deleted nothing. Check the calendar preview and tell me more precisely what to delete.',
+        cancelled: 'OK, I will not delete anything.' };
+}
+function liveDelShowBox(html) {
+  var box = $('live-calendar');
+  box.innerHTML = html;
+  box.hidden = false;
+  var btn = $('live-calendar-btn'); if (btn) btn.setAttribute('aria-pressed', 'true');
+}
+function liveDelRefreshCalendar() {
+  try {
+    renderRuthyHomePreview();
+    liveDelShowBox($('ruthy-home-preview').innerHTML);
+  } catch (e) {}
+}
+function liveDelExecute(spec, label) {
+  var T = liveDelTexts();
+  livePendingDelete = null;
+  var ok = false;
+  try { ok = rCalDeleteSpec(spec); } catch (e) {}
+  if (ok) {
+    // The delete command must not be re-added as a note when the talk ends.
+    try {
+      $('live-user-text').textContent = $('live-user-text').textContent
+        .replace(/[^.!?]*(usuń|usun|skasuj|wykasuj|delete|remove)[^.!?]*/gi, ' ').trim();
+    } catch (e) {}
+    liveAddText('ruthy', T.done + label + T.check); liveCurRuthy = null;
+    liveDelRefreshCalendar();
+  } else {
+    liveAddText('ruthy', T.none); liveCurRuthy = null;
+  }
+  return ok;
+}
+function liveDelCancel() {
+  livePendingDelete = null;
+  $('live-calendar').hidden = true;
+  var btn = $('live-calendar-btn'); if (btn) btn.setAttribute('aria-pressed', 'false');
+  liveAddText('ruthy', liveDelTexts().cancelled); liveCurRuthy = null;
+}
+function handleLiveDeleteRequest(raw) {
+  if (window.liveMode === 'xray') return false;
+  var n = liveDelNorm(raw);
+  if (!/\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(n)) return false;
+  var T = liveDelTexts();
+  var cands = liveDelCandidates(raw);
+  if (!cands.length) {
+    livePendingDelete = null;
+    liveAddText('ruthy', T.none); liveCurRuthy = null;
+    liveDelRefreshCalendar();
+    return true;
+  }
+  if (cands.length === 1) {
+    livePendingDelete = { spec: cands[0].spec, label: cands[0].label };
+    liveAddText('ruthy', T.ask + cands[0].label + '?'); liveCurRuthy = null;
+    liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.ask + cands[0].label + '?') + '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
+      '<button type="button" data-live-delete="' + rEsc(cands[0].spec) + '" data-live-delete-label="' + rEsc(cands[0].label) +
+      '" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.del) + '</button>' +
+      '<button type="button" data-live-delete-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button></div>');
+  } else {
+    livePendingDelete = { list: cands };
+    liveAddText('ruthy', T.askMany); liveCurRuthy = null;
+    liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.askMany) + '</div>' +
+      cands.map(function (c) {
+        return '<button type="button" data-live-delete="' + rEsc(c.spec) + '" data-live-delete-label="' + rEsc(c.label) +
+          '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#fff;padding:12px 16px;font-size:16px">🗑 ' + rEsc(c.label) + '</button>';
+      }).join('') +
+      '<button type="button" data-live-delete-cancel="1" style="margin-top:12px;border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button>');
+  }
+  return true;
+}
+function liveDelIsConfirm(raw) {
+  var n = liveDelNorm(raw).trim();
+  return /^(tak|yes|zatwierdzam|potwierdzam|usun|skasuj|delete|confirm|sea)\b/.test(n) ||
+    /\b(tak,? usun|zatwierdzam usuniecie|potwierdzam usuniecie|yes,? delete|delete it)\b/.test(n);
+}
+function liveDelIsCancel(raw) {
+  var n = liveDelNorm(raw).trim();
+  return /^(nie|anuluj|cancel|no)\b/.test(n) || /\b(nie usuwaj|zostaw|do not delete|dont delete)\b/.test(n);
+}
+document.addEventListener('click', function (ev) {
+  if (!ev.target.closest) return;
+  var del = ev.target.closest('[data-live-delete]');
+  if (del) {
+    ev.stopPropagation();
+    liveDelExecute(del.getAttribute('data-live-delete'), del.getAttribute('data-live-delete-label') || '');
+    return;
+  }
+  if (ev.target.closest('[data-live-delete-cancel]')) { ev.stopPropagation(); liveDelCancel(); }
+});
+
 function sendLiveText() {
   if (typeof stopLiveDictation === 'function') stopLiveDictation();
   liveSuppressOutputUntil = 0;
   var txt = $('live-text-input').value.trim();
-  if (!txt || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+  if (!txt) return;
+  if ((!liveWs || liveWs.readyState !== WebSocket.OPEN) && !livePendingDelete && !/\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(txt))) return;
   if (/tylko pisa|tylko odpisy|bez głosu|bez glosu|text only/i.test(txt)) {
     window.liveMutedFlag = true; liveMuted = true;
     if (liveStream) liveStream.getAudioTracks().forEach(function(tr){ tr.enabled=false; });
     $('live-mute').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg>'; $('live-mute').style.background='#fde7f1'; $('live-mute').style.color='#d6336c';
     liveStopPlayback();
+  }
+  if (window.liveMode !== 'xray' && livePendingDelete && liveDelIsCancel(txt)) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = ''; liveDelCancel(); return;
+  }
+  if (window.liveMode !== 'xray' && livePendingDelete && livePendingDelete.spec && liveDelIsConfirm(txt)) {
+    var pendDel = livePendingDelete;
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
+    liveDelExecute(pendDel.spec, pendDel.label); return;
+  }
+  if (window.liveMode !== 'xray' && /\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(txt))) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
+    handleLiveDeleteRequest(txt); return;
   }
   $('live-user-text').textContent += ' ' + txt;
   liveAddText('user', txt); liveCurUser = null;
@@ -5547,6 +5788,7 @@ $('live-file').addEventListener('change', function(){
 });
 $('live-text-input').addEventListener('keydown', function(e){ if(e.key==='Enter') sendLiveText(); });
 $('live-confirm-btn').addEventListener('click', function () {
+  if (livePendingDelete && livePendingDelete.spec) { var pd = livePendingDelete; liveDelExecute(pd.spec, pd.label); return; }
   var said = $('live-user-text').textContent.trim(); if(window.liveMode==='xray'){ show(window.liveFromResult ? 'result' : 'home'); return; }
   var box = $('live-calendar'); box.hidden = false;
   if (said.length < 3) { box.textContent = 'Najpierw powiedz Ruthy, co dodać.'; return; }
@@ -5631,7 +5873,7 @@ $('r-chat-live').addEventListener('click', function () {
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
-  $('live-transcript').innerHTML = ''; liveCurUser = null; liveCurRuthy = null;
+  $('live-transcript').innerHTML = ''; liveCurUser = null; liveCurRuthy = null; livePendingDelete = null; $('live-calendar').hidden = true;
   liveActive = true; window.liveSetupDone = false;
   Promise.all([
     fetch('/v1/gemini-live-token', { method:'POST', headers:{'Content-Type':'application/json'},
@@ -5697,8 +5939,24 @@ $('r-chat-live').addEventListener('click', function () {
         } else {
           $('live-user-text').textContent += sc.inputTranscription.text;
           liveAddText('user', sc.inputTranscription.text);
-          if (/zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
+          var spokenBubble = liveCurUser;
+          var spokenText = spokenBubble ? spokenBubble.textContent : sc.inputTranscription.text;
+          if (livePendingDelete && livePendingDelete.spec && liveDelIsConfirm(spokenText)) {
+            var pdv = livePendingDelete;
+            setTimeout(function(){ if (livePendingDelete === pdv) liveDelExecute(pdv.spec, pdv.label); }, 600);
+          } else if (livePendingDelete && liveDelIsCancel(spokenText)) {
+            setTimeout(function(){ if (livePendingDelete) liveDelCancel(); }, 600);
+          } else if (/zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
             setTimeout(function(){ $('live-confirm-btn').click(); }, 800);
+          } else if (window.liveMode !== 'xray' && spokenBubble && !spokenBubble.dataset.liveDeleteHandled &&
+                     /\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(spokenText))) {
+            if (liveDeleteTimer) clearTimeout(liveDeleteTimer);
+            liveDeleteTimer = setTimeout(function () {
+              liveDeleteTimer = null;
+              if (spokenBubble.dataset.liveDeleteHandled) return;
+              spokenBubble.dataset.liveDeleteHandled = '1';
+              handleLiveDeleteRequest(spokenBubble.textContent);
+            }, 1500);
           }
         }
       }
