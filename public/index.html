@@ -5872,13 +5872,44 @@ $('live-text-input').addEventListener('keydown', function(e){ if(e.key==='Enter'
 function saveLiveAttachment() {
   if (!window.liveAttachmentPending || !quickPending) return;
   window.liveAttachmentPending = false;
-  $('quick-save').click();
-  setTimeout(function(){
-    try { renderRuthyHomePreview(); $('live-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('live-calendar').hidden=false; } catch(e){}
-    liveCurRuthy = null;
-    liveAddText('ruthy', liveLang() === 'pl' ? 'Zapisane w kalendarzu. Sprawdź podgląd kalendarza.' : 'Saved to the calendar. Check the calendar preview.');
-    liveCurRuthy = null;
-  }, 500);
+  var qp = quickPending, personId = personSelectValue('quick-person');
+  var savedDates = [], savedCount = 0;
+  // Save directly: the hidden quick-confirm form may not be rendered while
+  // the live overlay is open, so clicking quick-save could save nothing.
+  (qp.glucose || []).forEach(function(r){
+    var value = parseFloat(String(r.value).replace(',', '.'));
+    if (!r.date || !r.time || !isFinite(value) || value <= 0) return;
+    var mgdl = Math.round(G.toMgDl(value, r.unit || 'mg/dl') * 10) / 10;
+    var dup = glucoseReadings.some(function(x){ return x.date===r.date && x.time===r.time && Math.abs(x.valueMgDl-mgdl)<0.6; });
+    if (!dup) addGlucoseReading({ date:r.date, time:r.time, valueMgDl:mgdl, context:r.context, tags:r.tags||[], note:'', personId:personId, calendarVisible:true });
+    else glucoseReadings.forEach(function(x){ if(x.date===r.date&&x.time===r.time) x.calendarVisible=true; });
+    savedCount++; savedDates.push(r.date);
+  });
+  if ((qp.glucose||[]).length) saveGlucose();
+  (qp.bp || []).forEach(function(r){
+    if (!r.date || !r.time || !isFinite(r.systolic) || !isFinite(r.diastolic)) return;
+    var dup = bpReadings.some(function(x){ return x.date===r.date && x.time===r.time && x.systolic===r.systolic && x.diastolic===r.diastolic; });
+    if (!dup) addBpReading({ date:r.date, time:r.time, systolic:r.systolic, diastolic:r.diastolic, pulse:r.pulse==null?null:r.pulse, context:r.context, arm:r.arm||'unknown', note:'', personId:personId, calendarVisible:true });
+    savedCount++; savedDates.push(r.date);
+  });
+  if ((qp.bp||[]).length) saveBp();
+  if ((qp.meds||[]).length || (qp.appts||[]).length) {
+    // Meds/appointments still go through the editable quick-confirm save.
+    quickPending = { kind:'parsed', transcript:null, date:qp.date, time:qp.time, meds:qp.meds||[], appts:qp.appts||[], glucose:[], bp:[] };
+    try { renderQuickConfirm(); $('quick-save').click(); } catch(e){}
+    savedCount += (qp.meds||[]).length + (qp.appts||[]).length;
+    (qp.appts||[]).forEach(function(a){ if(a.date) savedDates.push(a.date); });
+  }
+  quickPending = null;
+  savedDates.sort();
+  if (savedDates.length) window.rPreviewSelected = savedDates[0];
+  try { renderRuthy(); } catch(e){}
+  try { renderRuthyHomePreview(); $('live-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('live-calendar').hidden=false; } catch(e){}
+  liveCurRuthy = null;
+  liveAddText('ruthy', savedCount
+    ? (liveLang() === 'pl' ? 'Zapisane w kalendarzu ('+savedCount+')'+(savedDates.length?' — pokazuję dzień '+savedDates[0]+'. Sprawdź podgląd kalendarza.':'.') : 'Saved to the calendar ('+savedCount+'). Check the calendar preview.')
+    : (liveLang() === 'pl' ? 'Nie udało się zapisać — spróbuj jeszcze raz.' : 'Could not save — please try again.'));
+  liveCurRuthy = null;
 }
 $('live-confirm-btn').addEventListener('click', function () {
   if (window.liveAttachmentPending) { saveLiveAttachment(); return; }
