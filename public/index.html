@@ -602,6 +602,13 @@
       </div>
       <div style="max-width:640px;width:100%;text-align:left">
         <div id="live-status" style="text-align:center" style="font-size:18px;font-weight:600;color:#d6336c;min-height:26px"></div>
+        <div id="live-voice-face" hidden style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px" aria-live="polite">
+          <span style="position:relative;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 45%,#f28bb4 100%);display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(214,51,108,.3)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7a1f45" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".6" fill="#7a1f45"/><circle cx="15" cy="10" r=".6" fill="#7a1f45"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg>
+            <span style="position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#2ecc71;border:2px solid #fff"></span>
+          </span>
+          <span id="live-voice-face-label" style="font-weight:700;color:#d6336c">Ruthy · głos połączony</span>
+        </div>
         <div id="live-calendar" hidden class="live-calendar-bubble" style="position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:1003;width:calc(100% - 24px);max-width:640px;max-height:calc(100dvh - 190px);overflow-y:auto;box-sizing:border-box;background:#f2f2f7;border-radius:22px;padding:16px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.22)"></div>
         <div id="live-transcript"></div>
         <div id="live-user-text" hidden></div>
@@ -5410,6 +5417,13 @@ function liveStopPlayback() {
   liveSources = [];
   livePlayAt = 0;
 }
+function updateLiveVoiceFace() {
+  var el = $('live-voice-face'); if (!el) return;
+  var on = !window.liveMutedFlag && window.liveSetupDone && liveActive;
+  el.hidden = !on; el.style.display = on ? 'flex' : 'none';
+  var lab = $('live-voice-face-label');
+  if (lab) lab.textContent = (window.liveMode === 'xray' ? 'X-Ray' : 'Ruthy') + (liveLang() === 'pl' ? ' · głos połączony' : liveLang() === 'ga' ? ' · guth ceangailte' : ' · voice connected');
+}
 function liveUnlockAudio() {
   // iOS Safari only starts AudioContext inside a user gesture. Creating
   // the mic/playback contexts later (setupComplete / first audio chunk)
@@ -5456,7 +5470,7 @@ function liveAddImage(src) {
 }
 function liveFinishTurn() { liveCurUser = null; liveCurRuthy = null; liveScroll(); }
 function stopLiveConversation() {
-  liveActive = false;
+  liveActive = false; updateLiveVoiceFace();
   if (typeof stopLiveDictation === 'function') stopLiveDictation();
   if (liveProcessor) { try { liveProcessor.disconnect(); } catch (e) {} liveProcessor = null; }
   if (liveSource) { try { liveSource.disconnect(); } catch (e) {} liveSource = null; }
@@ -5792,9 +5806,9 @@ function toggleGeminiMicFallback() {
 $('live-voice-toggle').addEventListener('click', function(){
   window.liveMutedFlag = !window.liveMutedFlag;
   this.style.opacity = window.liveMutedFlag ? '.45' : '1';
-  if (window.liveMutedFlag) { liveStopPlayback(); setGeminiMic(false); if (!liveDictation) setLiveMicIcon(false); }
+  if (window.liveMutedFlag) { liveStopPlayback(); setGeminiMic(false); if (!liveDictation) setLiveMicIcon(false); updateLiveVoiceFace(); }
   else { liveUnlockAudio(); stopLiveDictation(true); liveSuppressOutputUntil = 0; setGeminiMic(true); setLiveMicIcon(true);
-    $('live-status').textContent = liveLang() === 'pl' ? 'Słucham... mów śmiało' : liveLang() === 'ga' ? 'Ag éisteacht...' : 'Listening... go ahead'; }
+    $('live-status').textContent = liveLang() === 'pl' ? 'Słucham... mów śmiało' : liveLang() === 'ga' ? 'Ag éisteacht...' : 'Listening... go ahead'; updateLiveVoiceFace(); }
 });
 $('live-mute').addEventListener('click', function(){
   // Bottom mic = dictate into the text field. SpeechRecognition is
@@ -5814,7 +5828,7 @@ $('live-mute').addEventListener('click', function(){
   }
   if (liveDictationTimer) { clearTimeout(liveDictationTimer); liveDictationTimer = null; }
   liveDictationPrevMutedFlag = window.liveMutedFlag;
-  window.liveMutedFlag = true; liveStopPlayback();
+  window.liveMutedFlag = true; liveStopPlayback(); updateLiveVoiceFace();
   liveSuppressOutputUntil = 0; liveDictationCaptureUntil = 0;
   liveDictationBase = $('live-text-input').value.trim();
   liveDictationText = '';
@@ -6025,7 +6039,7 @@ $('r-chat-live').addEventListener('click', function () {
   liveUnlockAudio();
   if (window.liveMode !== 'xray') { var lp0 = $('live-image-preview'); if (lp0) { lp0.hidden = true; lp0.removeAttribute('src'); } }
   stopLiveDictation(); liveSuppressOutputUntil = 0; setGeminiMic(false); setLiveMicIcon(false);
-  window.liveMutedFlag = true; $('live-voice-toggle').style.opacity = '.45';
+  window.liveMutedFlag = true; $('live-voice-toggle').style.opacity = '.45'; updateLiveVoiceFace();
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
@@ -6066,7 +6080,7 @@ $('r-chat-live').addEventListener('click', function () {
     function handleLiveMessage(raw) {
       var msg;
       try { msg = JSON.parse(raw); } catch (e) { return; }
-      if (msg.setupComplete) { window.liveSetupDone = true; window.liveMicReadyAt = liveMuted ? Date.now() + 6000 : 0;
+      if (msg.setupComplete) { window.liveSetupDone = true; updateLiveVoiceFace(); window.liveMicReadyAt = liveMuted ? Date.now() + 6000 : 0;
         $('live-status').textContent = t.liveListening;
         var opening = null;
         if (window.xrayReadRequest) { window.xrayReadRequest = false; opening = 'Przeczytaj wynik na głos, spokojnie i wyraźnie, a potem pozwól zadawać pytania.'; }
