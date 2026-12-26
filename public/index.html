@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta property="og:image" content="https://rsr-med.com/live-icon.png"><meta name="twitter:card" content="summary_large_image"><title>RSR Radiology Screen Reader</title>
 <meta name="description" content="Educational prototype that describes medical images in plain language. Not for clinical diagnosis.">
 <link rel="icon" href="/logo-cross.png">
@@ -606,7 +606,7 @@
           <span style="width:10px;height:10px;border-radius:50%;background:#2ecc71;flex:none"></span>
           <span id="live-voice-face-label" style="font-weight:700;color:#d6336c">Ruthy · głos połączony</span>
         </div>
-        <div id="live-calendar" hidden class="live-calendar-bubble" style="position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:1003;width:calc(100% - 24px);max-width:640px;max-height:calc(100dvh - 190px);overflow-y:auto;box-sizing:border-box;background:#f2f2f7;border-radius:22px;padding:16px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.22)"></div>
+        <div id="live-calendar" hidden class="live-calendar-bubble" style="position:fixed;left:12px;right:12px;margin:0 auto;bottom:72px;z-index:1003;width:auto;max-width:640px;max-height:calc(100dvh - 190px);overflow-y:auto;box-sizing:border-box;background:#f2f2f7;border-radius:22px;padding:16px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.22)"></div>
         <div id="live-transcript"></div>
         <div id="live-user-text" hidden></div>
         <div id="live-ruthy-text" hidden></div>
@@ -615,15 +615,15 @@
       <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:linear-gradient(180deg,#eef7fa,#ffffff);padding:0;width:48px;height:48px;border-radius:50%"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
       <button type="button" id="live-confirm-btn" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:0;width:48px;height:48px;border-radius:50%;font-size:24px;font-weight:700">✓</button>
       </div>
-      <div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:1002;width:calc(100% - 24px);display:flex;gap:8px;max-width:640px;box-sizing:border-box;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
+      <div style="position:fixed;bottom:12px;left:12px;right:12px;margin:0 auto;z-index:1002;width:auto;display:flex;gap:8px;max-width:640px;box-sizing:border-box;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
         <label aria-label="Dodaj zdjęcie" title="Dodaj zdjęcie" style="border:0;background:transparent;padding:0;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font-size:28px;font-weight:200;line-height:1;color:#111">+</span><input id="live-file" type="file" accept="image/*" hidden></label>
         <button type="button" id="live-mute" aria-label="Mikrofon" style="border:0;border-radius:50%;width:40px;height:40px;flex:none;background:#fde7f1;color:#d6336c;font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg></button>
-        <input id="live-text-input" type="text" placeholder="Mów do Ruthy…" style="flex:1;border:0;outline:0;padding:4px;font-size:16px;min-width:80px">
+        <input id="live-text-input" type="text" placeholder="Mów do Ruthy…" style="flex:1 1 auto;border:0;outline:0;padding:4px;font-size:16px;min-width:0">
         <button type="button" id="live-text-send" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:9px 16px;font-size:16px;font-weight:700">➤</button>
       </div>
       <button type="button" id="live-voice-toggle" aria-label="Głos" aria-pressed="false" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
     </div>
-    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}/*bell-pink-press*/#live-voice-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,box-shadow .2s ease,opacity .2s ease}#live-voice-toggle svg{display:block;margin:auto;transition:stroke .2s ease}#live-voice-toggle.voice-on{background:linear-gradient(180deg,#f06ba8,#d6336c)!important;opacity:1!important;box-shadow:0 4px 16px rgba(214,51,108,.45)}#live-voice-toggle.voice-on svg{stroke:#fff}#live-voice-toggle:active{transform:scale(.86)}#live-voice-toggle.bell-pressed{animation:liveBellPress .38s ease}@keyframes liveBellPress{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}</style>
+    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}/*bell-pink-press*/#live-voice-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,box-shadow .2s ease,opacity .2s ease}#live-voice-toggle svg{display:block;margin:auto;transition:stroke .2s ease}#live-voice-toggle.voice-on{background:linear-gradient(180deg,#f06ba8,#d6336c)!important;opacity:1!important;box-shadow:0 4px 16px rgba(214,51,108,.45)}#live-voice-toggle.voice-on svg{stroke:#fff}#live-voice-toggle:active{transform:scale(.86)}#live-voice-toggle.bell-pressed{animation:liveBellPress .38s ease}@keyframes liveBellPress{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}/*zoom-layout-fix*/html,body{max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}#live-overlay{width:100%;max-width:100vw;overflow-x:hidden;touch-action:manipulation;overscroll-behavior:contain}#live-overlay *{touch-action:manipulation}#live-transcript{width:100%;min-width:0;max-width:100%}.live-bubble{overflow-wrap:anywhere}.live-bubble-photo{max-width:100%}.live-bubble-photo img{max-width:100%!important;max-height:52dvh;object-fit:contain}#live-text-input{min-width:0!important;font-size:16px!important}#live-calendar button{max-width:100%;white-space:normal}@media(pointer:coarse){input,select,textarea{font-size:16px!important}}</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -5877,6 +5877,7 @@ $('live-file').addEventListener('change', function(){
   var reader = new FileReader();
   reader.onerror = function(){ liveAttachmentBusy = false; liveAddText('ruthy', liveLang() === 'pl' ? 'Nie udało się wczytać zdjęcia. Spróbuj jeszcze raz.' : 'Could not load the photo. Please try again.'); liveCurRuthy = null; };
   reader.onload = function(){
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var lp=$('live-image-preview'); if(lp){lp.hidden=true;lp.removeAttribute('src');}
     liveAddImage(reader.result);
     $('live-status').textContent = liveLang() === 'pl' ? 'Czytam załącznik…' : liveLang() === 'ga' ? 'Ag léamh an cheangaltáin…' : 'Reading the attachment…';
@@ -5885,7 +5886,7 @@ $('live-file').addEventListener('change', function(){
     // Convert webp/HEIC/large photos to a modest JPEG and retry smaller
     // on network errors too: Safari reports a dropped connection (e.g.
     // server restart) as 'Load failed', which is worth retrying.
-    var attempts = [[1280, 0.82], [1024, 0.75], [800, 0.7]];
+    var attempts = [[1800, 0.86], [1400, 0.82], [1024, 0.75]];
     function tryAttempt(i) {
       return downscaleImage(reader.result, attempts[i][0], attempts[i][1]).then(function(small){
         return postJson('/v1/extract-medications', { imageDataUrl: small, language: liveLang() });
@@ -5902,7 +5903,7 @@ $('live-file').addEventListener('change', function(){
         meds:(result&&result.medications)||[], appts:(result&&result.appointments)||[],
         glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
       try { renderQuickConfirm(); } catch (e) {}
-      var parts = quickPending.meds.map(function(m){return m.name+' '+((m.times||[]).join(', '))+(m.durationDays?(liveLang()==='pl'?' przez '+m.durationDays+' dni':' for '+m.durationDays+' days'):(m.endDate?(liveLang()==='pl'?' do '+m.endDate:' until '+m.endDate):''))})
+      var parts = quickPending.meds.map(function(m){return m.name+(m.doseText?' '+m.doseText:'')+((m.times||[]).length?' '+((m.times||[]).join(', ')):'')+(m.durationDays?(liveLang()==='pl'?' przez '+m.durationDays+' dni':' for '+m.durationDays+' days'):(m.endDate?(liveLang()==='pl'?' do '+m.endDate:' until '+m.endDate):''))+(m.confidence==='low'?(liveLang()==='pl'?' (niepewny odczyt — sprawdź nazwę)':' (uncertain reading — check the name)'):'')})
         .concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title}))
         .concat(quickPending.glucose.map(function(g){return 'Cukier '+(g.date||'')+' '+(g.time||'')+' '+(g.value||'')+' '+(g.unit||'mg/dl')+(g.context?' ('+g.context+')':'')}))
         .concat(quickPending.bp.map(function(b){return 'Ciśnienie '+b.systolic+'/'+b.diastolic}));
@@ -5911,8 +5912,22 @@ $('live-file').addEventListener('change', function(){
       window.liveAttachmentPending = parts.length > 0;
       box.innerHTML='';
       var info=document.createElement('div');
-      info.textContent=(liveLang() === 'pl' ? 'Z załącznika: ' : 'From the attachment: ')+found+(parts.length ? (liveLang() === 'pl' ? ' — zatwierdź, aby zapisać w kalendarzu.' : ' — confirm to save to the calendar.') : '');
+      info.textContent=(liveLang() === 'pl' ? 'Z załącznika: ' : 'From the attachment: ')+found+(parts.length ? (liveLang() === 'pl' ? ' — sprawdź nazwy leków i zatwierdź, aby zapisać w kalendarzu.' : ' — check the medication names and confirm to save to the calendar.') : '');
       box.appendChild(info);
+      var cancelBtn=document.createElement('button'); cancelBtn.type='button';
+      cancelBtn.textContent='\u00d7';
+      cancelBtn.setAttribute('aria-label', liveLang() === 'pl' ? 'Anuluj' : 'Cancel');
+      cancelBtn.title = liveLang() === 'pl' ? 'Anuluj' : 'Cancel';
+      cancelBtn.style.cssText='position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:#e5e5ea;color:#111;font-size:20px;line-height:1;cursor:pointer;padding:0';
+      cancelBtn.onclick=function(){
+        window.liveAttachmentPending=false; quickPending=null; liveAttachmentBusy=false;
+        box.hidden=true; box.innerHTML=''; box.style.paddingRight='';
+        liveCurRuthy=null;
+        liveAddText('ruthy', liveLang() === 'pl' ? 'Anulowane \u2014 nic nie doda\u0142am do kalendarza.' : liveLang() === 'ga' ? 'Cealaithe \u2014 n\u00edor cuireadh rud ar bith leis an bhf\u00e9ilire.' : 'Cancelled \u2014 nothing was added to the calendar.');
+        liveCurRuthy=null; liveScroll();
+      };
+      box.style.paddingRight='48px';
+      box.appendChild(cancelBtn);
       if (parts.length) {
         var saveBtn=document.createElement('button'); saveBtn.type='button';
         saveBtn.textContent = liveLang() === 'pl' ? 'Zatwierdź i dodaj do kalendarza' : 'Confirm and add to calendar';
@@ -5977,7 +5992,7 @@ function saveLiveAttachment() {
   savedDates.sort();
   if (savedDates.length) window.rPreviewSelected = savedDates[0];
   try { renderRuthy(); } catch(e){}
-  try { renderRuthyHomePreview(); $('live-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('live-calendar').hidden=false; } catch(e){}
+  try { renderRuthyHomePreview(); $('live-calendar').style.paddingRight=''; $('live-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('live-calendar').hidden=false; } catch(e){}
   liveCurRuthy = null;
   liveAddText('ruthy', savedCount
     ? (liveLang() === 'pl' ? 'Zapisane w kalendarzu ('+savedCount+')'+(savedDates.length?' — pokazuję dzień '+savedDates[0]+'. Sprawdź podgląd kalendarza.':'.') : 'Saved to the calendar ('+savedCount+'). Check the calendar preview.')
