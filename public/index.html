@@ -5930,7 +5930,55 @@ $('live-stop').addEventListener('click', stopLiveConversation);
 var livePendingDelete = null; // {spec,label} or {list:[{spec,label}]}
 var liveLastDeleteContext = ''; // last specific delete request, for 'Tak, chcę usunąć'
 function liveDeleteIntent(raw) {
-  return /\b(usun|usunac|usunie|usuniesz|usunmy|usuwa|usuwam|usuwasz|usuwamy|skasuj|skasowac|skasuje|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(raw));
+  var n = liveDelNorm(raw);
+  return /\b(usun|usunac|usunie|usuniesz|usunmy|usuwa|usuwam|usuwasz|usuwamy|skasuj|skasowac|skasuje|wykasuj|delete|remove|scrios)\b/.test(n) ||
+    liveDelKeepTodayIntent(raw);
+}
+// 'Usuń witaminę C z pozostałych dni, zostaw tylko dzisiaj': delete
+// every future occurrence, keep today's dose. Previously 'dzisiaj'
+// made the search return only today's dose -- the exact opposite.
+function liveDelKeepTodayIntent(raw) {
+  var n = liveDelNorm(raw);
+  return /\b(zostaw|pozostaw|zachowaj|keep|leave)\b[^.!?]*\b(tylko|only)\b[^.!?]*\b(dzisiaj|dzis|today)\b/.test(n) ||
+    /\b(tylko|only)\b[^.!?]*\b(dzisiaj|dzis|today)\b[^.!?]*\b(zostaw|pozostaw|zachowaj|keep|leave)\b/.test(n) ||
+    /\b(usun|usunac|skasuj|wykasuj|delete|remove)\b[^.!?]*\b(pozostal\w*|reszt\w*|kolejn\w*|nastepn\w*|inn\w* dni|other days|future)\b/.test(n) ||
+    /\b(wszystk\w*|all)\b[^.!?]*\b(oprocz|poza|except|but)\b[^.!?]*\b(dzisiaj|dzis|today)\b/.test(n);
+}
+function liveDelFutureMedCandidates(raw) {
+  var n = liveDelNorm(raw);
+  var today = liveDelToday(0);
+  var timeM = n.match(/\b(\d{1,2})[:.](\d{2})\b/);
+  var wantedTime = timeM ? ('0' + timeM[1]).slice(-2) + ':' + timeM[2] : '';
+  var stop = ('usun usunac skasuj wykasuj delete remove zostaw pozostaw zachowaj tylko dzisiaj dzis today ' +
+    'pozostale pozostalych reszte reszta wszystkie wszystkich oprocz poza inne innych dni dniach dnia ' +
+    'kolejne kolejnych nastepne kalendarz kalendarza calendar lek leki dawke dawki prosze please keep leave only except future other').split(' ');
+  var tokens = n.replace(/[^a-z0-9: ]/g, ' ').split(/\s+/).filter(function (w) {
+    return w.length >= 3 && stop.indexOf(w) < 0 && !/^\d{1,2}:\d{2}$/.test(w);
+  });
+  var out = [];
+  rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean).forEach(function (m) {
+    // Schedule must actually reach beyond today.
+    var end = m.endDate || '';
+    if (!end && m.durationDays && m.startDate) {
+      var d = new Date(m.startDate + 'T12:00:00');
+      d.setDate(d.getDate() + m.durationDays - 1);
+      end = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+    if (end && end <= today) return;
+    var hay = liveDelNorm(m.name);
+    if (tokens.length && !tokens.some(function (w) {
+      return hay.indexOf(w) >= 0 || hay.indexOf(w.slice(0, Math.max(4, w.length - 2))) >= 0;
+    })) return;
+    (m.times || []).forEach(function (time) {
+      if (wantedTime && time !== wantedTime) return;
+      out.push({ kind: 'meds', date: today, time: time, text: m.name,
+        label: m.name + (time ? ' ' + time : '') + (liveLang() === 'pl'
+          ? ' — wszystkie dni po dzisiaj (zostaje tylko dziś)'
+          : ' — every day after today (only today stays)'),
+        spec: 'medfuture:' + m.id + '|' + time + '|' + today, _score: 10 });
+    });
+  });
+  return out.slice(0, 6);
 }
 function liveRememberDeleteContext(raw) {
   var n = liveDelNorm(raw);
@@ -6015,6 +6063,7 @@ function liveDelEntries() {
   return out;
 }
 function liveDelCandidates(raw) {
+  if (liveDelKeepTodayIntent(raw)) return liveDelFutureMedCandidates(raw);
   var n = liveDelNorm(raw);
   var wantedDate = liveDelWantedDate(n);
   var typeWords = {
@@ -6580,7 +6629,8 @@ function liveStripAddConfirmation(raw) {
 function liveCalCmdNorm(raw) {
   return liveDelNorm(raw).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
-var LIVE_SHOW_CAL_RE = /\b(od[sś]wie[zż]|od[sś]wie[zż]y[cć]|prze[łl]aduj|refresh|reload)( mi)?( ten| ta| to)? (kalendarz|kalendarza|podgl[aą]d( kalendarza)?|calendar( preview)?|preview|go)\b|\b(od[sś]wie[zż]|prze[łl]aduj)\b|\b(poka[zż]|pokaza[cć]|wy[sś]wietl|wy[sś]wietli[cć]|otw[oó]rz|otworzy[cć])( mi)?( ten| ta| to)? (kalendarz|kalendarza|kalendarzem|podgl[aą]d( kalendarza)?|go)\b|\b(show|open|display)( me)?( the)? calendar( preview)?\b|\b(taispeain|oscail)( dom)?( an)? feilire\b/g;
+var LIVE_REFRESH_CAL_RE = /\b(odswiez\w*|przeladuj\w*|zaktualizuj\w*|odnow\w*|refresh|reload|update)( mi)?( ten| ta| to)? (kalendarz|kalendarza|podglad( kalendarza)?|calendar( preview)?|preview|go)\b|\b(kalendarz|podglad kalendarza|calendar)( prosze)? (odswiez\w*|przeladuj\w*|zaktualizuj\w*|refresh|reload)\b|^\s*(ruthy )?(odswiez|przeladuj|refresh|reload)( prosze| please)?\s*$/g;
+var LIVE_SHOW_CAL_RE = /\b(poka[zż]|pokaza[cć]|wy[sś]wietl|wy[sś]wietli[cć]|otw[oó]rz|otworzy[cć])( mi)?( ten| ta| to)? (kalendarz|kalendarza|kalendarzem|podgl[aą]d( kalendarza)?|go)\b|\b(show|open|display)( me)?( the)? calendar( preview)?\b|\b(taispeain|oscail)( dom)?( an)? feilire\b/g;
 var LIVE_HIDE_CAL_RE = /\b(schowa[jć]|scho[łl]aj|chowaj|ukry[jć]|zamkni[jć]|zwi[ńn][aą][cć]|zwi[ńn]|wy[łl][aą]cz)( mi)?( ten| ta| to)? (kalendarz|kalendarza|kalendarzem|podgl[aą]d( kalendarza)?|go|to)\b|\b(nie poka[zż]uj|przesta[ńn] pokazywa[cć])( mi)?( ten| ta| to)? (kalendarz|kalendarza|podgl[aą]d( kalendarza)?|go|to)\b|\b(kalendarz|podgl[aą]d kalendarza) (schowaj|ukryj|zamknij|zwi[ńn])\b|\b(hide|close)( me)?( the)? (calendar( preview)?|preview)\b|\b(folaigh|dun)( dom)?( an)? (feilire|reamhamharc)\b/g;
 function liveIsShowCalendarCommand(raw) {
   // Anywhere in the utterance: voice transcripts accumulate in one
@@ -6603,20 +6653,42 @@ function liveIsHideCalendarCommand(raw) {
 function liveContainsHideCalendarCommand(raw) {
   return liveIsHideCalendarCommand(raw);
 }
+function liveIsRefreshCalendarCommand(raw) {
+  var n = liveCalCmdNorm(raw);
+  if (!n) return false;
+  LIVE_REFRESH_CAL_RE.lastIndex = 0;
+  return LIVE_REFRESH_CAL_RE.test(n);
+}
 function liveLastCalendarCommand(raw) {
-  // Latest show/hide command in the utterance wins, by position.
+  // Latest show/hide/refresh command in the utterance wins, by position.
   var n = liveCalCmdNorm(raw), last = null, lastAt = -1, m;
   LIVE_HIDE_CAL_RE.lastIndex = 0;
   while ((m = LIVE_HIDE_CAL_RE.exec(n))) { if (m.index >= lastAt) { lastAt = m.index; last = 'hide'; } }
   LIVE_SHOW_CAL_RE.lastIndex = 0;
   while ((m = LIVE_SHOW_CAL_RE.exec(n))) { if (m.index >= lastAt) { lastAt = m.index; last = 'show'; } }
+  LIVE_REFRESH_CAL_RE.lastIndex = 0;
+  while ((m = LIVE_REFRESH_CAL_RE.exec(n))) { if (m.index >= lastAt) { lastAt = m.index; last = 'refresh'; } }
   if (!last && /^(kalendarz|calendar|feilire)( prosze| please)?$/.test(n)) last = 'show';
   return last;
 }
 function liveStripCalendarCommands(raw) {
   var n = String(raw || '');
-  LIVE_HIDE_CAL_RE.lastIndex = 0; LIVE_SHOW_CAL_RE.lastIndex = 0;
-  return n.replace(LIVE_HIDE_CAL_RE, ' ').replace(LIVE_SHOW_CAL_RE, ' ');
+  LIVE_HIDE_CAL_RE.lastIndex = 0; LIVE_SHOW_CAL_RE.lastIndex = 0; LIVE_REFRESH_CAL_RE.lastIndex = 0;
+  return n.replace(LIVE_HIDE_CAL_RE, ' ').replace(LIVE_SHOW_CAL_RE, ' ').replace(LIVE_REFRESH_CAL_RE, ' ');
+}
+function liveMedDurationStated(raw) {
+  var n = liveDelNorm(raw);
+  return /\b(przez|na|for)\s+(\d+|jeden|dwa|trzy|cztery|piec|szesc|siedem|one|two|three|four|five|six|seven)\s*(dni|dzien|tygodni\w*|tydzien|miesi\w*|days?|weeks?|months?)\b/.test(n) ||
+    /\b(codziennie|kazdego dnia|co dzien|co drugi dzien|co \d+ dni|raz w tygodniu|dwa razy w tygodniu|na stale|stale|daily|every day|every other day|once a week|twice a week|ongoing)\b/.test(n) ||
+    /\b(przez|na)\s+(tydzien|miesiac|rok)\b/.test(n) ||
+    /\b(do|until)\s+\d{1,2}[.\/-]\d{1,2}/.test(n);
+}
+function liveApplyMedDefaultDuration(meds, raw) {
+  // 'Dodaj witaminę C o 18:00' means today only. Without this the
+  // extractor's empty duration saved an endless daily schedule.
+  if (liveMedDurationStated(raw)) return meds;
+  (meds || []).forEach(function (m) { m.durationDays = 1; m.endDate = ''; });
+  return meds;
 }
 function liveAddSourceText(raw) {
   // What the user actually asked to add: drop show-calendar commands,
@@ -6657,6 +6729,30 @@ function liveShowCalendarPreview() {
   liveCalShowMonth();
   liveAdjustForBox();
 }
+function liveRefreshCalendarPreview() {
+  // 'Odśwież kalendarz': re-read everything and show today fresh,
+  // with visible feedback so it never looks like nothing happened.
+  $('live-user-text').textContent = liveAddSourceText($('live-user-text').textContent);
+  if (liveAddPromptOpen || window.liveAttachmentPending || livePendingDelete || livePendingTaken || window.liveCombinedPending) {
+    liveSystemText(liveLang() === 'pl'
+      ? 'Najpierw potwierdź albo anuluj w okienku nad polem pisania — potem odświeżę kalendarz.'
+      : 'Confirm or cancel in the panel above the text field first — then I will refresh the calendar.', true);
+    return false;
+  }
+  liveAddGeneration++;
+  liveAddExtractBusy = false;
+  window.rPreviewSelected = rToday();
+  try { ruthyCalSelected = rToday(); ruthyCalMonth = rToday().slice(0, 7); } catch (e) {}
+  try { renderRuthy(); } catch (e) {}
+  try { renderRuthyHomePreview(); } catch (e) {}
+  $('live-calendar').style.paddingRight = '';
+  liveCalShowMonth();
+  liveSystemText(liveLang() === 'pl' ? 'Kalendarz odświeżony — pokazuję dzisiejszy dzień.'
+    : liveLang() === 'ga' ? 'Tá an féilire athnuaite — ag taispeáint an lae inniu.'
+    : 'Calendar refreshed — showing today.', true);
+  liveAdjustForBox();
+  return true;
+}
 function liveHideCalendarPreview() {
   // The hide command itself is never content to add later.
   $('live-user-text').textContent = liveAddSourceText($('live-user-text').textContent);
@@ -6689,6 +6785,10 @@ function sendLiveText() {
   liveDetectLang(txt);
   if (/dodaj|zapisz|wpisz|usun|skasuj|wykasuj|add|save|delete|remove/.test(liveDelNorm(txt))) window.liveLastUserIntentAt = Date.now();
   if (!txt) return;
+  if (window.liveMode !== 'xray' && liveIsRefreshCalendarCommand(txt)) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
+    liveRefreshCalendarPreview(); return;
+  }
   if (window.liveMode !== 'xray' && liveIsShowCalendarCommand(txt)) {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     liveShowCalendarPreview(); return;
@@ -7149,7 +7249,7 @@ function liveCombinedShowConfirm(spec, label, addText) {
     if (gen !== liveAddGeneration) return;
     liveAddExtractBusy = false;
     quickPending = { kind:'parsed', transcript: addText, date: rToday(), time:'',
-      meds:(result&&result.medications)||[], appts:(result&&result.appointments)||[],
+      meds:liveApplyMedDefaultDuration((result&&result.medications)||[], addText), appts:(result&&result.appointments)||[],
       glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
     if (!/ophi/i.test(addText)) quickPending.appts.forEach(function (a) {
       a.title = String(a.title || '').replace(/\s+(z|with)\s+Ophi\b/i, '');
@@ -7161,7 +7261,7 @@ function liveCombinedShowConfirm(spec, label, addText) {
         date: rToday(), time: tm ? tm[1].padStart(2,'0')+':'+tm[2] : '', place:'' });
     }
     renderQuickConfirm();
-    var addLabel = quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')}).concat(
+    var addLabel = quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')+(m.durationDays===1?(liveLang()==='pl'?' (tylko dziś)':' (today only)'):(m.durationDays?(liveLang()==='pl'?' przez '+m.durationDays+' dni':' for '+m.durationDays+' days'):''))}).concat(
       quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || addText;
     window.liveCombinedPending = { spec: spec, label: label, addText: addText, addLabel: addLabel, done: false };
     if (window.liveCombinedAutoConfirm) {
@@ -7271,7 +7371,7 @@ $('live-confirm-btn').addEventListener('click', function () {
     if (gen !== liveAddGeneration) return; // superseded (calendar shown / saved / closed)
     liveAddExtractBusy = false;
     quickPending = { kind:'parsed', transcript: said, date: rToday(), time:'',
-      meds:(result&&result.medications)||[], appts:(result&&result.appointments)||[],
+      meds:liveApplyMedDefaultDuration((result&&result.medications)||[], said), appts:(result&&result.appointments)||[],
       glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
     // Never invent a companion the user did not mention.
     if (!/ophi/i.test(said)) quickPending.appts.forEach(function (a) {
@@ -7312,7 +7412,7 @@ $('live-confirm-btn').addEventListener('click', function () {
     box.style.paddingRight = '48px';
     box.appendChild(cancelAdd);
     var info = document.createElement('div');
-    info.textContent = 'Do dodania: ' + (quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')}).concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || said);
+    info.textContent = 'Do dodania: ' + (quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')+(m.durationDays===1?(liveLang()==='pl'?' (tylko dziś)':' (today only)'):(m.durationDays?(liveLang()==='pl'?' przez '+m.durationDays+' dni':' for '+m.durationDays+' days'):''))}).concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || said);
     var save = document.createElement('button');
     save.type='button'; save.textContent='Zapisz w kalendarzu';
     save.style.cssText='margin-top:12px;border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
@@ -7650,6 +7750,7 @@ $('r-chat-live').addEventListener('click', function () {
             var calCmd = liveLastCalendarCommand(spokenText);
             setTimeout(function(){
               if (calCmd === 'hide') liveHideCalendarPreview();
+              else if (calCmd === 'refresh') liveRefreshCalendarPreview();
               else liveShowCalendarPreview();
             }, 300);
           } else if (window.liveCombinedPending && liveDelIsCancel(spokenText)) {
@@ -8444,6 +8545,34 @@ function rCalDeleteSpec(spec) {
   if (!spec) return false;
   var idx = spec.indexOf(':');
   var kind = spec.slice(0, idx), id = spec.slice(idx + 1);
+  if (kind === 'medfuture') {
+    // Keep today's dose, remove every future day: end the schedule
+    // today. Other times of the same medication continue tomorrow
+    // as a clone, so only the named time stops.
+    var mp = id.split('|'), medId = mp[0], mTime = mp[1], keepDay = mp[2] || rToday();
+    var meds = rLoad(R_KEYS.meds);
+    var found = false, extra = [];
+    meds = meds.map(function (m) {
+      if (m.id !== medId) return m;
+      found = true;
+      var others = (m.times || []).filter(function (x) { return x !== mTime; });
+      if (others.length) {
+        var tmr = new Date(keepDay + 'T12:00:00'); tmr.setDate(tmr.getDate() + 1);
+        var clone = Object.assign({}, m, { id: rNewId('m'), times: others,
+          startDate: tmr.getFullYear() + '-' + ('0' + (tmr.getMonth() + 1)).slice(-2) + '-' + ('0' + tmr.getDate()).slice(-2),
+          durationDays: null });
+        if (!clone.endDate && m.durationDays && m.startDate) {
+          var ed = new Date(m.startDate + 'T12:00:00'); ed.setDate(ed.getDate() + m.durationDays - 1);
+          clone.endDate = ed.getFullYear() + '-' + ('0' + (ed.getMonth() + 1)).slice(-2) + '-' + ('0' + ed.getDate()).slice(-2);
+        }
+        extra.push(clone);
+      }
+      return Object.assign({}, m, { endDate: keepDay, durationDays: null });
+    });
+    if (!found) return false;
+    rSave(R_KEYS.meds, meds.concat(extra));
+    renderRuthy(); return true;
+  }
   if (kind === 'dose') {
     // Delete only this one dose occurrence; the medication schedule stays.
     var ex = rLoad(R_KEYS.doseExcluded);
@@ -9149,7 +9278,7 @@ $('quick-check').addEventListener('click', function () {
         transcript: type === 'voice' ? text : null,
         date: $('quick-date').value || rToday(), time: $('quick-time').value || '',
         meds: quickTag === 'all' || quickTag === 'medications'
-          ? (result && result.medications) || [] : [],
+          ? liveApplyMedDefaultDuration((result && result.medications) || [], text) : [],
         appts: quickTag === 'all' || quickTag === 'appointments'
           ? (result && result.appointments) || [] : [],
         glucose: quickTag === 'all' || quickTag === 'readings'
