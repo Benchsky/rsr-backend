@@ -700,14 +700,14 @@
 #live-status,#live-voice-face{background:transparent;box-shadow:none}
 /*live-anchor-bottom*/
 #live-content{margin-top:auto}
-#live-transcript{padding-bottom:70px}
+#live-transcript{padding-bottom:84px}
 /*live-body-scroll-lock*/
 /* The page behind the live conversation must never scroll or show
    through, including in the strip above the keyboard: lock html/body
    while the overlay is open and keep the overlay opaque full-viewport. */
 html.live-open,body.live-open{overflow:hidden!important;overscroll-behavior:none;height:100%}
 body.live-open{position:fixed;left:0;right:0;width:100%}
-#live-overlay{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:100vw;height:100vh;height:100lvh;background:#fff!important;opacity:1;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#live-overlay{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:100vw;height:100vh;height:100dvh;background:#fff!important;opacity:1;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #live-overlay::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(72px + env(safe-area-inset-bottom));background:#fff;z-index:1001;pointer-events:none}
 </style>
   <section id="loading" hidden>
@@ -5665,6 +5665,7 @@ function liveAddText(role, text, replace) {
     cur.className = 'live-bubble ' + (role === 'user' ? 'live-bubble-user' : 'live-bubble-ruthy');
     $('live-transcript').appendChild(cur);
     if (role === 'user') { liveCurUser = cur; liveCurRuthy = null; } else { liveCurRuthy = cur; liveCurUser = null; }
+    liveAdjustForBox();
   }
   if (replace) cur.textContent = text; else cur.textContent = liveJoinTranscript(cur.textContent, text);
   liveScroll();
@@ -5713,10 +5714,10 @@ function liveAdjustForBox() {
     // to the bottom of the viewport, plus a small 10px gap. The old
     // barH+36(+boxH+18) estimate left ~25px of dead space and pushed
     // the newest bubbles too high above the input.
-    var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    var top = bar ? bar.getBoundingClientRect().top : vh - 60;
+    var ovBottom = ov.getBoundingClientRect().bottom;
+    var top = bar ? bar.getBoundingClientRect().top : ovBottom - 60;
     if (!box.hidden) top = Math.min(top, box.getBoundingClientRect().top);
-    var clearance = Math.max(56, Math.round(vh - top) + 10);
+    var clearance = Math.max(76, Math.round(ovBottom - top) + 10);
     tr.style.paddingBottom = clearance + 'px';
     ov.style.paddingBottom = '0px';
     requestAnimationFrame(function(){ ov.scrollTop = ov.scrollHeight; });
