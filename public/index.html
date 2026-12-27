@@ -5742,7 +5742,7 @@ function liveReshowPendingPanel() {
     liveDelShowBox('<div style="font-size:17px;line-height:1.5">' +
       rEsc(pl ? 'Czy wykonać obie zmiany?' : 'Do both changes?') + '<br>' +
       '🗑 ' + rEsc((pl ? 'Usunąć: ' : 'Delete: ') + pend.label) + '<br>' +
-      '➕ ' + rEsc((pl ? 'Dodać: ' : 'Add: ') + pend.addLabel) + '</div>' +
+      '➕ ' + rEsc((pl ? 'Dodać: ' : 'Add: ') + pend.addLabel) + '</div>' + liveMedScopeHtml() +
       '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
       '<button type="button" data-live-combined-confirm="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' +
       rEsc(pl ? 'Zatwierdź obie' : 'Confirm both') + '</button>' +
@@ -5750,6 +5750,7 @@ function liveReshowPendingPanel() {
       rEsc(pl ? 'Anuluj' : 'Cancel') + '</button></div>');
     var okBtn = box.querySelector('[data-live-combined-confirm]');
     if (okBtn) okBtn.onclick = liveCombinedExecute;
+    liveMedScopeWire(box, okBtn, true);
     var noBtn = box.querySelector('[data-live-combined-cancel]');
     if (noBtn) noBtn.onclick = liveCombinedCancel;
     return true;
@@ -5791,7 +5792,14 @@ function liveReshowPendingPanel() {
       if (kind === 'attachment') saveLiveAttachment();
       else if (livePendingAddSaveFn) livePendingAddSaveFn();
     };
-    box.appendChild(info); box.appendChild(saveBtn);
+    box.appendChild(info);
+    if (quickPending && (quickPending.meds || []).length) {
+      var scopeDiv3 = document.createElement('div');
+      scopeDiv3.innerHTML = liveMedScopeHtml();
+      box.appendChild(scopeDiv3);
+    }
+    box.appendChild(saveBtn);
+    liveMedScopeWire(box, saveBtn, true);
     liveAdjustForBox();
     return true;
   }
@@ -6690,6 +6698,103 @@ function liveApplyMedDefaultDuration(meds, raw) {
   (meds || []).forEach(function (m) { m.durationDays = 1; m.endDate = ''; });
   return meds;
 }
+
+// Always ask before saving a medication: only today, daily, or a
+// specific number of days. Save stays disabled until the user picks
+// (tap, voice or typed answer) -- never assume an endless schedule.
+window.liveMedScopeChosen = false;
+function liveMedScopeNeeded() {
+  return !!(typeof quickPending !== 'undefined' && quickPending &&
+    (quickPending.meds || []).length && !window.liveMedScopeChosen);
+}
+function liveMedScopeAskText() {
+  return liveLang() === 'pl'
+    ? 'Czy lek ma być tylko na dziś, codziennie, czy przez określoną liczbę dni? Wybierz poniżej albo powiedz: „tylko dziś”, „codziennie” albo „przez 7 dni”.'
+    : liveLang() === 'ga'
+    ? 'An bhfuil an leigheas don lá inniu amháin, gach lá, nó ar feadh líon áirithe laethanta? Roghnaigh thíos.'
+    : 'Should the medication be only for today, daily, or for a specific number of days? Choose below or say: "today only", "daily" or "for 7 days".';
+}
+function liveMedScopeHtml() {
+  if (!quickPending || !(quickPending.meds || []).length) return '';
+  var pl = liveLang() === 'pl';
+  var preset = quickPending.meds[0].durationDays && quickPending.meds[0].durationDays > 1
+    ? quickPending.meds[0].durationDays : 7;
+  var btn = 'border:2px solid #d6336c;border-radius:999px;background:#fff;color:#d6336c;padding:10px 18px;font-size:16px;font-weight:700;cursor:pointer';
+  return '<div data-live-med-scope-box style="margin-top:14px">' +
+    '<div style="font-size:17px;line-height:1.45;font-weight:600">' + rEsc(liveMedScopeAskText()) + '</div>' +
+    '<div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center">' +
+    '<button type="button" data-live-med-scope="today" style="' + btn + '">' + (pl ? 'Tylko dziś' : 'Today only') + '</button>' +
+    '<button type="button" data-live-med-scope="daily" style="' + btn + '">' + (pl ? 'Codziennie' : 'Daily') + '</button>' +
+    '<span style="display:inline-flex;gap:6px;align-items:center">' +
+    '<button type="button" data-live-med-scope="days" style="' + btn + '">' + (pl ? 'Przez' : 'For') + '</button>' +
+    '<input type="number" min="2" max="365" value="' + preset + '" data-live-med-days aria-label="' + (pl ? 'Liczba dni' : 'Number of days') + '" style="width:64px;padding:9px;border:1px solid #ccc;border-radius:12px;font-size:16px">' +
+    '<span style="font-size:16px">' + (pl ? 'dni' : 'days') + '</span></span>' +
+    '</div></div>';
+}
+function liveMedScopeApply(scope, days) {
+  if (!quickPending) return;
+  (quickPending.meds || []).forEach(function (m) {
+    if (scope === 'today') { m.durationDays = 1; m.endDate = ''; }
+    else if (scope === 'daily') { m.durationDays = null; m.endDate = ''; }
+    else { m.durationDays = Math.max(2, Math.min(365, parseInt(days, 10) || 7)); m.endDate = ''; }
+  });
+  window.liveMedScopeChosen = true;
+  try { renderQuickConfirm(); } catch (e) {}
+}
+function liveMedScopeWire(box, saveBtn, preserve) {
+  if (!quickPending || !(quickPending.meds || []).length) return;
+  if (!preserve) window.liveMedScopeChosen = false;
+  window.liveMedScopeSaveBtn = saveBtn;
+  function refresh() {
+    var chosen = window.liveMedScopeChosen;
+    if (saveBtn) { saveBtn.disabled = !chosen; saveBtn.style.opacity = chosen ? '1' : '.45'; }
+    box.querySelectorAll('[data-live-med-scope]').forEach(function (b) {
+      var on = chosen && b.getAttribute('data-live-med-scope') === window.liveMedScopeValue;
+      b.style.background = on ? '#d6336c' : '#fff';
+      b.style.color = on ? '#fff' : '#d6336c';
+    });
+  }
+  box.querySelectorAll('[data-live-med-scope]').forEach(function (b) {
+    b.onclick = function () {
+      var scope = b.getAttribute('data-live-med-scope');
+      var inp = box.querySelector('[data-live-med-days]');
+      window.liveMedScopeValue = scope;
+      liveMedScopeApply(scope, inp ? inp.value : 7);
+      refresh(); liveAdjustForBox();
+    };
+  });
+  var daysInp = box.querySelector('[data-live-med-days]');
+  if (daysInp) daysInp.onchange = function () {
+    if (window.liveMedScopeValue === 'days') { liveMedScopeApply('days', daysInp.value); refresh(); }
+  };
+  refresh();
+}
+function liveMedScopeAnswer(raw) {
+  if (!liveMedScopeNeeded()) return false;
+  var n = liveDelNorm(raw);
+  var scope = '', days = 7;
+  var dm = n.match(/\b(?:przez|na|for)\s+(\d+)\s*(?:dni|dzien|days?)\b/) || n.match(/\b(\d+)\s*(?:dni|days)\b/);
+  if (/\b(tylko|only)\b[^.!?]*\b(dzis|dzisiaj|today)\b/.test(n) || /^\s*(dzisiaj|dzis|today)\s*$/.test(n)) scope = 'today';
+  else if (/\b(codziennie|kazdego dnia|daily|every day)\b/.test(n)) scope = 'daily';
+  else if (dm && +dm[1] > 1) { scope = 'days'; days = +dm[1]; }
+  else return false;
+  window.liveMedScopeValue = scope;
+  liveMedScopeApply(scope, days);
+  var box = $('live-calendar');
+  if (box) liveMedScopeWire(box, window.liveMedScopeSaveBtn, true);
+  liveSystemText(liveLang() === 'pl'
+    ? (scope === 'today' ? 'Dobrze: tylko dziś. Teraz dotknij przycisku zapisu albo powiedz „zatwierdzam”.'
+      : scope === 'daily' ? 'Dobrze: codziennie. Teraz dotknij przycisku zapisu albo powiedz „zatwierdzam”.'
+      : 'Dobrze: przez ' + days + ' dni. Teraz dotknij przycisku zapisu albo powiedz „zatwierdzam”.')
+    : 'OK. Now tap the save button or say "I confirm".', true);
+  return true;
+}
+function liveMedScopeGuard() {
+  if (!liveMedScopeNeeded()) return false;
+  liveSystemText(liveMedScopeAskText(), true);
+  liveAdjustForBox();
+  return true;
+}
 function liveAddSourceText(raw) {
   // What the user actually asked to add: drop show-calendar commands,
   // bare confirmations and standalone 'tak/yes' sentences.
@@ -6785,6 +6890,9 @@ function sendLiveText() {
   liveDetectLang(txt);
   if (/dodaj|zapisz|wpisz|usun|skasuj|wykasuj|add|save|delete|remove/.test(liveDelNorm(txt))) window.liveLastUserIntentAt = Date.now();
   if (!txt) return;
+  if (window.liveMode !== 'xray' && liveMedScopeNeeded() && liveMedScopeAnswer(txt)) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = ''; return;
+  }
   if (window.liveMode !== 'xray' && liveIsRefreshCalendarCommand(txt)) {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     liveRefreshCalendarPreview(); return;
@@ -7095,7 +7203,13 @@ $('live-file').addEventListener('change', function(){
         saveBtn.textContent = liveLang() === 'pl' ? 'Zatwierdź i dodaj do kalendarza' : 'Confirm and add to calendar';
         saveBtn.style.cssText='margin-top:12px;border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
         saveBtn.onclick=function(){ saveLiveAttachment(); };
+        if (quickPending.meds.length) {
+          var scopeDiv2=document.createElement('div');
+          scopeDiv2.innerHTML=liveMedScopeHtml();
+          box.appendChild(scopeDiv2);
+        }
         box.appendChild(saveBtn);
+        liveMedScopeWire(box, saveBtn);
       }
       liveAttachmentBusy = false;
       $('live-status').textContent = parts.length
@@ -7129,6 +7243,7 @@ $('live-file').addEventListener('change', function(){
 $('live-text-input').addEventListener('keydown', function(e){ if(e.key==='Enter') sendLiveText(); });
 function saveLiveAttachment() {
   if (!window.liveAttachmentPending || !quickPending) return;
+  if (liveMedScopeGuard()) return;
   window.liveAttachmentPending = false;
   var qp = quickPending, personId = personSelectValue('quick-person');
   var savedDates = [], savedCount = 0;
@@ -7209,6 +7324,7 @@ function liveCombinedCancel() {
 function liveCombinedExecute() {
   var pend = window.liveCombinedPending;
   if (!pend || pend.done) return;
+  if (liveMedScopeGuard()) return;
   pend.done = true;
   window.liveCombinedPending = null;
   var delOk = false;
@@ -7264,7 +7380,7 @@ function liveCombinedShowConfirm(spec, label, addText) {
     var addLabel = quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')+(m.durationDays===1?(liveLang()==='pl'?' (tylko dziś)':' (today only)'):(m.durationDays?(liveLang()==='pl'?' przez '+m.durationDays+' dni':' for '+m.durationDays+' days'):''))}).concat(
       quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || addText;
     window.liveCombinedPending = { spec: spec, label: label, addText: addText, addLabel: addLabel, done: false };
-    if (window.liveCombinedAutoConfirm) {
+    if (window.liveCombinedAutoConfirm && !quickPending.meds.length) {
       window.liveCombinedAutoConfirm = false;
       liveCombinedExecute();
       return;
@@ -7276,7 +7392,7 @@ function liveCombinedShowConfirm(spec, label, addText) {
       '<div style="font-size:17px;line-height:1.5">' +
       rEsc(pl ? 'Czy wykonać obie zmiany?' : 'Do both changes?') + '<br>' +
       '🗑 ' + rEsc((pl ? 'Usunąć: ' : 'Delete: ') + label) + '<br>' +
-      '➕ ' + rEsc((pl ? 'Dodać: ' : 'Add: ') + addLabel) + '</div>' +
+      '➕ ' + rEsc((pl ? 'Dodać: ' : 'Add: ') + addLabel) + '</div>' + liveMedScopeHtml() +
       '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
       '<button type="button" data-live-combined-confirm="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' +
       rEsc(pl ? 'Zatwierdź obie' : 'Confirm both') + '</button>' +
@@ -7284,11 +7400,12 @@ function liveCombinedShowConfirm(spec, label, addText) {
       rEsc(pl ? 'Anuluj' : 'Cancel') + '</button></div>');
     var okBtn = box.querySelector('[data-live-combined-confirm]');
     if (okBtn) okBtn.onclick = liveCombinedExecute;
+    liveMedScopeWire(box, okBtn);
     var noBtn = box.querySelector('[data-live-combined-cancel]');
     if (noBtn) noBtn.onclick = liveCombinedCancel;
-    liveSystemText(pl
+    liveSystemText(quickPending.meds.length ? liveMedScopeAskText() : (pl
       ? 'Usunąć: ' + label + '. Dodać: ' + addLabel + '. Dotknij „Zatwierdź obie” nad polem pisania albo powiedz „zatwierdzam”.'
-      : 'Delete: ' + label + '. Add: ' + addLabel + '. Tap Confirm both above the text field or say “I confirm”.', true);
+      : 'Delete: ' + label + '. Add: ' + addLabel + '. Tap Confirm both above the text field or say “I confirm”.'), true);
     liveAdjustForBox();
   }).catch(function(){
     if (gen !== liveAddGeneration) return;
@@ -7419,6 +7536,7 @@ $('live-confirm-btn').addEventListener('click', function () {
     var saveDone = false;
     var doSave = function(){
       if (saveDone) return;
+      if (liveMedScopeGuard()) return;
       saveDone = true; save.disabled = true;
       var countSaved = function(){ return ['rsr-ruthy-medications-v1','rsr-ruthy-appointments-v1','rsr-ruthy-activities-v1','rsr-ruthy-notes-v1','rsr-glucose-readings-v1','rsr-blood-pressure-readings-v1'].reduce(function(n,k){ return n + rPreviewLoad(k).length; }, 0); };
       var beforeCount = countSaved();
@@ -7445,8 +7563,16 @@ $('live-confirm-btn').addEventListener('click', function () {
     };
     save.onclick = doSave;
     livePendingAddSaveFn = doSave;
-    if (liveExplicitConfirm(said)) { doSave(); return; }
-    box.appendChild(info); box.appendChild(save);
+    box.appendChild(info);
+    if (quickPending.meds.length) {
+      var scopeDiv = document.createElement('div');
+      scopeDiv.innerHTML = liveMedScopeHtml();
+      box.appendChild(scopeDiv);
+    }
+    box.appendChild(save);
+    liveMedScopeWire(box, save);
+    if (liveExplicitConfirm(said) && !quickPending.meds.length) { doSave(); return; }
+    if (quickPending.meds.length) liveSystemText(liveMedScopeAskText(), true);
     liveAdjustForBox();
   }).catch(function(){
     if (gen !== liveAddGeneration) return;
@@ -7736,7 +7862,9 @@ $('r-chat-live').addEventListener('click', function () {
           var spokenBubble = liveCurUser;
           var spokenText = spokenBubble ? spokenBubble.textContent : sc.inputTranscription.text;
           liveRememberDeleteContext(spokenText);
-          if (livePendingTaken && !livePendingTaken.choose && liveTakenIsConfirm(spokenText)) {
+          if (window.liveMode !== 'xray' && liveMedScopeNeeded() && liveMedScopeAnswer(spokenText)) {
+            // scope chosen by voice; save still needs tap / 'zatwierdzam'
+          } else if (livePendingTaken && !livePendingTaken.choose && liveTakenIsConfirm(spokenText)) {
             var ptv = livePendingTaken;
             setTimeout(function(){ if (livePendingTaken === ptv) liveTakenExecute(ptv.list); }, 600);
           } else if (livePendingTaken && liveTakenIsCancel(spokenText)) {
