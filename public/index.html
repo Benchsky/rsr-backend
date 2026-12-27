@@ -227,38 +227,43 @@
     #c77dff 0 75%, #ff9f43 0 100%); }
   /* Calendar filters (Profil / Pokaż) as slim iOS-style pills, like the
      calendar picker in Bartosz's screenshot: white pill, coloured dot,
-     grey text, up/down chevrons on the right. Much lower height (30px). */
-  .r-cal-filters { margin:6px 0; display:flex; flex-wrap:wrap; gap:8px; }
+     grey text, up/down chevrons on the right. Low pills (26px) side by
+     side; the list expands downward from under the pills as an overlay
+     card, so neither pill moves or grows when opened. */
+  .r-cal-filters { position:relative; z-index:30; margin:6px 0; display:flex;
+    flex-wrap:nowrap; gap:8px; }
   .r-cal-filters details { flex:1 1 0; min-width:0; background:#fff; border-radius:999px;
-    box-shadow:0 1px 6px rgba(0,0,0,.05); overflow:hidden; }
-  .r-cal-filters details[open] { flex-basis:100%; border-radius:22px; }
+    box-shadow:0 1px 6px rgba(0,0,0,.05); }
   .r-cal-filters summary { display:flex; align-items:center; gap:5px;
-    height:30px; min-height:30px; box-sizing:border-box; padding:0 10px; cursor:pointer; list-style:none;
-    font-size:13.5px; line-height:1; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
+    height:26px; min-height:26px; box-sizing:border-box; padding:0 9px; cursor:pointer; list-style:none;
+    font-size:13px; line-height:1; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
   .r-cal-filters summary::-webkit-details-marker { display:none; }
   .r-cal-filters summary::marker { content:''; }
   .r-cal-filters summary:active { opacity:.55; }
-  .r-filter-dot { flex:none; width:10px; height:10px; border-radius:50%; }
+  .r-filter-dot { flex:none; width:8px; height:8px; border-radius:50%; }
   .r-filter-dot-profile { background:#d6336c; }
   .r-filter-dot-show { background:#0ea6aa; }
   .r-filter-name { flex:none; color:#8e8e93; }
   .r-filter-value { color:#3a3a3c; white-space:nowrap; overflow:hidden;
     text-overflow:ellipsis; min-width:0; }
   .r-filter-chevrons { margin-left:auto; flex:none; display:flex; color:#8e8e93; }
-  .r-filter-chevrons svg { width:11px; height:14px; display:block; }
-  .r-filter-list { border-top:.5px solid rgba(60,60,67,.14); padding:2px 16px 6px; }
-  .r-filter-row { display:flex; align-items:center; gap:11px; min-height:42px;
-    padding:4px 0; cursor:pointer; font-size:16px; color:var(--ink);
+  .r-filter-chevrons svg { width:10px; height:12px; display:block; }
+  .r-filter-list { position:absolute; left:0; right:0; top:calc(100% + 6px);
+    background:#fff; border:.5px solid rgba(60,60,67,.12); border-radius:18px;
+    box-shadow:0 12px 32px rgba(0,0,0,.14); padding:2px 14px 6px;
+    max-height:50vh; overflow-y:auto; z-index:31; }
+  .r-filter-row { display:flex; align-items:center; gap:10px; min-height:34px;
+    padding:2px 0; cursor:pointer; font-size:14.5px; color:var(--ink);
     -webkit-tap-highlight-color:transparent; }
   .r-filter-row + .r-filter-row { border-top:.5px solid rgba(60,60,67,.12); }
   .r-filter-row:active { opacity:.55; }
   .r-filter-row .r-filter-tag { order:1; width:13px; height:13px; }
-  .r-filter-avatar { order:1; flex:none; width:30px; height:30px; border-radius:50%;
+  .r-filter-avatar { order:1; flex:none; width:24px; height:24px; border-radius:50%;
     background:#fce7f1; color:#d6336c; display:flex; align-items:center;
-    justify-content:center; font-size:14px; font-weight:600; }
+    justify-content:center; font-size:12px; font-weight:600; }
   .r-filter-row-label { order:2; flex:1; min-width:0; }
   .r-filter-row input[type="checkbox"] { order:3; flex:none; appearance:none;
-    -webkit-appearance:none; width:24px; height:24px; margin:0; border-radius:50%;
+    -webkit-appearance:none; width:20px; height:20px; margin:0; border-radius:50%;
     border:1.5px solid #c7c7cc; background:#fff; cursor:pointer; position:relative; }
   .r-filter-row input[type="checkbox"]:checked { background:#d6336c; border-color:#d6336c; }
   .r-filter-row input[type="checkbox"]:checked::after { content:'\2713';
