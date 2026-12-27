@@ -553,15 +553,28 @@
   /* One thin light-grey line between Friday and Saturday in every
      calendar: home/Ruthy/live mini preview, main month grid and
      day-view week strip. All start the week on Monday, so the line
-     sits after the fifth column. No weekend outline. */
-  .ruthy-mini-grid, .r-cal-weekdays, .r-cal-grid, .ios-cal-week {
+     sits after the fifth column. No weekend outline. The line spans
+     only the date-number rows: it starts at the first row of numbers
+     and ends at the last row, never crossing the weekday labels
+     above or the dots/padding below the numbers. */
+  .ruthy-mini-grid, .r-cal-grid, .ios-cal-week {
     position:relative; }
-  .ruthy-mini-grid::after, .r-cal-weekdays::after, .r-cal-grid::after,
-  .ios-cal-week::after { content:''; position:absolute; top:0; bottom:0;
+  .ruthy-mini-grid::after, .r-cal-grid::after,
+  .ios-cal-week::after { content:''; position:absolute;
     width:1px; background:#d8dde3; pointer-events:none; }
-  .ruthy-mini-grid::after { left:calc((100% - 12px) * 5 / 7 + 9px); }
-  .r-cal-weekdays::after, .r-cal-grid::after { left:calc(500% / 7); }
-  .ios-cal-week::after { left:calc(20px + (100% - 40px) * 5 / 7); }
+  /* Mini preview: weekday row (~17px) + 2px gap + day top padding,
+     down to just under the last numbers (above dots + bottom pad). */
+  .ruthy-mini-grid::after { left:calc((100% - 12px) * 5 / 7 + 9px);
+    top:21px; bottom:9px; }
+  @media(max-width:640px){ .ruthy-mini-grid::after { top:25px; bottom:12px; } }
+  #live-calendar .ruthy-mini-grid::after { top:22px; bottom:9px; }
+  /* Main month grid: number circles start 3px down; below the last
+     circles sit the dots (7px + 2px margin) and 5px bottom padding. */
+  .r-cal-grid::after { left:calc(500% / 7); top:3px; bottom:14px; }
+  /* Day-view week strip: weekday label + gap above the number
+     circles, dots + padding below them. */
+  .ios-cal-week::after { left:calc(20px + (100% - 40px) * 5 / 7);
+    top:22px; bottom:12px; }
 </style>
 </head>
 <body>
