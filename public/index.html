@@ -6411,7 +6411,7 @@ function liveStripAddConfirmation(raw) {
 function liveCalCmdNorm(raw) {
   return liveDelNorm(raw).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
-var LIVE_SHOW_CAL_RE = /\b(poka[zż]|pokaza[cć]|wy[sś]wietl|wy[sś]wietli[cć]|otw[oó]rz|otworzy[cć])( mi)?( ten| ta| to)? (kalendarz|kalendarza|kalendarzem|podgl[aą]d( kalendarza)?|go)\b|\b(show|open|display)( me)?( the)? calendar( preview)?\b|\b(taispeain|oscail)( dom)?( an)? feilire\b/g;
+var LIVE_SHOW_CAL_RE = /\b(od[sś]wie[zż]|od[sś]wie[zż]y[cć]|prze[łl]aduj|refresh|reload)( mi)?( ten| ta| to)? (kalendarz|kalendarza|podgl[aą]d( kalendarza)?|calendar( preview)?|preview|go)\b|\b(od[sś]wie[zż]|prze[łl]aduj)\b|\b(poka[zż]|pokaza[cć]|wy[sś]wietl|wy[sś]wietli[cć]|otw[oó]rz|otworzy[cć])( mi)?( ten| ta| to)? (kalendarz|kalendarza|kalendarzem|podgl[aą]d( kalendarza)?|go)\b|\b(show|open|display)( me)?( the)? calendar( preview)?\b|\b(taispeain|oscail)( dom)?( an)? feilire\b/g;
 var LIVE_HIDE_CAL_RE = /\b(schowa[jć]|scho[łl]aj|chowaj|ukry[jć]|zamkni[jć]|zwi[ńn][aą][cć]|zwi[ńn]|wy[łl][aą]cz)( mi)?( ten| ta| to)? (kalendarz|kalendarza|kalendarzem|podgl[aą]d( kalendarza)?|go|to)\b|\b(nie poka[zż]uj|przesta[ńn] pokazywa[cć])( mi)?( ten| ta| to)? (kalendarz|kalendarza|podgl[aą]d( kalendarza)?|go|to)\b|\b(kalendarz|podgl[aą]d kalendarza) (schowaj|ukryj|zamknij|zwi[ńn])\b|\b(hide|close)( me)?( the)? (calendar( preview)?|preview)\b|\b(folaigh|dun)( dom)?( an)? (feilire|reamhamharc)\b/g;
 function liveIsShowCalendarCommand(raw) {
   // Anywhere in the utterance: voice transcripts accumulate in one
@@ -6484,6 +6484,7 @@ function liveShowCalendarPreview() {
   }
   liveAddPromptOpen = false;
   $('live-calendar').style.paddingRight = '';
+  try { renderRuthy(); } catch (e) {}
   liveCalShowMonth();
   liveAdjustForBox();
 }
@@ -6553,6 +6554,17 @@ function sendLiveText() {
     var pendTaken = livePendingTaken;
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     liveTakenExecute(pendTaken.list); return;
+  }
+  if (window.liveMode !== 'xray' && window.liveCombinedPending && liveDelIsCancel(txt)) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = ''; liveCombinedCancel(); return;
+  }
+  if (window.liveMode !== 'xray' && window.liveCombinedPending && (liveDelIsConfirm(txt) || /zatwierdzam|potwierdzam|confirm/i.test(txt))) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = ''; liveCombinedExecute(); return;
+  }
+  if (window.liveMode !== 'xray' && liveSplitDeleteAdd(txt)) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
+    $('live-user-text').textContent = txt;
+    handleLiveCombinedRequest(txt); return;
   }
   if (window.liveMode !== 'xray' && liveTakenIntent(txt)) {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
@@ -6892,7 +6904,158 @@ function saveLiveAttachment() {
   window.liveAttachmentSkipped = 0;
   liveCurRuthy = null;
 }
+
+// ---- Ruthy live: delete + add in ONE utterance ----
+// 'Usuń spacer o 15:00 i dodaj witaminę C o 19:00' must confirm and
+// execute BOTH actions; previously the delete branch consumed the
+// whole sentence and the add part was lost (calendar unchanged).
+window.liveCombinedPending = null;
+function liveSplitDeleteAdd(raw) {
+  var n = liveDelNorm(raw);
+  var delM = n.match(/\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove)\b/);
+  var addM = n.match(/\b(dodaj|zapisz|wpisz|add|save)\b/);
+  if (!delM || !addM) return null;
+  var first = Math.min(delM.index, addM.index), second = Math.max(delM.index, addM.index);
+  var seg1 = String(raw).slice(first, second).replace(/[\s,;]+(i|a|oraz|and)?[\s,;]*$/i, '').trim();
+  var seg2 = String(raw).slice(second).replace(/[\s.!?]+$/, '').trim();
+  var out = delM.index < addM.index ? { del: seg1, add: seg2 } : { del: seg2, add: seg1 };
+  // Share an explicit day word with the part that lacks one.
+  var dayM = n.match(/\b(dzisiaj|dzis|jutro|pojutrze|wczoraj|today|tomorrow)\b/);
+  if (dayM) {
+    if (!new RegExp('\\b' + dayM[1] + '\\b').test(liveDelNorm(out.del))) out.del += ' ' + dayM[1];
+    if (!new RegExp('\\b' + dayM[1] + '\\b').test(liveDelNorm(out.add))) out.add += ' ' + dayM[1];
+  }
+  return out;
+}
+function liveCombinedCancel() {
+  window.liveCombinedPending = null; window.liveCombinedCands = null;
+  liveClearPendingAdd();
+  $('live-user-text').textContent = '';
+  var box = $('live-calendar'); box.hidden = true; box.innerHTML = ''; box.style.paddingRight = '';
+  liveDefaultStatus(); liveAdjustForBox();
+  liveSystemText(liveLang() === 'pl' ? 'Anulowane — nic nie usunęłam ani nie dodałam.' : 'Cancelled — nothing was deleted or added.', true);
+}
+function liveCombinedExecute() {
+  var pend = window.liveCombinedPending;
+  if (!pend || pend.done) return;
+  pend.done = true;
+  window.liveCombinedPending = null;
+  var delOk = false;
+  try { delOk = rCalDeleteSpec(pend.spec); } catch (e) {}
+  var countSaved = function(){ return ['rsr-ruthy-medications-v1','rsr-ruthy-appointments-v1','rsr-ruthy-activities-v1','rsr-ruthy-notes-v1','rsr-glucose-readings-v1','rsr-blood-pressure-readings-v1'].reduce(function(n,k){ return n + rPreviewLoad(k).length; }, 0); };
+  var beforeCount = countSaved();
+  try { $('quick-save').click(); } catch (e) {}
+  var addOk = countSaved() > beforeCount;
+  if (addOk) window.liveLastActualSaveAt = Date.now();
+  liveLastSavedAddNorm = liveAddNormText(pend.addText);
+  window.liveLastExtracted = pend.addText;
+  liveClearPendingAdd();
+  $('live-user-text').textContent = '';
+  var day = (pend.label.match(/20\d{2}-\d{2}-\d{2}/) || [])[0] || rToday();
+  window.rPreviewSelected = day;
+  try { renderRuthy(); } catch (e) {}
+  setTimeout(function(){
+    $('live-calendar').style.paddingRight = '';
+    liveCalShowMonth();
+    liveSystemText(liveLang() === 'pl'
+      ? (delOk ? 'Usunięte: ' + pend.label + '. ' : 'Nie udało się usunąć: ' + pend.label + '. ') +
+        (addOk ? 'Dodane: ' + pend.addLabel + '. Sprawdź podgląd kalendarza.' : 'Nie udało się dodać: ' + pend.addLabel + ' — spróbuj jeszcze raz, podając godzinę.')
+      : (delOk ? 'Deleted: ' + pend.label + '. ' : 'Could not delete: ' + pend.label + '. ') +
+        (addOk ? 'Added: ' + pend.addLabel + '. Check the calendar preview.' : 'Could not add: ' + pend.addLabel + '.'),
+      true);
+    liveAdjustForBox();
+  }, 500);
+}
+function liveCombinedShowConfirm(spec, label, addText) {
+  var box = $('live-calendar'); box.hidden = false;
+  box.textContent = liveLang() === 'pl' ? 'Sprawdzam, co dodać…' : 'Checking what to add…';
+  liveAdjustForBox();
+  $('quick-text').value = addText; $('quick-consent').checked = true;
+  liveAddExtractBusy = true;
+  var gen = ++liveAddGeneration;
+  postJson('/v1/extract-medications', { text: addText, language: language, consent: true, focus: 'all' })
+  .then(function (result) {
+    if (gen !== liveAddGeneration) return;
+    liveAddExtractBusy = false;
+    quickPending = { kind:'parsed', transcript: addText, date: rToday(), time:'',
+      meds:(result&&result.medications)||[], appts:(result&&result.appointments)||[],
+      glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
+    if (!/ophi/i.test(addText)) quickPending.appts.forEach(function (a) {
+      a.title = String(a.title || '').replace(/\s+(z|with)\s+Ophi\b/i, '');
+    });
+    if (!quickPending.appts.length && !quickPending.meds.length && /spacer|walk|fit/i.test(addText)) {
+      var tm = addText.match(/(\d{1,2})[:.](\d{2})/);
+      var walkM = addText.match(/spacer(?:\s+z\s+[\p{L}]+)?/iu);
+      quickPending.appts.push({ title: walkM ? walkM[0].charAt(0).toUpperCase() + walkM[0].slice(1) : 'Walk',
+        date: rToday(), time: tm ? tm[1].padStart(2,'0')+':'+tm[2] : '', place:'' });
+    }
+    renderQuickConfirm();
+    var addLabel = quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')}).concat(
+      quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || addText;
+    window.liveCombinedPending = { spec: spec, label: label, addText: addText, addLabel: addLabel, done: false };
+    liveAddPromptOpen = true;
+    livePendingAddSource = addText;
+    var pl = liveLang() === 'pl';
+    liveDelShowBox(
+      '<div style="font-size:17px;line-height:1.5">' +
+      rEsc(pl ? 'Czy wykonać obie zmiany?' : 'Do both changes?') + '<br>' +
+      '🗑 ' + rEsc((pl ? 'Usunąć: ' : 'Delete: ') + label) + '<br>' +
+      '➕ ' + rEsc((pl ? 'Dodać: ' : 'Add: ') + addLabel) + '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
+      '<button type="button" data-live-combined-confirm="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' +
+      rEsc(pl ? 'Zatwierdź obie' : 'Confirm both') + '</button>' +
+      '<button type="button" data-live-combined-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' +
+      rEsc(pl ? 'Anuluj' : 'Cancel') + '</button></div>');
+    var okBtn = box.querySelector('[data-live-combined-confirm]');
+    if (okBtn) okBtn.onclick = liveCombinedExecute;
+    var noBtn = box.querySelector('[data-live-combined-cancel]');
+    if (noBtn) noBtn.onclick = liveCombinedCancel;
+    liveSystemText(pl
+      ? 'Usunąć: ' + label + '. Dodać: ' + addLabel + '. Dotknij „Zatwierdź obie” nad polem pisania, różowego ✓, albo powiedz „zatwierdzam”.'
+      : 'Delete: ' + label + '. Add: ' + addLabel + '. Tap Confirm both above the text field, the pink ✓, or say “I confirm”.', true);
+    liveAdjustForBox();
+  }).catch(function(){
+    if (gen !== liveAddGeneration) return;
+    liveAddExtractBusy = false;
+    box.textContent = liveLang() === 'pl' ? 'Nie udało się sprawdzić dodawania — nic nie zmieniłam. Spróbuj jeszcze raz.' : 'Could not check the addition — nothing was changed. Please try again.';
+    liveAdjustForBox();
+  });
+}
+function handleLiveCombinedRequest(raw) {
+  var parts = liveSplitDeleteAdd(raw);
+  if (!parts) return false;
+  liveDetectLang(raw);
+  var cands = liveDelCandidates(parts.del);
+  if (!cands.length) {
+    liveSystemText(liveDelTexts().none, true);
+    // Still offer the add part on its own.
+    $('live-user-text').textContent = parts.add;
+    setTimeout(function(){ $('live-confirm-btn').click(); }, 400);
+    return true;
+  }
+  if (cands.length === 1) { liveCombinedShowConfirm(cands[0].spec, cands[0].label, parts.add); return true; }
+  window.liveCombinedCands = cands;
+  window.liveCombinedAddText = parts.add;
+  liveAddPromptOpen = true;
+  liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(liveDelTexts().askMany) + '</div>' +
+    cands.map(function (c, i) {
+      return '<button type="button" data-live-combined-pick="' + i + '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#fff;padding:12px 16px;font-size:16px">🗑 ' + rEsc(c.label) + '</button>';
+    }).join('') +
+    '<button type="button" data-live-combined-cancel="1" style="margin-top:12px;border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(liveDelTexts().cancel) + '</button>');
+  var box = $('live-calendar');
+  box.querySelectorAll('[data-live-combined-pick]').forEach(function (btn) {
+    btn.onclick = function () {
+      var c = window.liveCombinedCands[parseInt(btn.getAttribute('data-live-combined-pick'), 10)];
+      if (c) liveCombinedShowConfirm(c.spec, c.label, window.liveCombinedAddText);
+    };
+  });
+  var noBtn = box.querySelector('[data-live-combined-cancel]');
+  if (noBtn) noBtn.onclick = liveCombinedCancel;
+  liveSystemText(liveDelTexts().askMany, true);
+  return true;
+}
 $('live-confirm-btn').addEventListener('click', function () {
+  if (window.liveCombinedPending) { liveCombinedExecute(); return; }
   if (window.liveAttachmentPending) { saveLiveAttachment(); return; }
   if (livePendingTaken && !livePendingTaken.choose) { var pt = livePendingTaken; liveTakenExecute(pt.list); return; }
   if (livePendingDelete && livePendingDelete.spec) { var pd = livePendingDelete; liveDelExecute(pd.spec, pd.label); return; }
@@ -6902,6 +7065,7 @@ $('live-confirm-btn').addEventListener('click', function () {
   if (livePendingAddSaveFn && quickPending && livePendingAddSource) { livePendingAddSaveFn(); return; }
   if (liveAddExtractBusy) return;
   var said = liveAddSourceText($('live-user-text').textContent);
+  if (window.liveMode !== 'xray' && liveSplitDeleteAdd(said)) { handleLiveCombinedRequest(said); return; }
   if (window.liveMode !== 'xray' && liveDeleteIntent(said)) { handleLiveDeleteRequest(said); return; }
   if (window.liveMode !== 'xray' && liveTakenIntent(said)) { handleLiveTakenRequest(said); return; }
   if (window.liveMode === 'xray') { stopLiveConversation(); return; }
@@ -7309,6 +7473,21 @@ $('r-chat-live').addEventListener('click', function () {
               if (calCmd === 'hide') liveHideCalendarPreview();
               else liveShowCalendarPreview();
             }, 300);
+          } else if (window.liveCombinedPending && liveDelIsCancel(spokenText)) {
+            setTimeout(function(){ if (window.liveCombinedPending) liveCombinedCancel(); }, 600);
+          } else if (window.liveCombinedPending && (liveDelIsConfirm(spokenText) || /zatwierdzam|potwierdzam|confirm/i.test(spokenText))) {
+            setTimeout(function(){ if (window.liveCombinedPending) liveCombinedExecute(); }, 600);
+          } else if (window.liveMode !== 'xray' && spokenBubble && !spokenBubble.dataset.liveCombinedHandled &&
+                     liveSplitDeleteAdd(spokenText) && !window.liveCombinedPending) {
+            if (window.liveCombinedTimer) clearTimeout(window.liveCombinedTimer);
+            window.liveCombinedTimer = setTimeout(function () {
+              window.liveCombinedTimer = null;
+              if (spokenBubble.dataset.liveCombinedHandled || window.liveCombinedPending) return;
+              spokenBubble.dataset.liveCombinedHandled = '1';
+              spokenBubble.dataset.liveDeleteHandled = '1';
+              spokenBubble.dataset.liveAddHandled = '1';
+              handleLiveCombinedRequest(spokenBubble.textContent);
+            }, 2500);
           } else if (!/\b(nie|no)\b/i.test(sc.inputTranscription.text) && /zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
             setTimeout(function(){
               // Confirmation alone never creates a pending add: only
