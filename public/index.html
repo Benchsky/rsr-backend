@@ -236,7 +236,7 @@
   .r-cal-filters details { position:relative; width:min(68%,280px); box-sizing:border-box;
     margin:0; padding:0; border:0;
     background:#fff; border-radius:999px; box-shadow:0 1px 6px rgba(0,0,0,.05); }
-  .r-cal-filters details[open] { z-index:32; }
+  .r-cal-filters details[open] { z-index:32; border-radius:16px; }
   .r-cal-filters summary { display:flex; align-items:center; justify-content:center; gap:5px;
     height:22px; min-height:22px; box-sizing:border-box; padding:0 9px; cursor:pointer; list-style:none;
     font-size:12.5px; line-height:1; text-align:center; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
@@ -251,15 +251,17 @@
     text-overflow:ellipsis; min-width:0; }
   .r-filter-chevrons { margin-left:2px; flex:none; display:flex; color:#8e8e93; }
   .r-filter-chevrons svg { width:10px; height:12px; display:block; }
-  /* The open list is no wider than its pill: it drops straight down
-     from under the pill at exactly the pill's width, compact rows,
-     capped height with its own scroll for the longer Pokaż list. */
-  .r-filter-list { position:absolute; left:0; width:100%;
-    box-sizing:border-box; top:calc(100% + 4px);
-    background:#fff; border:.5px solid rgba(60,60,67,.12); border-radius:14px;
-    box-shadow:0 8px 22px rgba(0,0,0,.12); padding:1px 10px 3px;
-    max-height:min(44vh,300px); overflow-y:auto; z-index:31; }
+  /* The pill itself expands downward in the page flow (not a big
+     floating panel): options appear one under another inside the
+     same white bar, e.g. Profil -> Cała rodzina, then Ja below it,
+     pushing the Pokaż pill down. */
+  .r-filter-list { position:static; width:100%;
+    box-sizing:border-box; display:flex; flex-direction:column;
+    background:#fff; border-top:.5px solid rgba(60,60,67,.12);
+    border-radius:0 0 16px 16px; padding:1px 10px 3px;
+    max-height:min(44vh,300px); overflow-y:auto; }
   .r-filter-row { display:flex; align-items:center; gap:8px; min-height:30px;
+    width:100%; box-sizing:border-box; flex:none;
     padding:1px 0; cursor:pointer; font-size:13px; color:var(--ink);
     -webkit-tap-highlight-color:transparent; }
   .r-filter-row + .r-filter-row { border-top:.5px solid rgba(60,60,67,.12); }
