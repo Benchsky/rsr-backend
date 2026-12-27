@@ -1635,6 +1635,16 @@ function rPreviewLoad(key) {
   try { var v = JSON.parse(window.localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
   catch (e) { return []; }
 }
+function rPreviewShiftMonth(delta) {
+  var cur = window.rPreviewSelected || rToday();
+  var parts = cur.split('-'), y = +parts[0], m = +parts[1] - 1 + delta, d = +parts[2];
+  var first = new Date(y, m, 1);
+  var lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  var nd = new Date(first.getFullYear(), first.getMonth(), Math.min(d, lastDay));
+  window.rPreviewSelected = nd.getFullYear() + '-' + ('0' + (nd.getMonth() + 1)).slice(-2) + '-' + ('0' + nd.getDate()).slice(-2);
+  try { ruthyCalSelected = window.rPreviewSelected; ruthyCalMonth = window.rPreviewSelected.slice(0, 7); } catch (e) {}
+  return window.rPreviewSelected;
+}
 function renderRuthyHomePreview() {
   if (typeof rMigrateWalkAppointments === 'function') rMigrateWalkAppointments();
   var el = $('ruthy-home-preview');
@@ -1666,7 +1676,11 @@ function renderRuthyHomePreview() {
   var selParts = selDate.split('-');
   var monthName = new Date(+selParts[0], +selParts[1]-1, 1).toLocaleDateString(s.locale, { month: 'long', year: 'numeric' });
   var grid = window.RSRRuthy.monthGrid(+selParts[0], +selParts[1]);
-  var cal = '<div class="ruthy-mini-cal"><div class="ruthy-mini-head">' + fEsc(monthName) + '</div>' +
+  var navBtn = 'border:0;background:#eef7fa;color:#0b7c80;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex:none';
+  var cal = '<div class="ruthy-mini-cal"><div class="ruthy-mini-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+    '<button type="button" data-preview-month="-1" aria-label="' + (language==='pl'?'Poprzedni miesiąc':language==='ga'?'An mhí roimhe':'Previous month') + '" style="' + navBtn + '">\u2039</button>' +
+    '<span>' + fEsc(monthName) + '</span>' +
+    '<button type="button" data-preview-month="1" aria-label="' + (language==='pl'?'Następny miesiąc':language==='ga'?'An chéad mhí eile':'Next month') + '" style="' + navBtn + '">\u203a</button></div>' +
     '<div class="ruthy-mini-grid">' +
     s.previewDays.map(function (d) { return '<div class="ruthy-mini-dow">' + fEsc(d) + '</div>'; }).join('') +
     grid.map(function (cell) {
@@ -1706,6 +1720,7 @@ function renderRuthyHomePreview() {
   }
   side += '</div>';
   el.innerHTML = '<span class="ruthy-preview-main">' + cal + side + '</span>'; el.querySelectorAll('.ruthy-mini-day').forEach(function(d){d.style.cursor='pointer';d.addEventListener('click',function(e){e.stopPropagation();window.rPreviewSelected=d.getAttribute('data-date');renderRuthyHomePreview();});});
+  el.querySelectorAll('[data-preview-month]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();rPreviewShiftMonth(parseInt(b.getAttribute('data-preview-month'),10));renderRuthyHomePreview();});});
   el.setAttribute('aria-label', s.testResultsHome);
 }
 
@@ -5247,7 +5262,7 @@ function renderRuthy() {
       return a.date + (a.time ? ' ' + a.time : '') + ' · ' + s.apptKinds[a.kind] + ' · ' +
         s.doctorTypes[a.doctorType] + ' · ' + a.title + ' · ' + personName(a.personId);
     });
-  $('r-top-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('r-top-calendar').querySelectorAll('.ruthy-mini-day').forEach(function(d){d.style.cursor='pointer';d.addEventListener('click',function(){window.rPreviewSelected=d.getAttribute('data-date');renderRuthyHomePreview();renderRuthy();});}); if(false) $('r-top-calendar').innerHTML = '<div class="verdict" style="border:2px solid #f28bb4;border-radius:16px;padding:14px;text-align:left">' +
+  $('r-top-calendar').innerHTML = $('ruthy-home-preview').innerHTML; $('r-top-calendar').querySelectorAll('.ruthy-mini-day').forEach(function(d){d.style.cursor='pointer';d.addEventListener('click',function(){window.rPreviewSelected=d.getAttribute('data-date');renderRuthyHomePreview();renderRuthy();});}); $('r-top-calendar').querySelectorAll('[data-preview-month]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();rPreviewShiftMonth(parseInt(b.getAttribute('data-preview-month'),10));renderRuthyHomePreview();renderRuthy();});}); if(false) $('r-top-calendar').innerHTML = '<div class="verdict" style="border:2px solid #f28bb4;border-radius:16px;padding:14px;text-align:left">' +
     '<strong>' + rEsc(s.topCalendar) + '</strong>' + rCalChips(s) + rCalMonthAndDays +
     (upcomingLines.length ? '<div class="r-cal-dayhead">' + rEsc(s.upcomingShort) + '</div>' +
       upcomingLines.map(function (line) {
@@ -7583,6 +7598,12 @@ $('live-confirm-btn').addEventListener('click', function () {
 });
 $('live-calendar').addEventListener('click', function (ev) {
   if (!ev.target.closest) return;
+  var monthBtn = ev.target.closest('[data-preview-month]');
+  if (monthBtn) {
+    ev.stopPropagation();
+    rPreviewShiftMonth(parseInt(monthBtn.getAttribute('data-preview-month'), 10));
+    liveCalShowMonth(); return;
+  }
   if (ev.target.closest('[data-live-cal-day-toggle]')) {
     ev.stopPropagation(); liveCalShowDay(); return;
   }
