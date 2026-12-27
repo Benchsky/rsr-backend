@@ -7605,14 +7605,17 @@ $('live-confirm-btn').addEventListener('click', function () {
       window.liveLastExtracted = said;
       liveClearPendingAdd();
       $('live-user-text').textContent = '';
-      var gen2 = liveAddGeneration;
       setTimeout(function(){
+        // Always refresh + show the preview after a change, even if
+        // confirmation was by voice with no panel on screen.
+        try { renderRuthy(); } catch (e) {}
         renderRuthyHomePreview();
-        if (gen2 === liveAddGeneration) { box.style.paddingRight=''; liveCalShowMonth(); }
+        box.style.paddingRight=''; liveCalShowMonth();
         liveSystemText(actuallySaved
           ? (liveLang() === 'pl' ? 'Zapisane w kalendarzu — sprawdź podgląd poniżej, dzień ' + savedDay + '.' : 'Saved to the calendar — check the preview below, day ' + savedDay + '.')
           : (liveLang() === 'pl' ? 'Nie udało się zapisać — nic nie trafiło do kalendarza. Spróbuj jeszcze raz.' : 'Saving failed — nothing was added to the calendar. Please try again.'), true);
         liveAdjustForBox();
+        setTimeout(function(){ if (!$('live-overlay').hidden && !livePendingKind()) { try { renderRuthy(); } catch (e) {} liveCalShowMonth(); liveAdjustForBox(); } }, 1500);
       }, 600);
     };
     save.onclick = doSave;
