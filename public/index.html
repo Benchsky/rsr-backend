@@ -222,6 +222,45 @@
     box-shadow:inset 0 0 0 1px rgba(0,0,0,.10); }
   .r-filter-tag-all { background:conic-gradient(#ff6b6b 0 25%, #ffb020 0 50%,
     #c77dff 0 75%, #ff9f43 0 100%); }
+  /* Calendar filters (Profil / Pokaż) as one iOS grouped list card:
+     white card, hairline separators, label left, grey value right,
+     small chevron; no pink border, no teal bold, no triangle marker. */
+  .r-cal-filters { background:#fff; border-radius:16px; margin:12px 0;
+    box-shadow:0 2px 10px rgba(0,0,0,.05); overflow:hidden; }
+  .r-cal-filters details { padding:0 16px; }
+  .r-cal-filters details + details { border-top:.5px solid rgba(60,60,67,.18); }
+  .r-cal-filters summary { display:flex; align-items:center; gap:10px;
+    min-height:52px; cursor:pointer; list-style:none;
+    font-size:16.5px; color:var(--ink); -webkit-tap-highlight-color:transparent; }
+  .r-cal-filters summary::-webkit-details-marker { display:none; }
+  .r-cal-filters summary::marker { content:''; }
+  .r-cal-filters summary:active { opacity:.55; }
+  .r-filter-name { flex:none; }
+  .r-filter-value { margin-left:auto; color:#8e8e93; text-align:right;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:58%; }
+  .r-cal-filters summary::after { content:'\203A'; flex:none; color:#c7c7cc;
+    font-size:22px; line-height:1; transition:transform .2s ease; }
+  .r-cal-filters details[open] summary::after { transform:rotate(90deg); }
+  .r-filter-list { border-top:.5px solid rgba(60,60,67,.18); padding:4px 0 8px; }
+  .r-filter-row { display:flex; align-items:center; gap:11px; min-height:46px;
+    padding:4px 0; cursor:pointer; font-size:16px; color:var(--ink);
+    -webkit-tap-highlight-color:transparent; }
+  .r-filter-row + .r-filter-row { border-top:.5px solid rgba(60,60,67,.12); }
+  .r-filter-row:active { opacity:.55; }
+  .r-filter-row .r-filter-tag { order:1; width:13px; height:13px; }
+  .r-filter-avatar { order:1; flex:none; width:30px; height:30px; border-radius:50%;
+    background:#fce7f1; color:#d6336c; display:flex; align-items:center;
+    justify-content:center; font-size:14px; font-weight:600; }
+  .r-filter-row-label { order:2; flex:1; min-width:0; }
+  .r-filter-row input[type="checkbox"] { order:3; flex:none; appearance:none;
+    -webkit-appearance:none; width:24px; height:24px; margin:0; border-radius:50%;
+    border:1.5px solid #c7c7cc; background:#fff; cursor:pointer; position:relative; }
+  .r-filter-row input[type="checkbox"]:checked { background:#d6336c; border-color:#d6336c; }
+  .r-filter-row input[type="checkbox"]:checked::after { content:'\2713';
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:14px; font-weight:700; line-height:1; }
+  .r-filter-row input[type="checkbox"]:focus-visible { outline:3px solid var(--teal);
+    outline-offset:2px; }
   .r-cal-dayhead { color:#1a73e8; font-size:15px; font-weight:700; text-transform:uppercase;
     letter-spacing:.4px; margin:18px 0 6px; }
   .r-cal-line { display:flex;gap:8px;align-items:flex-start;background:#e8f4fd;border-left:5px solid #e8f1fe;border-radius:12px;padding:8px 10px;margin:6px 0;box-shadow:0 2px 8px rgba(0,0,0,.04); display:flex; gap:10px; align-items:flex-start; padding:5px 0; font-size:15.5px; line-height:1.45; }
@@ -1402,7 +1441,7 @@ var PROFILES_KEY = 'rsr-ruthy-profiles-v1';
 var PERIOD_KEY = 'rsr-ruthy-period-v1';
 var FAMILY_STRINGS = {
   en: {
-    person:'Person', me:'Me', allFamily:'All family', unknownPerson:'Family member (deleted profile)',
+    person:'Profile', me:'Me', allFamily:'All family', unknownPerson:'Family member (deleted profile)',
     profiles:'Family profiles',
     profilesIntro:'Add family members so reminders, medication, appointments, readings, care checks and period entries can be kept for each person. Profiles are stored in this browser, and in your account if you log in to sync. Deleting a profile keeps its entries; they then show as a deleted profile.',
     myProfile:'My profile', myName:'My name (optional)', ageGroup:'Age group',
@@ -1427,7 +1466,7 @@ var FAMILY_STRINGS = {
     contraceptive:'Contraceptive pill'
   },
   pl: {
-    person:'Osoba', me:'Ja', allFamily:'Cała rodzina', unknownPerson:'Członek rodziny (usunięty profil)',
+    person:'Profil', me:'Ja', allFamily:'Cała rodzina', unknownPerson:'Członek rodziny (usunięty profil)',
     profiles:'Profile rodzinne',
     profilesIntro:'Dodaj członków rodziny, aby przypomnienia, leki, wizyty, pomiary, kontrole pielęgnacyjne i wpisy o cyklu menstruacyjnym mogły być prowadzone dla każdej osoby. Profile są przechowywane w tej przeglądarce, a po zalogowaniu także na Twoim koncie (synchronizacja). Usunięcie profilu zachowuje jego wpisy; pokazują się wtedy jako usunięty profil.',
     myProfile:'Mój profil', myName:'Moje imię (opcjonalnie)', ageGroup:'Grupa wiekowa',
@@ -1452,7 +1491,7 @@ var FAMILY_STRINGS = {
     contraceptive:'Tabletka antykoncepcyjna'
   },
   ga: {
-    person:'Duine', me:'Mise', allFamily:'An teaghlach ar fad', unknownPerson:'Ball teaghlaigh (próifíl scriosta)',
+    person:'Próifíl', me:'Mise', allFamily:'An teaghlach ar fad', unknownPerson:'Ball teaghlaigh (próifíl scriosta)',
     profiles:'Próifílí teaghlaigh',
     profilesIntro:'Cuir baill teaghlaigh leis ionas gur féidir meabhrúcháin, cógas, coinní, léamha, seiceálacha cúraim agus iontrálacha timthrialla míosta a choinneáil do gach duine. Stóráiltear próifílí sa bhrabhsálaí seo amháin. Má scriostar próifíl, fanann a hiontrálacha; taispeántar mar phróifíl scriosta iad ansin.',
     myProfile:'Mo phróifíl', myName:'M’ainm (roghnach)', ageGroup:'Aoisghrúpa',
@@ -4438,37 +4477,42 @@ function rCalChips(s) {
         ? ruthyCalFilters.map(function (t) { return s.filters[t]; }).join(', ')
         : '—');
   function row(value, label, checked, bold) {
-    return '<label style="display:flex;gap:9px;align-items:center;padding:7px 4px;cursor:pointer' +
-      (bold ? ';font-weight:700;border-bottom:1px solid var(--line)' : '') + '">' +
-      '<input type="checkbox" data-r-filter-check="' + value + '"' + (checked ? ' checked' : '') + '> ' +
+    return '<label class="r-filter-row">' +
+      '<input type="checkbox" data-r-filter-check="' + value + '"' + (checked ? ' checked' : '') + '>' +
       (value === 'all'
         ? '<span class="r-filter-tag r-filter-tag-all" aria-hidden="true"></span>'
         : '<span class="r-filter-tag" aria-hidden="true" style="background:' +
           R_CAL_COLORS[value] + '"></span>') +
-      rEsc(label) + '</label>';
+      '<span class="r-filter-row-label">' + rEsc(label) + '</span></label>';
   }
   var profiles = loadProfiles();
   var personSummary = !ruthyCalPersons ? ft().allFamily
     : (ruthyCalPersons.length ? profiles.filter(function (pr) { return ruthyCalPersons.indexOf(pr.id) >= 0; })
         .map(profileDisplayName).join(', ') : '—');
   function personRow(value, label, checked, bold) {
-    return '<label style="display:flex;gap:9px;align-items:center;padding:7px 4px;cursor:pointer' +
-      (bold ? ';font-weight:700;border-bottom:1px solid var(--line)' : '') + '">' +
-      '<input type="checkbox" data-r-cal-person-check="' + rEsc(value) + '"' + (checked ? ' checked' : '') + '> ' +
-      rEsc(label) + '</label>';
+    var initial = value === 'all' ? '\u2726'
+      : String(label || '?').trim().charAt(0).toUpperCase();
+    return '<label class="r-filter-row">' +
+      '<input type="checkbox" data-r-cal-person-check="' + rEsc(value) + '"' + (checked ? ' checked' : '') + '>' +
+      '<span class="r-filter-avatar" aria-hidden="true">' + rEsc(initial) + '</span>' +
+      '<span class="r-filter-row-label">' + rEsc(label) + '</span></label>';
   }
-  return '<details data-r-person-details' + (ruthyCalPersonOpen ? ' open' : '') + ' style="margin:10px 0;border:1.5px solid #f28bb4;border-radius:14px;padding:8px 12px">' +
-    '<summary style="cursor:pointer;font-weight:700">' + rEsc(ft().person) + ': ' + rEsc(personSummary) + '</summary>' +
-    '<div style="margin-top:6px">' +
+  return '<div class="r-cal-filters">' +
+    '<details data-r-person-details' + (ruthyCalPersonOpen ? ' open' : '') + '>' +
+    '<summary><span class="r-filter-name">' + rEsc(ft().person) + '</span>' +
+    '<span class="r-filter-value">' + rEsc(personSummary) + '</span></summary>' +
+    '<div class="r-filter-list">' +
     personRow('all', ft().allFamily, !ruthyCalPersons, true) +
     profiles.map(function (pr) { return personRow(pr.id, profileDisplayName(pr), rCalPersonMatches(pr.id)); }).join('') +
     '</div></details>' +
-    '<details data-r-filter-details' + (ruthyCalFilterOpen ? ' open' : '') + ' style="margin:10px 0;border:1.5px solid #f28bb4;border-radius:14px;padding:8px 12px">' +
-    '<summary style="cursor:pointer;font-weight:700">' + rEsc(s.filterShow) + ' ' + rEsc(summary) + '</summary>' +
-    '<div style="margin-top:6px">' +
+    '<details data-r-filter-details' + (ruthyCalFilterOpen ? ' open' : '') + '>' +
+    '<summary><span class="r-filter-name">' +
+    rEsc(String(s.filterShow).replace(/[:\s]+$/, '')) + '</span>' +
+    '<span class="r-filter-value">' + rEsc(summary) + '</span></summary>' +
+    '<div class="r-filter-list">' +
     row('all', s.filterAll, !ruthyCalFilters, true) +
     R_CAL_TYPES.map(function (t) { return row(t, s.filters[t], rCalShow(t)); }).join('') +
-    '</div></details>';
+    '</div></details></div>';
 }
 function rToday() { var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 // A dose can only be marked taken from 15 minutes before its scheduled
@@ -5258,7 +5302,7 @@ function renderRuthy() {
   var meals = rLoad(R_KEYS.meals).map(RSRRuthy.normaliseMeal).filter(Boolean)
     .sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); });
   $('r-diet-list').innerHTML = meals.length
-    ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden"><thead><tr style="background:#e8f5e9;text-align:left"><th style="padding:10px">Data</th><th style="padding:10px">Posiłek</th><th style="padding:10px">Co zjadłeś</th><th style="padding:10px">Kalorie</th><th style="padding:10px">Osoba</th></tr></thead><tbody>' + meals.map(function (m) {
+    ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden"><thead><tr style="background:#e8f5e9;text-align:left"><th style="padding:10px">Data</th><th style="padding:10px">Posiłek</th><th style="padding:10px">Co zjadłeś</th><th style="padding:10px">Kalorie</th><th style="padding:10px">Profil</th></tr></thead><tbody>' + meals.map(function (m) {
         return '<tr style="border-top:1px solid #eee"><td style="padding:10px">' + rEsc(m.date) + (m.time ? '<br>' + rEsc(m.time) : '') + '</td><td style="padding:10px">' + rEsc(s.mealTypes[m.mealType]) + '</td><td style="padding:10px">' + rEsc(m.text) + '</td><td style="padding:10px">' + (m.calories?rEsc(m.calories)+' kcal':'') + '</td><td style="padding:10px">' + rEsc(personName(m.personId)) + '</td></tr>';
       }).join('') + '</tbody></table></div>'
     : '<p class="hint" style="text-align:left">' + rEsc(s.noneYet) + '</p>';
