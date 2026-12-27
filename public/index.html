@@ -4546,6 +4546,14 @@ var R_CAL_COLORS = { glucose:'#ff6b6b', bp:'#ff9f43', meds:'#ffb020',
   appointments:'#ff7a59', activity:'#f08c00', care:'#c77dff', daily:'#845ef7', reminders:'#ffa94d',
   period:'#ff8787', scan:'#9775fa', notes:'#e599f7', diet:'#f5b301' };
 function rCalShow(type) { return !ruthyCalFilters || ruthyCalFilters.indexOf(type) >= 0; }
+// "Wszystko" master toggle rule: only a truly complete selection
+// counts as all-on. Tapping it then deselects every type; from any
+// partial (or empty) selection, tapping it selects every type.
+function rCalAllSelected() {
+  return !ruthyCalFilters || R_CAL_TYPES.every(function (t) {
+    return ruthyCalFilters.indexOf(t) >= 0;
+  });
+}
 function rCalChips(s) {
   // Expandable dropdown: All, or ticked types only.
   // With nearly every type selected, the long list makes the pill huge;
@@ -4589,7 +4597,7 @@ function rCalChips(s) {
     '<span class="r-filter-name">' + rEsc(s.filterShow) + '</span>' +
     '<span class="r-filter-value">' + rEsc(summary) + '</span>' + '<span class="r-filter-chevrons" aria-hidden="true"><svg viewBox="0 0 13 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5 6.5 2.5l4 4"/><path d="M2.5 11.5l4 4 4-4"/></svg></span>' + '</summary>' +
     '<div class="r-filter-list">' +
-    row('all', s.filterAll, !ruthyCalFilters, true) +
+    row('all', s.filterAll, rCalAllSelected(), true) +
     R_CAL_TYPES.map(function (t) { return row(t, s.filters[t], rCalShow(t)); }).join('') +
     '</div></details></div>';
 }
@@ -9211,10 +9219,9 @@ $('ruthy').addEventListener('change', function (event) {
   if (f === 'all') {
     // "Wszystko" is a master toggle: when everything is on, tapping it
     // turns every type off (empty list, not null=all) so the user can
-    // then tick just one type, e.g. Cukier. Tapping it again turns
-    // everything back on. Keep the list open for that next choice.
-    var allOn = !ruthyCalFilters || ruthyCalFilters.length === R_CAL_TYPES.length;
-    ruthyCalFilters = allOn ? [] : null;
+    // then tick just one type, e.g. Cukier. From any partial or empty
+    // selection, tapping it selects everything. Keep the list open.
+    ruthyCalFilters = rCalAllSelected() ? [] : null;
     ruthyCalFilterOpen = true;
   } else {
     ruthyCalFilterOpen = false; // close the Pokaż bar after choosing a type
