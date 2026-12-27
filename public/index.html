@@ -224,25 +224,25 @@
     #c77dff 0 75%, #ff9f43 0 100%); }
   /* Calendar filters (Profil / Pokaż) as slim iOS-style pills, like the
      calendar picker in Bartosz's screenshot: white pill, coloured dot,
-     grey text, up/down chevrons on the right. Low height (42px). */
-  .r-cal-filters { margin:10px 0; display:flex; flex-wrap:wrap; gap:8px; }
+     grey text, up/down chevrons on the right. Much lower height (30px). */
+  .r-cal-filters { margin:6px 0; display:flex; flex-wrap:wrap; gap:8px; }
   .r-cal-filters details { flex:1 1 0; min-width:0; background:#fff; border-radius:999px;
     box-shadow:0 1px 6px rgba(0,0,0,.05); overflow:hidden; }
   .r-cal-filters details[open] { flex-basis:100%; border-radius:22px; }
-  .r-cal-filters summary { display:flex; align-items:center; gap:7px;
-    min-height:40px; padding:0 13px; cursor:pointer; list-style:none;
-    font-size:15px; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
+  .r-cal-filters summary { display:flex; align-items:center; gap:5px;
+    height:30px; min-height:30px; box-sizing:border-box; padding:0 10px; cursor:pointer; list-style:none;
+    font-size:13.5px; line-height:1; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
   .r-cal-filters summary::-webkit-details-marker { display:none; }
   .r-cal-filters summary::marker { content:''; }
   .r-cal-filters summary:active { opacity:.55; }
-  .r-filter-dot { flex:none; width:13px; height:13px; border-radius:50%; }
+  .r-filter-dot { flex:none; width:10px; height:10px; border-radius:50%; }
   .r-filter-dot-profile { background:#d6336c; }
   .r-filter-dot-show { background:#0ea6aa; }
   .r-filter-name { flex:none; color:#8e8e93; }
   .r-filter-value { color:#3a3a3c; white-space:nowrap; overflow:hidden;
     text-overflow:ellipsis; min-width:0; }
   .r-filter-chevrons { margin-left:auto; flex:none; display:flex; color:#8e8e93; }
-  .r-filter-chevrons svg { width:13px; height:18px; display:block; }
+  .r-filter-chevrons svg { width:11px; height:14px; display:block; }
   .r-filter-list { border-top:.5px solid rgba(60,60,67,.14); padding:2px 16px 6px; }
   .r-filter-row { display:flex; align-items:center; gap:11px; min-height:42px;
     padding:4px 0; cursor:pointer; font-size:16px; color:var(--ink);
