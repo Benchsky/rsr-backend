@@ -649,7 +649,7 @@
       <input type="range" id="live-zoom" hidden min="240" max="900" value="420" style="width:240px"><div id="live-orb" style="width:150px;height:150px;aspect-ratio:1;flex:none;border-radius:50%;margin-top:0;position:relative;z-index:1;background:radial-gradient(circle at 35% 30%,#ffffff 0,#ffd6e8 28%,#f28bb4 62%,#d6336c 100%);box-shadow:0 24px 70px rgba(214,51,108,.35);display:flex;align-items:center;justify-content:center;animation:voicePulse 1.6s ease-in-out infinite">
         <svg viewBox="0 0 300 300" width="150" height="150" aria-hidden="true"><rect x="137" y="60" width="26" height="82" rx="13" fill="#fff"/><path d="M114 136 A36 42 0 0 0 186 136" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="178" x2="150" y2="202" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g fill="#fff"><rect x="70" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;38;14" dur="0.9s" repeatCount="indefinite"/></rect><rect x="95" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="34;16;34" dur="0.8s" repeatCount="indefinite"/></rect><rect x="120" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="18;42;18" dur="1s" repeatCount="indefinite"/></rect><rect x="145" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="40;18;40" dur="0.85s" repeatCount="indefinite"/></rect><rect x="170" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="16;36;16" dur="0.95s" repeatCount="indefinite"/></rect><rect x="195" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="30;14;30" dur="0.75s" repeatCount="indefinite"/></rect><rect x="220" y="225" width="10" height="28" rx="5"><animate attributeName="height" values="14;32;14" dur="1.05s" repeatCount="indefinite"/></rect></g></svg>
       </div>
-      <div style="max-width:640px;width:100%;text-align:left">
+      <div id="live-content" style="max-width:640px;width:100%;text-align:left">
         <div id="live-status-fixed">
         <div id="live-status" aria-live="polite"></div>
         <div id="live-voice-face" hidden aria-live="polite">
@@ -695,6 +695,9 @@
 #live-orb,#live-status-fixed{z-index:1002!important}
 #live-stop,#live-voice-toggle,#live-side-controls{z-index:1003!important}
 #live-status,#live-voice-face{background:transparent;box-shadow:none}
+/*live-anchor-bottom*/
+#live-content{margin-top:auto}
+#live-transcript{padding-bottom:70px}
 </style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
@@ -5694,11 +5697,16 @@ function liveAdjustForBox() {
       tr = $('live-transcript'), bar = $('live-input-bar');
   if (!box || !ov || !tr) return;
   requestAnimationFrame(function(){
-    var barH = bar ? bar.offsetHeight : 48;
-    var boxH = box.hidden ? 0 : box.offsetHeight;
-    // Input sits 12px (+safe-area) from the bottom, the panel 66px
-    // (+safe-area) up: this leaves the last bubble fully above both.
-    tr.style.paddingBottom = (barH + 36 + (boxH ? boxH + 18 : 0)) + 'px';
+    // Exact clearance only: distance from the top of the highest fixed
+    // bottom element (confirmation/calendar panel, else the input bar)
+    // to the bottom of the viewport, plus a small 10px gap. The old
+    // barH+36(+boxH+18) estimate left ~25px of dead space and pushed
+    // the newest bubbles too high above the input.
+    var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    var top = bar ? bar.getBoundingClientRect().top : vh - 60;
+    if (!box.hidden) top = Math.min(top, box.getBoundingClientRect().top);
+    var clearance = Math.max(56, Math.round(vh - top) + 10);
+    tr.style.paddingBottom = clearance + 'px';
     ov.style.paddingBottom = '0px';
     requestAnimationFrame(function(){ ov.scrollTop = ov.scrollHeight; });
     setTimeout(function(){ if (!ov.hidden) ov.scrollTop = ov.scrollHeight; }, 80);
