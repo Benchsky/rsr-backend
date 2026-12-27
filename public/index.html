@@ -3093,8 +3093,29 @@ function openDiary() {
   renderGlucose();
   show('glucose');
 }
-$('open-glucose').addEventListener('click', function() { stopSpeaking(); renderRuthy(); show('ruthy'); });
-$('ruthy-home-preview').addEventListener('click', function() { stopSpeaking(); renderRuthy(); show('ruthy'); });
+function openRuthyCalendarPage() {
+  try { stopSpeaking(); } catch (e) {}
+  try { ruthyPanel = 'hub'; } catch (e) {}
+  show('ruthy');
+  try { renderRuthy(); } catch (e) { if (window.console) console.error(e); }
+  var cal = $('r-panel-calendar');
+  if (cal) cal.hidden = false;
+  var hub = $('r-hub'); if (hub) hub.hidden = false;
+  var back = $('r-back'); if (back) back.hidden = true;
+  window.scrollTo(0, 0);
+}
+$('open-glucose').addEventListener('click', openRuthyCalendarPage);
+$('ruthy-home-preview').addEventListener('click', openRuthyCalendarPage);
+var ruthyFrameEl = document.querySelector('.ruthy-frame');
+if (ruthyFrameEl) {
+  ruthyFrameEl.style.cursor = 'pointer';
+  ruthyFrameEl.addEventListener('click', function (ev) {
+    if (ev.target.closest('button, input, label, select, textarea, a, #quick-panel, .quick-add-wrap')) return;
+    openRuthyCalendarPage();
+  });
+}
+var ruthyTitleEl = $('r-title');
+if (ruthyTitleEl) { ruthyTitleEl.style.cursor = 'pointer'; ruthyTitleEl.addEventListener('click', openRuthyCalendarPage); }
 $('g-back').addEventListener('click', function() { renderRuthy(); show('ruthy'); });
 $('g-consent').addEventListener('change', function() {
   $('consent').checked = $('g-consent').checked;
