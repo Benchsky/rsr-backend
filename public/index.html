@@ -1026,7 +1026,6 @@
     </div>
 
     <div class="actions r-tiles-grid" id="r-hub">
-      <div class="quick-add-wrap"><button type="button" class="quick-add-btn" id="r-open-voice"><svg class="dictate-icon" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><rect x="137" y="52" width="26" height="112" rx="13" fill="#fff"/><path d="M114 152 A36 42 0 0 0 186 152" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="150" y1="194" x2="150" y2="218" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></button><span class="quick-add-caption" id="r-open-voice-label">Add to calendar</span></div>
       <button type="button" class="r-tile r-tile-diary" id="r-open-diary"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 6 C24 6 11 22 11 30 a13 13 0 0 0 26 0 C37 22 24 6 24 6Z"/><path d="M16 31 h5 l2.5-6 3.5 10 2.5-4 H33"/></svg><span class="r-tile-label"></span></button>
       <button type="button" class="r-tile r-tile-reminders" id="r-open-reminders"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 7 a13 13 0 0 1 13 13 c0 9 3 11 3 11 H8 s3-2 3-11 A13 13 0 0 1 24 7Z"/><path d="M19 38 a5 5 0 0 0 10 0"/></svg><span class="r-tile-label"></span></button>
       <button type="button" class="r-tile r-tile-meds" id="r-open-meds"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="17" width="30" height="15" rx="7.5" transform="rotate(-35 24 24)"/><path d="M24 14 v20" transform="rotate(-35 24 24)"/></svg><span class="r-tile-label"></span></button>
@@ -4638,8 +4637,6 @@ function renderRuthy() {
   $('r-back').textContent = s.backHub;
   $('r-back').hidden = ruthyPanel === 'hub';
   $('r-title').textContent = s.title;
-  $('r-open-voice-label').textContent = s.quickDictate;
-  $('r-open-voice').setAttribute('aria-label', s.quickTitle);
   $('r-open-diary').querySelector('.r-tile-label').textContent = s.diary; $('r-open-diary').setAttribute('aria-label', s.diary);
   $('r-open-reminders').querySelector('.r-tile-label').textContent = s.reminders; $('r-open-reminders').setAttribute('aria-label', s.reminders);
   $('r-open-meds').querySelector('.r-tile-label').textContent = s.meds; $('r-open-meds').setAttribute('aria-label', s.meds);
@@ -5432,8 +5429,6 @@ document.querySelectorAll('#lang-top-slider button').forEach(function (btn) { bt
     $('language').dispatchEvent(new Event('change'));
   });
 });
-$('r-open-voice').addEventListener('click', function () { openLiveFromHome('ruthy'); });
-$('r-open-voice-label').addEventListener('click', function () { openLiveFromHome('ruthy'); });
 $('r-open-diary').addEventListener('click', openDiary);
 $('r-open-reminders').addEventListener('click', function () { rShowPanel('reminders'); });
 $('r-open-meds').addEventListener('click', function () { rShowPanel('meds'); });
