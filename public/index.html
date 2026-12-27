@@ -4565,7 +4565,7 @@ function rCalChips(s) {
     '<span class="r-filter-value">' + rEsc(personSummary) + '</span>' + '<span class="r-filter-chevrons" aria-hidden="true"><svg viewBox="0 0 13 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5 6.5 2.5l4 4"/><path d="M2.5 11.5l4 4 4-4"/></svg></span>' + '</summary>' +
     '<div class="r-filter-list">' +
     personRow('all', ft().allFamily, !ruthyCalPersons, true) +
-    profiles.map(function (pr) { return personRow(pr.id, profileDisplayName(pr), rCalPersonMatches(pr.id)); }).join('') +
+    profiles.map(function (pr) { return personRow(pr.id, profileDisplayName(pr), !!ruthyCalPersons && ruthyCalPersons.indexOf(pr.id) >= 0); }).join('') +
     '</div></details>' +
     '<details data-r-filter-details' + (ruthyCalFilterOpen ? ' open' : '') + '>' +
     '<summary><span class="r-filter-dot r-filter-dot-show" aria-hidden="true"></span>' +
@@ -9181,14 +9181,11 @@ $('ruthy').addEventListener('change', function (event) {
   if (personBox) {
     ruthyCalPersonOpen = false; // close the Profil bar after choosing
     var pid = personBox.getAttribute('data-r-cal-person-check');
-    if (pid === 'all') ruthyCalPersons = null;
-    else {
-      var allIds = loadProfiles().map(function (pr) { return pr.id; });
-      var cur = ruthyCalPersons ? ruthyCalPersons.slice() : allIds.slice();
-      if (cur.indexOf(pid) >= 0) cur = cur.filter(function (x) { return x !== pid; });
-      else cur.push(pid);
-      ruthyCalPersons = cur.length === allIds.length ? null : cur;
-    }
+    // Picker behaviour: choosing a profile shows only that profile
+    // (e.g. tapping "Ja" -> "Profil: Ja"), "Cała rodzina" shows all.
+    // The old checkbox-toggle removed the tapped person from the
+    // whole-family set instead, leaving an empty "Profil: —".
+    ruthyCalPersons = pid === 'all' ? null : [pid];
     renderRuthy(); return;
   }
   var box = event.target.closest ? event.target.closest('[data-r-filter-check]') : null;
