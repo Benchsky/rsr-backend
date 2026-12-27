@@ -79,6 +79,9 @@
   .quick-add-btn .dictate-icon { width:84px; height:84px; display:block; }
   .quick-add-caption { cursor:pointer; margin-top:8px; font-size:16px; font-weight:700; text-align:center; }
   .quick-panel { margin-top:14px; border:1.5px solid #f28bb4; border-radius:18px; padding:14px; text-align:left; }
+  /* Quick-note form is hidden machinery only (live confirm/save uses its
+     fields); the home screen shows the calendar preview, never this form. */
+  #quick-panel { display:none !important; }
   .quick-panel textarea { width:100%; box-sizing:border-box; }
   /* Quick-note tag chips (iOS-style): pick what the note is about so only
      that category is analysed — e.g. medications only. */
@@ -5697,16 +5700,10 @@ function stopLiveConversation() {
   liveStopPlayback();
   $('live-overlay').hidden = true;
   var said = ($('live-user-text').textContent + ' ' + $('live-text-input').value).trim(); $('live-text-input').value=''; if(window.liveMode==='xray'){ show(window.liveFromResult ? 'result' : 'home'); return; }
-  if (said.length > 3 && said !== window.liveLastExtracted && /\b(dodaj|zapisz|spacer|wizyt\w*|lek\w*|notatk\w*|przypomn\w*|add|save|walk|appointment|remind\w*|note|cuir|siuloid)\b/i.test(said)) {
-    window.liveLastExtracted = said;
-    show('home');
-    $('quick-panel').hidden = false;
-    $('quick-text').value = said;
-    $('quick-consent').checked = true;
-    renderQuickAdd();
-    $('quick-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    $('quick-check').click();
-  } else { show('ruthy'); rShowPanel('hub'); }
+  // No quick-note form on home: entries are confirmed inside the live
+  // conversation (confirm box); closing lands on the Ruthy calendar.
+  $('quick-panel').hidden = true;
+  show('ruthy'); rShowPanel('hub');
 }
 $('live-stop').addEventListener('click', stopLiveConversation);
 // ---- Ruthy live: delete a calendar entry by voice/text, with confirmation ----
@@ -8314,10 +8311,9 @@ function openQuickDictation(event, origin) {
   // transcript, never appended to the previous one.
   if (quickFreshNote) clearQuickTranscript();
   if (quickOrigin === 'ruthy') $('quick-type').value = 'voice';
-  panel.hidden = false;
-  $('quick-add-open').setAttribute('aria-expanded', 'true');
+  panel.hidden = true;
+  $('quick-add-open').setAttribute('aria-expanded', 'false');
   renderQuickAdd();
-  panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
   startQuickDictation();
 }
 $('quick-add-open').addEventListener('click', function () { openLiveFromHome('ruthy'); });
