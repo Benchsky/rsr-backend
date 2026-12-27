@@ -9179,7 +9179,7 @@ $('ruthy').addEventListener('change', function (event) {
   var personBox = event.target.closest
     ? event.target.closest('[data-r-cal-person-check]') : null;
   if (personBox) {
-    ruthyCalPersonOpen = true;
+    ruthyCalPersonOpen = false; // close the Profil bar after choosing
     var pid = personBox.getAttribute('data-r-cal-person-check');
     if (pid === 'all') ruthyCalPersons = null;
     else {
@@ -9193,6 +9193,7 @@ $('ruthy').addEventListener('change', function (event) {
   }
   var box = event.target.closest ? event.target.closest('[data-r-filter-check]') : null;
   if (!box) return;
+  ruthyCalFilterOpen = false; // close the Pokaż bar after choosing
   var f = box.getAttribute('data-r-filter-check');
   if (f === 'all') ruthyCalFilters = null;
   else {
