@@ -3100,6 +3100,15 @@ function openRuthyCalendarPage() {
   try { renderRuthy(); } catch (e) { if (window.console) console.error(e); }
   var cal = $('r-panel-calendar');
   if (cal) cal.hidden = false;
+  var calFilters = $('r-calendar-filters');
+  if (calFilters && !calFilters.innerHTML.trim()) {
+    var topCal = $('r-top-calendar');
+    var preview = $('ruthy-home-preview');
+    if (topCal && preview && preview.innerHTML.trim()) {
+      topCal.innerHTML = preview.innerHTML;
+      topCal.hidden = false;
+    }
+  }
   var hub = $('r-hub'); if (hub) hub.hidden = false;
   var back = $('r-back'); if (back) back.hidden = true;
   window.scrollTo(0, 0);
@@ -4888,8 +4897,8 @@ function renderRuthy() {
     var cells = RSRRuthy.monthGrid(year, month, 1).map(function (cell) {
       var types = rCalTypes(cell.date);
       var cls = 'r-cal-day' + (cell.inMonth ? '' : ' other-month') +
-        (cell.date === today ? ' today' : '') + (cell.date === selDate && selDate !== today ? ' selected' : '') +
-        (cell.date === ruthyCalSelected ? ' selected' : '');
+        (cell.date === today ? ' today' : '') +
+        (cell.date === ruthyCalSelected && ruthyCalSelected !== today ? ' selected' : '');
       return '<button type="button" class="' + cls + '" data-r-cal-day="' + cell.date + '"' +
         ' aria-label="' + rEsc(cell.date + (types.length
           ? ': ' + types.map(function (type) { return s.filters[type]; }).join(', ') : '')) + '"' +
