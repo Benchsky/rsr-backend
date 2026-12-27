@@ -251,28 +251,31 @@
     text-overflow:ellipsis; min-width:0; }
   .r-filter-chevrons { margin-left:2px; flex:none; display:flex; color:#8e8e93; }
   .r-filter-chevrons svg { width:10px; height:12px; display:block; }
-  .r-filter-list { position:absolute; left:50%; transform:translateX(-50%);
-    width:min(360px,calc(100vw - 32px)); box-sizing:border-box; top:calc(100% + 6px);
-    background:#fff; border:.5px solid rgba(60,60,67,.12); border-radius:18px;
-    box-shadow:0 12px 32px rgba(0,0,0,.14); padding:2px 14px 6px;
-    max-height:50vh; overflow-y:auto; z-index:31; }
-  .r-filter-row { display:flex; align-items:center; gap:10px; min-height:34px;
-    padding:2px 0; cursor:pointer; font-size:14.5px; color:var(--ink);
+  /* The open list is no wider than its pill: it drops straight down
+     from under the pill at exactly the pill's width, compact rows,
+     capped height with its own scroll for the longer Pokaż list. */
+  .r-filter-list { position:absolute; left:0; width:100%;
+    box-sizing:border-box; top:calc(100% + 4px);
+    background:#fff; border:.5px solid rgba(60,60,67,.12); border-radius:14px;
+    box-shadow:0 8px 22px rgba(0,0,0,.12); padding:1px 10px 3px;
+    max-height:min(44vh,300px); overflow-y:auto; z-index:31; }
+  .r-filter-row { display:flex; align-items:center; gap:8px; min-height:30px;
+    padding:1px 0; cursor:pointer; font-size:13px; color:var(--ink);
     -webkit-tap-highlight-color:transparent; }
   .r-filter-row + .r-filter-row { border-top:.5px solid rgba(60,60,67,.12); }
   .r-filter-row:active { opacity:.55; }
-  .r-filter-row .r-filter-tag { order:1; width:13px; height:13px; }
-  .r-filter-avatar { order:1; flex:none; width:24px; height:24px; border-radius:50%;
+  .r-filter-row .r-filter-tag { order:1; width:11px; height:11px; }
+  .r-filter-avatar { order:1; flex:none; width:20px; height:20px; border-radius:50%;
     background:#fce7f1; color:#d6336c; display:flex; align-items:center;
-    justify-content:center; font-size:12px; font-weight:600; }
+    justify-content:center; font-size:11px; font-weight:600; }
   .r-filter-row-label { order:2; flex:1; min-width:0; }
   .r-filter-row input[type="checkbox"] { order:3; flex:none; appearance:none;
-    -webkit-appearance:none; width:20px; height:20px; margin:0; border-radius:50%;
+    -webkit-appearance:none; width:18px; height:18px; margin:0; border-radius:50%;
     border:1.5px solid #c7c7cc; background:#fff; cursor:pointer; position:relative; }
   .r-filter-row input[type="checkbox"]:checked { background:#d6336c; border-color:#d6336c; }
   .r-filter-row input[type="checkbox"]:checked::after { content:'\2713';
     position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    color:#fff; font-size:14px; font-weight:700; line-height:1; }
+    color:#fff; font-size:12px; font-weight:700; line-height:1; }
   .r-filter-row input[type="checkbox"]:focus-visible { outline:3px solid var(--teal);
     outline-offset:2px; }
   .r-cal-dayhead { color:#1a73e8; font-size:15px; font-weight:700; text-transform:uppercase;
@@ -519,15 +522,15 @@
   /* Filter dropdown rows must stay compact: #ruthy label/input rules
      otherwise turn each check into a full-width empty pill and stack
      icon/name below it. Icon, name and check stay inline. */
-  #ruthy label.r-filter-row { display:flex; align-items:center; gap:10px;
-    min-height:36px; margin:0; padding:4px 0; box-sizing:border-box;
-    font-size:14.5px; font-weight:400; line-height:1.25; text-align:left; }
-  #ruthy .r-filter-row .r-filter-avatar { flex:0 0 24px; width:24px; height:24px; }
-  #ruthy .r-filter-row .r-filter-tag { flex:0 0 13px; }
+  #ruthy label.r-filter-row { display:flex; align-items:center; gap:8px;
+    min-height:30px; margin:0; padding:1px 0; box-sizing:border-box;
+    font-size:13px; font-weight:400; line-height:1.2; text-align:left; }
+  #ruthy .r-filter-row .r-filter-avatar { flex:0 0 20px; width:20px; height:20px; }
+  #ruthy .r-filter-row .r-filter-tag { flex:0 0 11px; }
   #ruthy .r-filter-row .r-filter-row-label { flex:1 1 auto; min-width:0; }
-  #ruthy .r-filter-row input[type="checkbox"] { flex:0 0 20px;
-    width:20px; min-width:20px; max-width:20px;
-    height:20px; min-height:20px; max-height:20px;
+  #ruthy .r-filter-row input[type="checkbox"] { flex:0 0 18px;
+    width:18px; min-width:18px; max-width:18px;
+    height:18px; min-height:18px; max-height:18px;
     margin:0; padding:0; box-sizing:border-box; }
 </style>
 </head>
