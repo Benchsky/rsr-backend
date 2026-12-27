@@ -6363,7 +6363,8 @@ function liveTakenIsCancel(raw) {
 
 // ---- Ruthy live: pending "add to calendar" state ----
 // A bare confirmation ('Tak, zatwierdzam.') is never itself content to
-// add, and 'Pokaż kalendarz' opens the preview instead of extracting.
+// add, 'Pokaż kalendarz' opens the preview instead of extracting,
+// and 'Schowaj kalendarz' hides it again (voice and typed).
 var liveAddPromptOpen = false;
 var liveAddExtractBusy = false;
 var liveAddGeneration = 0;
@@ -6393,13 +6394,36 @@ function liveContainsShowCalendarCommand(raw) {
     return liveIsShowCalendarCommand(part);
   });
 }
+function liveIsHideCalendarCommand(raw) {
+  var n = liveDelNorm(raw).replace(/[.!?,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!n || /\b(dodaj|zapisz|usun|skasuj|wzialem|wzielam|add|save|delete|remove)\b/.test(n)) return false;
+  return /^(czy )?(mozesz |moze )?(prosze )?(schowaj|schowac|ukryj|ukryc|zamknij|zamknac|zwin|zwinac|wylacz)( mi)? (ten |ta |to )?(kalendarz|kalendarza|podglad( kalendarza)?)\b/.test(n) ||
+    /^(nie pokazuj|przestan pokazywac)( mi)? (ten |ta |to )?(kalendarz|kalendarza|podglad( kalendarza)?)\b/.test(n) ||
+    /^(kalendarz|podglad kalendarza) (schowaj|ukryj|zamknij|zwin)\b/.test(n) ||
+    /^(can you |could you |please )?(hide|close)( me)? (the )?(calendar( preview)?|preview)\b/.test(n) ||
+    /^(folaigh|dun)( dom)? (an )?(feilire|reamhamharc)\b/.test(n);
+}
+function liveContainsHideCalendarCommand(raw) {
+  return String(raw || '').split(/[.!?]+/).some(function (part) {
+    return liveIsHideCalendarCommand(part);
+  });
+}
+function liveLastCalendarCommand(raw) {
+  // Latest show/hide command in the utterance wins.
+  var last = null;
+  String(raw || '').split(/[.!?]+/).forEach(function (part) {
+    if (liveIsHideCalendarCommand(part)) last = 'hide';
+    else if (liveIsShowCalendarCommand(part)) last = 'show';
+  });
+  return last;
+}
 function liveAddSourceText(raw) {
   // What the user actually asked to add: drop show-calendar commands,
   // bare confirmations and standalone 'tak/yes' sentences.
   var parts = String(raw || '').match(/[^.!?]+[.!?]?/g) || [];
   var kept = [];
   parts.forEach(function (part) {
-    if (liveIsShowCalendarCommand(part)) return;
+    if (liveIsShowCalendarCommand(part) || liveIsHideCalendarCommand(part)) return;
     var stripped = liveStripAddConfirmation(part);
     var norm = liveAddNormText(stripped);
     if (norm.length < 3 || /^(tak|yes|ok|okej|dobrze|sea)$/.test(norm)) return;
@@ -6432,6 +6456,30 @@ function liveShowCalendarPreview() {
   liveCalShowMonth();
   liveAdjustForBox();
 }
+function liveHideCalendarPreview() {
+  // The hide command itself is never content to add later.
+  $('live-user-text').textContent = liveAddSourceText($('live-user-text').textContent);
+  var box = $('live-calendar');
+  // A pending confirmation shares this box: hiding must not lose it.
+  if (liveAddPromptOpen || window.liveAttachmentPending || livePendingDelete || livePendingTaken) {
+    liveSystemText(liveLang() === 'pl'
+      ? 'Najpierw potwierdź albo anuluj w okienku nad polem pisania — potem schowam kalendarz.'
+      : liveLang() === 'ga'
+      ? 'Deimhnigh nó cealaigh sa bhosca os cionn an réimse téacs ar dtús — ansin folóidh mé an féilire.'
+      : 'Confirm or cancel in the panel above the text field first — then I will hide the calendar.', true);
+    return false;
+  }
+  var wasOpen = !!(box && !box.hidden);
+  if (box) box.hidden = true;
+  var btn = $('live-calendar-btn'); if (btn) btn.setAttribute('aria-pressed', 'false');
+  liveAdjustForBox();
+  if (!wasOpen) {
+    liveSystemText(liveLang() === 'pl' ? 'Kalendarz jest już schowany.'
+      : liveLang() === 'ga' ? 'Tá an féilire folaithe cheana.'
+      : 'The calendar is already hidden.', true);
+  }
+  return true;
+}
 function sendLiveText() {
   if (typeof stopLiveDictation === 'function') stopLiveDictation();
   liveSuppressOutputUntil = 0;
@@ -6441,6 +6489,10 @@ function sendLiveText() {
   if (window.liveMode !== 'xray' && liveIsShowCalendarCommand(txt)) {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     liveShowCalendarPreview(); return;
+  }
+  if (window.liveMode !== 'xray' && liveIsHideCalendarCommand(txt)) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
+    liveHideCalendarPreview(); return;
   }
   if (window.liveMode !== 'xray' && !livePendingDelete && !livePendingTaken &&
       !/\b(nie|no)\b/i.test(txt) &&
@@ -7218,8 +7270,12 @@ $('r-chat-live').addEventListener('click', function () {
             setTimeout(function(){ if (livePendingDelete === pdv) liveDelExecute(pdv.spec, pdv.label); }, 600);
           } else if (livePendingDelete && liveDelIsCancel(spokenText)) {
             setTimeout(function(){ if (livePendingDelete) liveDelCancel(); }, 600);
-          } else if (window.liveMode !== 'xray' && liveContainsShowCalendarCommand(spokenText)) {
-            setTimeout(function(){ liveShowCalendarPreview(); }, 300);
+          } else if (window.liveMode !== 'xray' && liveLastCalendarCommand(spokenText)) {
+            var calCmd = liveLastCalendarCommand(spokenText);
+            setTimeout(function(){
+              if (calCmd === 'hide') liveHideCalendarPreview();
+              else liveShowCalendarPreview();
+            }, 300);
           } else if (!/\b(nie|no)\b/i.test(sc.inputTranscription.text) && /zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
             setTimeout(function(){
               // Confirmation alone never creates a pending add: only
