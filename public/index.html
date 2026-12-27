@@ -233,13 +233,14 @@
      the tapped pill as an overlay card, so neither pill moves. */
   .r-cal-filters { position:relative; z-index:30; margin:4px 0; display:flex;
     flex-direction:column; align-items:center; gap:4px; }
-  .r-cal-filters details { position:relative; width:min(68%,280px); box-sizing:border-box;
+  .r-cal-filters details { position:relative; width:max-content;
+    min-width:min(68%,280px); max-width:calc(100% - 16px); box-sizing:border-box;
     margin:0; padding:0; border:0;
     background:#fff; border-radius:999px; box-shadow:0 1px 6px rgba(0,0,0,.05); }
   .r-cal-filters details[open] { z-index:32; border-radius:16px; }
   .r-cal-filters summary { display:flex; align-items:center; justify-content:center; gap:5px;
-    height:22px; min-height:22px; box-sizing:border-box; padding:0 9px; cursor:pointer; list-style:none;
-    font-size:12.5px; line-height:1; text-align:center; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
+    min-height:22px; box-sizing:border-box; padding:3px 12px; cursor:pointer; list-style:none;
+    font-size:12.5px; line-height:1.2; text-align:center; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
   .r-cal-filters summary::-webkit-details-marker { display:none; }
   .r-cal-filters summary::marker { content:''; }
   .r-cal-filters summary:active { opacity:.55; }
@@ -247,8 +248,8 @@
   .r-filter-dot-profile { background:#d6336c; }
   .r-filter-dot-show { background:#0ea6aa; }
   .r-filter-name { flex:none; color:#8e8e93; }
-  .r-filter-value { color:#3a3a3c; white-space:nowrap; overflow:hidden;
-    text-overflow:ellipsis; min-width:0; }
+  .r-filter-value { color:#3a3a3c; white-space:normal; overflow:visible;
+    overflow-wrap:break-word; min-width:0; }
   .r-filter-chevrons { margin-left:2px; flex:none; display:flex; color:#8e8e93; }
   .r-filter-chevrons svg { width:10px; height:12px; display:block; }
   /* The pill itself expands downward in the page flow (not a big
