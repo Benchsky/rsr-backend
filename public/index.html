@@ -275,10 +275,24 @@
   .r-filter-row input[type="checkbox"] { order:3; flex:none; appearance:none;
     -webkit-appearance:none; width:18px; height:18px; margin:0; border-radius:50%;
     border:1.5px solid #c7c7cc; background:#fff; cursor:pointer; position:relative; }
-  .r-filter-row input[type="checkbox"]:checked { background:#d6336c; border-color:#d6336c; }
-  .r-filter-row input[type="checkbox"]:checked::after { content:'\2713';
+  /* Selected filter: solid filled circle with a white tick (Profil
+     pink, Pokaż turquoise); unselected stays an empty white circle.
+     The #ruthy variants below outrank the generic #ruthy input rule,
+     whose pale background otherwise hid the tick (grey on white). */
+  .r-cal-filters details[data-r-person-details] .r-filter-row input[type="checkbox"]:checked,
+  #ruthy details[data-r-person-details] .r-filter-row input[type="checkbox"]:checked {
+    background:#d6336c; border-color:#d6336c; opacity:1; }
+  .r-cal-filters details[data-r-filter-details] .r-filter-row input[type="checkbox"]:checked,
+  #ruthy details[data-r-filter-details] .r-filter-row input[type="checkbox"]:checked {
+    background:#0ea6aa; border-color:#0ea6aa; opacity:1; }
+  .r-filter-row input[type="checkbox"]:not(:checked),
+  #ruthy .r-filter-row input[type="checkbox"]:not(:checked) {
+    background:#fff; border-color:#c7c7cc; opacity:1; }
+  .r-filter-row input[type="checkbox"]:checked::after,
+  #ruthy .r-filter-row input[type="checkbox"]:checked::after { content:'\2713';
     position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    color:#fff; font-size:12px; font-weight:700; line-height:1; }
+    color:#fff; -webkit-text-fill-color:#fff; font-size:13px; font-weight:800; line-height:1; }
+  .r-filter-row input[type="checkbox"]:not(:checked)::after { content:none; }
   .r-filter-row input[type="checkbox"]:focus-visible { outline:3px solid var(--teal);
     outline-offset:2px; }
   .r-cal-dayhead { color:#1a73e8; font-size:15px; font-weight:700; text-transform:uppercase;
