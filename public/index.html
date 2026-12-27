@@ -5734,12 +5734,17 @@ function livePendingKind() {
   if (typeof livePendingTaken !== 'undefined' && livePendingTaken) return 'taken';
   if (window.liveAttachmentPending) return 'attachment';
   if (typeof livePendingAddSaveFn !== 'undefined' && livePendingAddSaveFn) return 'add';
+  if (typeof liveAddExtractBusy !== 'undefined' && liveAddExtractBusy) return 'checking';
   return '';
+}
+function livePanelVisible() {
+  var box = $('live-calendar');
+  return !!(box && !box.hidden && box.innerHTML.trim());
 }
 function liveCalendarClaimKind(raw) {
   var n = liveDelNorm(raw);
   if (!n) return '';
-  var needsConfirm = /(wymaga|potrzebuje|trzeba|musisz|nalezy)[^.!?]{0,60}(potwierdzen|zatwierdzen|potwierdzic|zatwierdzic)|proces (usuwania|dodawania|zapisu)|jeszcze nie (zostal|zostala|zostalo|usun|dodan|zapisan)|nie zostal[ao]? (jeszcze )?(usuniet|dodan|zapisan)|still needs? (your )?confirmation|requires? confirmation|not (yet )?(deleted|added|saved)|has not been (deleted|added|saved)/.test(n);
+  var needsConfirm = /(potwierdz|zatwierdz)[^.!?]{0,60}(panel|przycisk|powyzej|ponizej)|(panelu|panel)[^.!?]{0,40}(powyzej|ponizej|nad polem)|confirm[^.!?]{0,60}(panel|button above)|(wymaga|potrzebuje|trzeba|musisz|nalezy)[^.!?]{0,60}(potwierdzen|zatwierdzen|potwierdzic|zatwierdzic)|proces (usuwania|dodawania|zapisu)|jeszcze nie (zostal|zostala|zostalo|usun|dodan|zapisan)|nie zostal[ao]? (jeszcze )?(usuniet|dodan|zapisan)|still needs? (your )?confirmation|requires? confirmation|not (yet )?(deleted|added|saved)|has not been (deleted|added|saved)/.test(n);
   var done = /\b(dodalam|dodalem|zapisałam|zapisałem|zapisalam|zapisalem|usunelam|usunalem|skasowalam|oznaczylam jako wziete|zostal[ao]? (usuniet|dodan|zapisan|oznaczon)|usunieto|dodano|zapisano|i (have )?(added|saved|deleted|removed)|has been (added|saved|deleted|removed)|was (added|saved|deleted|removed))\b/.test(n) ||
     /(spacer|wpis|wydarzenie|lek|witamina|entry|event)[^.!?]{0,40}\b(zostal|zostala|zostalo|was|has been)\b[^.!?]{0,30}\b(usuniet|dodan|zapisan|deleted|added|saved)/.test(n);
   var contents = /(w kalendarzu|kalendarz)[^.!?]{0,80}\b(nie ma|jest|sa|widze|znajduje|brak|pusty|tylko)\b|\bwidze\b[^.!?]{0,80}(kalendarz|zaplanowan|spacer|wpis)|\bnie ma juz\b[^.!?]{0,60}(spacer|wpis|kalendarz)|\btylko zaplanowan|\bjeszcze sie nie pojawil|\bpowinn[ay] (juz )?byc widoczn|in (your|the) calendar[^.!?]{0,60}\b(is|are|there|no longer|only)\b|i (can )?see[^.!?]{0,60}(calendar|scheduled)/.test(n);
@@ -5783,6 +5788,10 @@ function liveReshowPendingPanel() {
     else if (livePendingDelete.list) liveDelShowList(livePendingDelete.list);
     return true;
   }
+  if (kind === 'checking') {
+    return pl ? 'Jeszcze sprawdzam, co dodać — nic nie zapisałam. Panel potwierdzenia pojawi się nad polem pisania; jedno potwierdzenie wystarczy.'
+              : 'Still checking what to add — nothing is saved yet. The confirmation panel will appear above the text field; one confirmation is enough.';
+  }
   if (kind === 'taken') {
     var T = liveTakenTexts(), list = livePendingTaken.list || [];
     if (livePendingTaken.choose) {
@@ -5800,6 +5809,13 @@ function liveReshowPendingPanel() {
     }
     return true;
   }
+  if (kind === 'checking') {
+    box.hidden = false;
+    box.textContent = liveLang() === 'pl' ? 'Sprawdzam, co dodać… Panel potwierdzenia pojawi się tutaj, nad polem pisania.' : 'Checking what to add… The confirmation panel will appear here, above the text field.';
+    var cb = $('live-calendar-btn'); if (cb) cb.setAttribute('aria-pressed', 'true');
+    liveAdjustForBox();
+    return true;
+  }
   if (kind === 'add' || kind === 'attachment') {
     // Rebuild a simple confirmation panel (calendar preview may have
     // replaced it); one tap here or one voice/text confirmation is final.
@@ -5807,7 +5823,7 @@ function liveReshowPendingPanel() {
     box.hidden = false; box.innerHTML = ''; box.style.paddingRight = '';
     var info = document.createElement('div');
     info.style.cssText = 'font-size:17px;line-height:1.45';
-    info.textContent = pl2 ? 'Potwierdź w tym panelu — jedno potwierdzenie wystarczy.' : 'Confirm in this panel — one confirmation is enough.';
+    info.textContent = (pl2 ? 'Do dodania' : 'To add') + (livePendingAddSource ? ': ' + livePendingAddSource : '') + (pl2 ? ' — potwierdź w tym panelu, jedno potwierdzenie wystarczy.' : ' — confirm in this panel, one confirmation is enough.');
     var saveBtn = document.createElement('button'); saveBtn.type = 'button';
     saveBtn.textContent = pl2 ? 'Zapisz w kalendarzu' : 'Save to calendar';
     saveBtn.style.cssText = 'margin-top:12px;border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
@@ -5822,6 +5838,7 @@ function liveReshowPendingPanel() {
       box.appendChild(scopeDiv3);
     }
     box.appendChild(saveBtn);
+    var ab = $('live-calendar-btn'); if (ab) ab.setAttribute('aria-pressed', 'true');
     liveMedScopeWire(box, saveBtn, true);
     liveAdjustForBox();
     return true;
@@ -5878,7 +5895,7 @@ function liveGuardCalendarClaim(turnText) {
   var kind = liveCalendarClaimKind(turnText);
   if (!kind) return false;
   // A plain request to confirm while a panel really is pending is fine.
-  if (kind === 'needs-confirm' && livePendingKind() &&
+  if (kind === 'needs-confirm' && livePendingKind() && livePendingKind() !== 'checking' && livePanelVisible() &&
       !/(nie ma juz|tylko zaplanowan|widze|wciaz widze|still see|no longer)/.test(liveDelNorm(turnText))) return false;
   window.liveClaimSuppressedTurn = true;
   try { liveStopPlayback(); } catch (e) {}
@@ -5887,11 +5904,18 @@ function liveGuardCalendarClaim(turnText) {
   try { $('live-ruthy-text').textContent = ''; } catch (e) {}
   liveRecentOutput = ''; liveRecentOutputAt = 0;
   var hadPanel = liveReshowPendingPanel();
-  liveSystemText(liveAppTruthText(kind), false);
-  if (!hadPanel && (kind === 'inability' || !(window.liveLastUserIntentAt && Date.now() - window.liveLastUserIntentAt < 8000))) {
+  if (!hadPanel) {
+    // Message below refers to the preview, so it must actually be
+    // visible -- never say 'preview below' with nothing on screen.
     try { liveCalShowMonth(); } catch (e) {}
+    if (!livePanelVisible()) {
+      var bx = $('live-calendar'); bx.hidden = false;
+      bx.textContent = liveLang() === 'pl' ? 'Nie udało się pokazać podglądu kalendarza. Dotknij ikony kalendarza u góry po prawej.' : 'Could not show the calendar preview. Tap the calendar icon at the top right.';
+    }
     liveAdjustForBox();
   }
+  liveSystemText(liveAppTruthText(kind), false);
+  liveAdjustForBox();
   return true;
 }
 function liveExplicitConfirm(raw) {
@@ -7391,6 +7415,8 @@ function liveCombinedShowConfirm(spec, label, addText) {
   .then(function (result) {
     if (gen !== liveAddGeneration) return;
     liveAddExtractBusy = false;
+    box.hidden = false; box.style.paddingRight = '';
+    var bb = $('live-calendar-btn'); if (bb) bb.setAttribute('aria-pressed', 'true');
     quickPending = { kind:'parsed', transcript: addText, date: rToday(), time:'',
       meds:liveApplyMedDefaultDuration((result&&result.medications)||[], addText), appts:(result&&result.appointments)||[],
       glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
@@ -7510,7 +7536,8 @@ $('live-confirm-btn').addEventListener('click', function () {
   liveAddExtractBusy = true;
   var gen = ++liveAddGeneration;
   var sourceNorm = liveAddNormText(said);
-  postJson('/v1/extract-medications', { text: said, language: language, consent: true, focus: 'all' })
+  Promise.race([postJson('/v1/extract-medications', { text: said, language: language, consent: true, focus: 'all' }),
+    new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, 25000); })])
   .then(function (result) {
     if (gen !== liveAddGeneration) return; // superseded (calendar shown / saved / closed)
     liveAddExtractBusy = false;
@@ -7604,7 +7631,15 @@ $('live-confirm-btn').addEventListener('click', function () {
   }).catch(function(){
     if (gen !== liveAddGeneration) return;
     liveAddExtractBusy = false;
-    box.textContent = liveLang() === 'pl' ? 'Nie udało się sprawdzić. Spróbuj jeszcze raz.' : 'Could not check that. Please try again.';
+    box.hidden = false; box.innerHTML = '';
+    var err = document.createElement('div');
+    err.style.cssText = 'font-size:17px;line-height:1.45';
+    err.textContent = liveLang() === 'pl' ? 'Nie udało się sprawdzić dodawania — nic nie zapisałam.' : 'Could not check the addition — nothing was saved.';
+    var retry = document.createElement('button'); retry.type = 'button';
+    retry.textContent = liveLang() === 'pl' ? 'Spróbuj jeszcze raz' : 'Try again';
+    retry.style.cssText = 'margin-top:12px;border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
+    retry.onclick = function () { $('live-confirm-btn').click(); };
+    box.appendChild(err); box.appendChild(retry);
     liveAdjustForBox();
   });
 });
@@ -7793,6 +7828,7 @@ $('live-calendar').addEventListener('input', function (ev) {
 $('live-zoom').addEventListener('input',function(){ var lp=$('live-image-preview'); if(lp){lp.style.maxWidth=this.value+'px'; lp.style.maxHeight=(this.value*0.8)+'px';} });
 $('live-calendar-btn').addEventListener('click', function () {
   var box = $('live-calendar');
+  if (livePendingKind()) { liveReshowPendingPanel(); liveAdjustForBox(); return; }
   if (box.hidden) {
     liveCalShowMonth();
     box.hidden = false;
@@ -7914,6 +7950,18 @@ $('r-chat-live').addEventListener('click', function () {
               else if (calCmd === 'refresh') liveRefreshCalendarPreview();
               else liveShowCalendarPreview();
             }, 300);
+            if (spokenBubble && !spokenBubble.dataset.liveAddHandled &&
+                /\b(dodaj|zapisz|wpisz|add|save)\b/i.test(spokenText) &&
+                !liveDeleteIntent(spokenText) && !liveTakenIntent(spokenText)) {
+              if (window.liveAddTimer) clearTimeout(window.liveAddTimer);
+              window.liveAddTimer = setTimeout(function () {
+                window.liveAddTimer = null;
+                if (spokenBubble.dataset.liveAddHandled) return;
+                if (livePendingDelete || livePendingTaken || livePendingAddSaveFn || liveAddExtractBusy) return;
+                spokenBubble.dataset.liveAddHandled = '1';
+                $('live-confirm-btn').click();
+              }, 4000);
+            }
           } else if (window.liveCombinedPending && liveDelIsCancel(spokenText)) {
             setTimeout(function(){ if (window.liveCombinedPending) liveCombinedCancel(); }, 600);
           } else if (window.liveCombinedPending && (liveDelIsConfirm(spokenText) || /zatwierdzam|potwierdzam|confirm/i.test(spokenText))) {
