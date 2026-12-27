@@ -664,7 +664,7 @@
       </div>
       <div id="live-side-controls" style="position:fixed;top:calc(72px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));z-index:1003;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:flex-end;background:transparent;padding:0;border-radius:999px">
       <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:linear-gradient(180deg,#eef7fa,#ffffff);padding:0;width:48px;height:48px;border-radius:50%"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
-      <button type="button" id="live-confirm-btn" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:0;width:48px;height:48px;border-radius:50%;font-size:24px;font-weight:700">✓</button>
+      <button type="button" id="live-confirm-btn" hidden aria-hidden="true" tabindex="-1" style="display:none!important"></button>
       </div>
       <div id="live-input-bar" style="position:fixed;bottom:12px;left:12px;right:12px;margin:0 auto;z-index:1004;width:auto;display:flex;gap:8px;max-width:640px;box-sizing:border-box;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
         <label aria-label="Dodaj zdjęcie" title="Dodaj zdjęcie" style="border:0;background:transparent;padding:0;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font-size:28px;font-weight:200;line-height:1;color:#111">+</span><input id="live-file" type="file" accept="image/*" hidden></label>
@@ -5700,6 +5700,170 @@ function liveSystemText(text, suppressGemini) {
   }
   liveScroll();
 }
+
+// ---- App is the source of truth about the calendar ----
+// Gemini has only a stale snapshot: it must never state that something
+// was added/deleted/is or is not in the calendar, or that a change
+// still needs confirmation after the user already confirmed it in the
+// panel. Such claims are suppressed (voice + bubble) and replaced by
+// a verified app message + the confirmation panel or calendar preview.
+function liveMarkVerified(type, label) {
+  window.liveLastVerifiedAction = { type: type, label: label || '', at: Date.now() };
+  window.liveLastActualSaveAt = Date.now();
+}
+function livePendingKind() {
+  if (window.liveCombinedPending) return 'combined';
+  if (typeof livePendingDelete !== 'undefined' && livePendingDelete) return 'delete';
+  if (typeof livePendingTaken !== 'undefined' && livePendingTaken) return 'taken';
+  if (window.liveAttachmentPending) return 'attachment';
+  if (typeof livePendingAddSaveFn !== 'undefined' && livePendingAddSaveFn) return 'add';
+  return '';
+}
+function liveCalendarClaimKind(raw) {
+  var n = liveDelNorm(raw);
+  if (!n) return '';
+  var needsConfirm = /(wymaga|potrzebuje|trzeba|musisz|nalezy)[^.!?]{0,60}(potwierdzen|zatwierdzen|potwierdzic|zatwierdzic)|proces (usuwania|dodawania|zapisu)|jeszcze nie (zostal|zostala|zostalo|usun|dodan|zapisan)|nie zostal[ao]? (jeszcze )?(usuniet|dodan|zapisan)|still needs? (your )?confirmation|requires? confirmation|not (yet )?(deleted|added|saved)|has not been (deleted|added|saved)/.test(n);
+  var done = /\b(dodalam|dodalem|zapisałam|zapisałem|zapisalam|zapisalem|usunelam|usunalem|skasowalam|oznaczylam jako wziete|zostal[ao]? (usuniet|dodan|zapisan|oznaczon)|usunieto|dodano|zapisano|i (have )?(added|saved|deleted|removed)|has been (added|saved|deleted|removed)|was (added|saved|deleted|removed))\b/.test(n) ||
+    /(spacer|wpis|wydarzenie|lek|witamina|entry|event)[^.!?]{0,40}\b(zostal|zostala|zostalo|was|has been)\b[^.!?]{0,30}\b(usuniet|dodan|zapisan|deleted|added|saved)/.test(n);
+  var contents = /(w kalendarzu|kalendarz)[^.!?]{0,80}\b(nie ma|jest|sa|widze|znajduje|brak|pusty|tylko)\b|\bwidze\b[^.!?]{0,80}(kalendarz|zaplanowan|spacer|wpis)|\bnie ma juz\b[^.!?]{0,60}(spacer|wpis|kalendarz)|\btylko zaplanowan|\bjeszcze sie nie pojawil|\bpowinn[ay] (juz )?byc widoczn|in (your|the) calendar[^.!?]{0,60}\b(is|are|there|no longer|only)\b|i (can )?see[^.!?]{0,60}(calendar|scheduled)/.test(n);
+  var intent = /\b(dodam|zapisze|usune|skasuje|oznacze|i will (add|save|delete|remove)|i ll (add|save|delete|remove))\b/.test(n) &&
+    /(kalendarz|spacer|wpis|lek|witamin|calendar|entry|event)/.test(n);
+  if (needsConfirm) return 'needs-confirm';
+  if (done) return 'done';
+  if (contents) return 'contents';
+  if (intent) return 'intent';
+  return '';
+}
+function liveReshowPendingPanel() {
+  var kind = livePendingKind();
+  var box = $('live-calendar');
+  if (kind === 'combined') {
+    var pend = window.liveCombinedPending, pl = liveLang() === 'pl';
+    liveDelShowBox('<div style="font-size:17px;line-height:1.5">' +
+      rEsc(pl ? 'Czy wykonać obie zmiany?' : 'Do both changes?') + '<br>' +
+      '🗑 ' + rEsc((pl ? 'Usunąć: ' : 'Delete: ') + pend.label) + '<br>' +
+      '➕ ' + rEsc((pl ? 'Dodać: ' : 'Add: ') + pend.addLabel) + '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
+      '<button type="button" data-live-combined-confirm="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' +
+      rEsc(pl ? 'Zatwierdź obie' : 'Confirm both') + '</button>' +
+      '<button type="button" data-live-combined-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' +
+      rEsc(pl ? 'Anuluj' : 'Cancel') + '</button></div>');
+    var okBtn = box.querySelector('[data-live-combined-confirm]');
+    if (okBtn) okBtn.onclick = liveCombinedExecute;
+    var noBtn = box.querySelector('[data-live-combined-cancel]');
+    if (noBtn) noBtn.onclick = liveCombinedCancel;
+    return true;
+  }
+  if (kind === 'delete') {
+    if (livePendingDelete.spec) liveDelShowConfirm(livePendingDelete);
+    else if (livePendingDelete.list) liveDelShowList(livePendingDelete.list);
+    return true;
+  }
+  if (kind === 'taken') {
+    var T = liveTakenTexts(), list = livePendingTaken.list || [];
+    if (livePendingTaken.choose) {
+      liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.askMany) + '</div>' +
+        list.map(function (d, i) {
+          return '<button type="button" data-live-taken-one="' + i + '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#fff;padding:12px 16px;font-size:16px">💊 ' + rEsc(d.label) + '</button>';
+        }).join('') +
+        '<button type="button" data-live-taken-cancel="1" style="margin-top:12px;border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button>');
+    } else {
+      var ask = (livePendingTaken.allToday ? T.askAll : T.ask) + list.map(function (d) { return d.label; }).join('; ') + '?';
+      liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(ask) + '</div>' +
+        '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
+        '<button type="button" data-live-taken="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.mark) + '</button>' +
+        '<button type="button" data-live-taken-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button></div>');
+    }
+    return true;
+  }
+  if (kind === 'add' || kind === 'attachment') {
+    // Rebuild a simple confirmation panel (calendar preview may have
+    // replaced it); one tap here or one voice/text confirmation is final.
+    var pl2 = liveLang() === 'pl';
+    box.hidden = false; box.innerHTML = ''; box.style.paddingRight = '';
+    var info = document.createElement('div');
+    info.style.cssText = 'font-size:17px;line-height:1.45';
+    info.textContent = pl2 ? 'Potwierdź w tym panelu — jedno potwierdzenie wystarczy.' : 'Confirm in this panel — one confirmation is enough.';
+    var saveBtn = document.createElement('button'); saveBtn.type = 'button';
+    saveBtn.textContent = pl2 ? 'Zapisz w kalendarzu' : 'Save to calendar';
+    saveBtn.style.cssText = 'margin-top:12px;border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
+    saveBtn.onclick = function () {
+      if (kind === 'attachment') saveLiveAttachment();
+      else if (livePendingAddSaveFn) livePendingAddSaveFn();
+    };
+    box.appendChild(info); box.appendChild(saveBtn);
+    liveAdjustForBox();
+    return true;
+  }
+  return false;
+}
+function liveAppTruthText(claimKind) {
+  var pl = liveLang() === 'pl';
+  var kind = livePendingKind();
+  var verified = window.liveLastVerifiedAction;
+  if (kind === 'combined') {
+    var p = window.liveCombinedPending;
+    return pl ? 'Jeszcze nic nie zmieniłam. Jedno potwierdzenie wystarczy: dotknij „Zatwierdź obie” w panelu nad polem pisania albo powiedz „zatwierdzam”. Usunąć: ' + p.label + '. Dodać: ' + p.addLabel + '.'
+              : 'Nothing has changed yet. One confirmation is enough: tap Confirm both in the panel above the text field or say “I confirm”. Delete: ' + p.label + '. Add: ' + p.addLabel + '.';
+  }
+  if (kind === 'delete') {
+    var d = livePendingDelete;
+    return pl ? 'Jeszcze nic nie usunęłam. Jedno potwierdzenie wystarczy: dotknij „Usuń” w panelu nad polem pisania albo powiedz „tak, usuń”' + (d.label ? ' — ' + d.label : '') + '.'
+              : 'Nothing has been deleted yet. One confirmation is enough: tap Delete in the panel above the text field or say “yes, delete”' + (d.label ? ' — ' + d.label : '') + '.';
+  }
+  if (kind === 'add' || kind === 'attachment') {
+    return pl ? 'Jeszcze nic nie zapisałam. Jedno potwierdzenie wystarczy: dotknij przycisku zapisu w panelu nad polem pisania albo powiedz „zatwierdzam”.'
+              : 'Nothing is saved yet. One confirmation is enough: tap the save button in the panel above the text field or say “I confirm”.';
+  }
+  if (kind === 'taken') {
+    return pl ? 'Jeszcze nic nie oznaczyłam. Jedno potwierdzenie wystarczy: dotknij przycisku w panelu nad polem pisania albo powiedz „zatwierdzam”.'
+              : 'Nothing is marked yet. One confirmation is enough: tap the button in the panel above the text field or say “I confirm”.';
+  }
+  if (verified && Date.now() - verified.at < 180000) {
+    if (verified.type === 'delete') return pl ? 'Już potwierdzone i wykonane przez aplikację — usunięte: ' + verified.label + '. Nie trzeba potwierdzać drugi raz. Sprawdź podgląd kalendarza poniżej.'
+                                               : 'Already confirmed and done by the app — deleted: ' + verified.label + '. No second confirmation is needed. Check the calendar preview below.';
+    if (verified.type === 'combined') return pl ? 'Już potwierdzone i wykonane przez aplikację: ' + verified.label + '. Nie trzeba potwierdzać drugi raz. Sprawdź podgląd kalendarza poniżej.'
+                                                 : 'Already confirmed and done by the app: ' + verified.label + '. No second confirmation is needed. Check the calendar preview below.';
+    if (verified.type === 'taken') return pl ? 'Już potwierdzone i wykonane przez aplikację — oznaczone jako wzięte: ' + verified.label + '. Nie trzeba potwierdzać drugi raz.'
+                                              : 'Already confirmed and done by the app — marked as taken: ' + verified.label + '. No second confirmation is needed.';
+    return pl ? 'Już potwierdzone i zapisane przez aplikację: ' + verified.label + '. Nie trzeba potwierdzać drugi raz. Sprawdź podgląd kalendarza poniżej.'
+              : 'Already confirmed and saved by the app: ' + verified.label + '. No second confirmation is needed. Check the calendar preview below.';
+  }
+  if (window.liveLastUserIntentAt && Date.now() - window.liveLastUserIntentAt < 8000) {
+    return pl ? 'Sprawdzam to w aplikacji — jeszcze nic nie zmieniłam. Poczekaj na panel potwierdzenia nad polem pisania; jedno potwierdzenie wystarczy.'
+              : 'I am checking that in the app — nothing has changed yet. Wait for the confirmation panel above the text field; one confirmation is enough.';
+  }
+  return pl ? 'Stan kalendarza pokazuje aplikacja w podglądzie poniżej — sprawdź go, proszę. Nic nie zmieniłam bez Twojego potwierdzenia w panelu.'
+            : 'The app shows the calendar state in the preview below — please check it. Nothing changes without your confirmation in the panel.';
+}
+// Returns true when the Gemini chunk was a calendar claim and was
+// suppressed/replaced. turnText is everything Gemini said this turn.
+function liveGuardCalendarClaim(turnText) {
+  if (window.liveMode === 'xray' || window.liveClaimSuppressedTurn) return !!window.liveClaimSuppressedTurn;
+  var kind = liveCalendarClaimKind(turnText);
+  if (!kind) return false;
+  // A plain request to confirm while a panel really is pending is fine.
+  if (kind === 'needs-confirm' && livePendingKind() &&
+      !/(nie ma juz|tylko zaplanowan|widze|wciaz widze|still see|no longer)/.test(liveDelNorm(turnText))) return false;
+  window.liveClaimSuppressedTurn = true;
+  try { liveStopPlayback(); } catch (e) {}
+  // Remove the partly-streamed contradictory bubble.
+  if (liveCurRuthy) { try { liveCurRuthy.remove(); } catch (e) {} liveCurRuthy = null; }
+  try { $('live-ruthy-text').textContent = ''; } catch (e) {}
+  liveRecentOutput = ''; liveRecentOutputAt = 0;
+  var hadPanel = liveReshowPendingPanel();
+  liveSystemText(liveAppTruthText(kind), false);
+  if (!hadPanel && !(window.liveLastUserIntentAt && Date.now() - window.liveLastUserIntentAt < 8000)) {
+    try { liveCalShowMonth(); } catch (e) {}
+    liveAdjustForBox();
+  }
+  return true;
+}
+function liveExplicitConfirm(raw) {
+  var n = liveDelNorm(raw);
+  if (/\b(nie|no|anuluj|cancel)\b[^.!?]{0,30}\b(zatwierdzam|potwierdzam|confirm|usun|dodaj)\b/.test(n)) return false;
+  return /\b(zatwierdzam|potwierdzam|i confirm|confirm it|tak,? usun|tak,? dodaj|tak,? zapisz|yes,? delete|yes,? add|yes,? save)\b/.test(n);
+}
 function liveAdjustForBox() {
   // Confirmation/calendar panel and the input bar are fixed at the
   // bottom. Put the clearance INSIDE the transcript: bottom padding on
@@ -5957,8 +6121,8 @@ function liveDelReshowPending() {
   else if (livePendingDelete.list) liveDelShowList(livePendingDelete.list);
   else return false;
   liveSystemText(liveLang() === 'pl'
-    ? 'Potwierdzenie jest tuż nad polem pisania — dotknij czerwonego przycisku „Usuń”, różowego ✓ po prawej, albo powiedz „tak, usuń”.'
-    : 'The confirmation is just above the text field — tap the red Delete button, the pink ✓ on the right, or say “yes, delete”.', true);
+    ? 'Potwierdzenie jest tuż nad polem pisania — dotknij czerwonego przycisku „Usuń” albo powiedz „tak, usuń”.'
+    : 'The confirmation is just above the text field — tap the red Delete button or say “yes, delete”.', true);
   return true;
 }
 function liveDelRefreshCalendar() {
@@ -6051,6 +6215,7 @@ function liveDelExecute(spec, label) {
       $('live-user-text').textContent = $('live-user-text').textContent
         .replace(/[^.!?]*(usuń|usun|skasuj|wykasuj|delete|remove)[^.!?]*/gi, ' ').trim();
     } catch (e) {}
+    liveMarkVerified('delete', label);
     liveSystemText(T.done + label + T.check, true);
     window.rPreviewSelected = (label.match(/20\d{2}-\d{2}-\d{2}/) || [])[0] || window.rPreviewSelected;
     liveDelRefreshCalendar();
@@ -6085,6 +6250,10 @@ function handleLiveDeleteRequest(raw) {
     livePendingDelete = null;
     liveSystemText(T.none, true);
     liveDelRefreshCalendar();
+    return true;
+  }
+  if (cands.length === 1 && liveExplicitConfirm(raw)) {
+    liveDelExecute(cands[0].spec, cands[0].label);
     return true;
   }
   if (cands.length === 1) {
@@ -6275,7 +6444,7 @@ function liveTakenExecute(list) {
       personId: med.personId || 'me' });
     done.push(current);
   });
-  if (done.length) { rSave(R_KEYS.meds, meds); rSave(R_KEYS.doses, log); }
+  if (done.length) { rSave(R_KEYS.meds, meds); rSave(R_KEYS.doses, log); liveMarkVerified('taken', done.map(function (d) { return d.label; }).join('; ')); }
   liveTakenCleanTranscript();
   try { renderRuthy(); } catch (e) {}
   if (done.length) window.rPreviewSelected = done[0].date;
@@ -6518,6 +6687,7 @@ function sendLiveText() {
   liveSuppressOutputUntil = 0;
   var txt = $('live-text-input').value.trim();
   liveDetectLang(txt);
+  if (/dodaj|zapisz|wpisz|usun|skasuj|wykasuj|add|save|delete|remove/.test(liveDelNorm(txt))) window.liveLastUserIntentAt = Date.now();
   if (!txt) return;
   if (window.liveMode !== 'xray' && liveIsShowCalendarCommand(txt)) {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
@@ -6527,7 +6697,7 @@ function sendLiveText() {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     liveHideCalendarPreview(); return;
   }
-  if (window.liveMode !== 'xray' && !livePendingDelete && !livePendingTaken &&
+  if (window.liveMode !== 'xray' && !livePendingDelete && !livePendingTaken && !window.liveCombinedPending &&
       !/\b(nie|no)\b/i.test(txt) &&
       /zatwierdzam|potwierdzam|tak,?\s*(dodaj|zapisz)|yes,?\s*(add|save)/i.test(txt)) {
     $('live-user-text').textContent = liveJoinTranscript($('live-user-text').textContent, txt);
@@ -6901,6 +7071,7 @@ function saveLiveAttachment() {
   liveAddText('ruthy', savedCount
     ? (liveLang() === 'pl' ? 'Zapisane w kalendarzu ('+savedCount+')'+(savedDates.length?' — pokazuję dzień '+savedDates[0]+'. Sprawdź podgląd kalendarza.':'.') : 'Saved to the calendar ('+savedCount+'). Check the calendar preview.')
     : (liveLang() === 'pl' ? 'Nie udało się zapisać — spróbuj jeszcze raz.' : 'Could not save — please try again.') + (window.liveAttachmentSkipped ? (liveLang() === 'pl' ? ' Pominięto '+window.liveAttachmentSkipped+' wpis(y) bez godziny/daty — dodaj je ręcznie.' : ' Skipped '+window.liveAttachmentSkipped+' entr(ies) without a time/date — add them manually.') : ''));
+  if (savedCount) liveMarkVerified('add', savedDates[0] || '');
   window.liveAttachmentSkipped = 0;
   liveCurRuthy = null;
 }
@@ -6946,7 +7117,7 @@ function liveCombinedExecute() {
   var beforeCount = countSaved();
   try { $('quick-save').click(); } catch (e) {}
   var addOk = countSaved() > beforeCount;
-  if (addOk) window.liveLastActualSaveAt = Date.now();
+  if (addOk || delOk) liveMarkVerified('combined', (delOk ? (liveLang()==='pl'?'usunięte: ':'deleted: ') + pend.label : '') + (delOk && addOk ? '; ' : '') + (addOk ? (liveLang()==='pl'?'dodane: ':'added: ') + pend.addLabel : ''));
   liveLastSavedAddNorm = liveAddNormText(pend.addText);
   window.liveLastExtracted = pend.addText;
   liveClearPendingAdd();
@@ -6993,6 +7164,11 @@ function liveCombinedShowConfirm(spec, label, addText) {
     var addLabel = quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')}).concat(
       quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || addText;
     window.liveCombinedPending = { spec: spec, label: label, addText: addText, addLabel: addLabel, done: false };
+    if (window.liveCombinedAutoConfirm) {
+      window.liveCombinedAutoConfirm = false;
+      liveCombinedExecute();
+      return;
+    }
     liveAddPromptOpen = true;
     livePendingAddSource = addText;
     var pl = liveLang() === 'pl';
@@ -7011,8 +7187,8 @@ function liveCombinedShowConfirm(spec, label, addText) {
     var noBtn = box.querySelector('[data-live-combined-cancel]');
     if (noBtn) noBtn.onclick = liveCombinedCancel;
     liveSystemText(pl
-      ? 'Usunąć: ' + label + '. Dodać: ' + addLabel + '. Dotknij „Zatwierdź obie” nad polem pisania, różowego ✓, albo powiedz „zatwierdzam”.'
-      : 'Delete: ' + label + '. Add: ' + addLabel + '. Tap Confirm both above the text field, the pink ✓, or say “I confirm”.', true);
+      ? 'Usunąć: ' + label + '. Dodać: ' + addLabel + '. Dotknij „Zatwierdź obie” nad polem pisania albo powiedz „zatwierdzam”.'
+      : 'Delete: ' + label + '. Add: ' + addLabel + '. Tap Confirm both above the text field or say “I confirm”.', true);
     liveAdjustForBox();
   }).catch(function(){
     if (gen !== liveAddGeneration) return;
@@ -7022,6 +7198,7 @@ function liveCombinedShowConfirm(spec, label, addText) {
   });
 }
 function handleLiveCombinedRequest(raw) {
+  window.liveCombinedAutoConfirm = liveExplicitConfirm(raw);
   var parts = liveSplitDeleteAdd(raw);
   if (!parts) return false;
   liveDetectLang(raw);
@@ -7148,7 +7325,7 @@ $('live-confirm-btn').addEventListener('click', function () {
       var savedDay = (quickPending.appts && quickPending.appts[0] && quickPending.appts[0].date) || rToday();
       try { $('quick-save').click(); } catch (e) {}
       var actuallySaved = countSaved() > beforeCount;
-      if (actuallySaved) window.liveLastActualSaveAt = Date.now();
+      if (actuallySaved) liveMarkVerified('add', savedDay);
       window.rPreviewSelected = savedDay;
       // Clear pending immediately: a later 'Tak, zatwierdzam' or
       // 'Pokaż kalendarz' must not resurrect this prompt.
@@ -7168,6 +7345,7 @@ $('live-confirm-btn').addEventListener('click', function () {
     };
     save.onclick = doSave;
     livePendingAddSaveFn = doSave;
+    if (liveExplicitConfirm(said)) { doSave(); return; }
     box.appendChild(info); box.appendChild(save);
     liveAdjustForBox();
   }).catch(function(){
@@ -7386,7 +7564,7 @@ $('r-chat-live').addEventListener('click', function () {
   $('live-status').textContent = window.liveMode==='xray' ? 'Łączę z X-Ray…' : t.liveConnecting;
   $('live-user-text').textContent = '';
   $('live-ruthy-text').textContent = '';
-  $('live-transcript').innerHTML = ''; liveCurUser = null; liveCurRuthy = null; livePendingDelete = null; livePendingTaken = null; $('live-calendar').hidden = true; liveEchoGuardUntil = 0; liveRecentOutput = ''; liveRecentOutputAt = 0; liveClearPendingAdd(); liveLastSavedAddNorm = ''; liveAdjustForBox();
+  $('live-transcript').innerHTML = ''; liveCurUser = null; liveCurRuthy = null; livePendingDelete = null; livePendingTaken = null; $('live-calendar').hidden = true; liveEchoGuardUntil = 0; liveRecentOutput = ''; liveRecentOutputAt = 0; window.liveGeminiTurnText=''; window.liveClaimSuppressedTurn=false; window.liveLastVerifiedAction=null; window.liveLastUserIntentAt=0; liveClearPendingAdd(); liveLastSavedAddNorm = ''; liveAdjustForBox();
   liveActive = true; window.liveSetupDone = false;
   Promise.all([
     fetch('/v1/gemini-live-token', { method:'POST', headers:{'Content-Type':'application/json'},
@@ -7408,7 +7586,7 @@ $('r-chat-live').addEventListener('click', function () {
       liveWs.send(JSON.stringify({ setup: {
         model: cfg.model || 'models/gemini-live-1',
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: window.liveMode === 'xray' ? 'Puck' : 'Kore' } } } },
-        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zapisz w kalendarzu / Save, or say zatwierdzam). Only the app message confirms a real save.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
+        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zapisz w kalendarzu / Save, or say zatwierdzam). Only the app message confirms a real save. NEVER describe the calendar contents (what is/is not there, what you see, what is scheduled) and NEVER say a change still needs confirmation or that a process is pending — the app panel/preview is the only source of truth and one user confirmation in the panel or by voice is final. If asked about contents or a change, briefly ask the user to check the app preview/panel instead of stating contents yourself.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
         inputAudioTranscription: {},
         outputAudioTranscription: {}
       } }));
@@ -7452,6 +7630,7 @@ $('r-chat-live').addEventListener('click', function () {
           // Speaker echo of Ruthy's own voice: no bubble, no commands.
         } else {
           window.liveFalseClaimWarned = false;
+          if (/dodaj|zapisz|wpisz|usun|skasuj|wykasuj|add|save|delete|remove/.test(liveDelNorm(sc.inputTranscription.text))) window.liveLastUserIntentAt = Date.now();
           $('live-user-text').textContent = liveJoinTranscript($('live-user-text').textContent, sc.inputTranscription.text);
           liveAddText('user', sc.inputTranscription.text);
           var spokenBubble = liveCurUser;
@@ -7492,7 +7671,7 @@ $('r-chat-live').addEventListener('click', function () {
             setTimeout(function(){
               // Confirmation alone never creates a pending add: only
               // confirm a shown prompt or a real earlier request.
-              if (livePendingAddSaveFn && quickPending && livePendingAddSource) { $('live-confirm-btn').click(); return; }
+              if (window.liveAttachmentPending || (livePendingAddSaveFn && quickPending && livePendingAddSource)) { $('live-confirm-btn').click(); return; }
               var srcNow = liveAddSourceText($('live-user-text').textContent);
               if (srcNow.length >= 3 && liveAddNormText(srcNow) !== liveLastSavedAddNorm) $('live-confirm-btn').click();
             }, 800);
@@ -7530,31 +7709,32 @@ $('r-chat-live').addEventListener('click', function () {
           }
         }
       }
-      if (sc.outputTranscription && sc.outputTranscription.text && !liveOutputSuppressed() &&
-          window.liveMode !== 'xray' &&
-          /dodałam|zapisałam|został dodany|została dodana|zostało dodane|added to (your|the) calendar|saved to (your|the) calendar/i.test(sc.outputTranscription.text) &&
-          Date.now() - (window.liveLastActualSaveAt || 0) > 15000) {
-        // Gemini claiming a save the app never made: stop it and say so.
-        liveSuppressOutputUntil = Date.now() + 5000; liveStopPlayback();
-        if (!window.liveFalseClaimWarned) {
-          window.liveFalseClaimWarned = true;
-          liveSystemText(liveLang() === 'pl'
-            ? 'Jeszcze nic nie zapisałam — potwierdź w okienku nad polem pisania (Zapisz w kalendarzu albo powiedz „zatwierdzam”).'
-            : 'Nothing is saved yet — confirm in the panel above the text field (Save to calendar, or say “I confirm”).', true);
+      if (sc.outputTranscription && sc.outputTranscription.text && !liveOutputSuppressed()) {
+        window.liveGeminiTurnText = liveJoinTranscript(window.liveGeminiTurnText || '', sc.outputTranscription.text);
+        if (liveGuardCalendarClaim(window.liveGeminiTurnText)) {
+          sc.outputTranscription.text = '';
         }
       }
-      if (sc.outputTranscription && sc.outputTranscription.text && !liveOutputSuppressed()) {
+      if (sc.outputTranscription && sc.outputTranscription.text && !liveOutputSuppressed() && !window.liveClaimSuppressedTurn) {
         liveRecentOutput = liveJoinTranscript(liveRecentOutput, sc.outputTranscription.text).slice(-600);
         liveRecentOutputAt = Date.now();
         $('live-ruthy-text').textContent = liveJoinTranscript($('live-ruthy-text').textContent, sc.outputTranscription.text);
         liveAddText('ruthy', sc.outputTranscription.text);
       }
       var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
-      if (!liveOutputSuppressed()) parts.forEach(function (part) {
-        if (part.inlineData && part.inlineData.data && !window.liveMutedFlag) livePlayPcm24(part.inlineData.data);
-        if (part.text) { var cleanPart = liveCleanTranscript(part.text); if (cleanPart) { $('live-ruthy-text').textContent = cleanPart; liveAddText('ruthy', cleanPart, true); } }
+      if (!liveOutputSuppressed() && !window.liveClaimSuppressedTurn) parts.forEach(function (part) {
+        if (part.text) {
+          var cleanPart = liveCleanTranscript(part.text);
+          if (cleanPart && liveGuardCalendarClaim(cleanPart)) return;
+          if (cleanPart) { $('live-ruthy-text').textContent = cleanPart; liveAddText('ruthy', cleanPart, true); }
+        }
+        if (part.inlineData && part.inlineData.data && !window.liveMutedFlag && !window.liveClaimSuppressedTurn) livePlayPcm24(part.inlineData.data);
       });
-      if (sc.turnComplete && !liveDictationCapturing()) liveFinishTurn();
+      if (sc.turnComplete) {
+        window.liveGeminiTurnText = '';
+        window.liveClaimSuppressedTurn = false;
+        if (!liveDictationCapturing()) liveFinishTurn();
+      }
     };
     liveWs.onerror = function () {
       if (liveActive) $('live-status').textContent = t.liveError + ' (websocket)';
