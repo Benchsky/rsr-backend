@@ -5825,7 +5825,7 @@ function liveReshowPendingPanel() {
     info.style.cssText = 'font-size:17px;line-height:1.45';
     info.textContent = (pl2 ? 'Do dodania' : 'To add') + (livePendingAddSource ? ': ' + livePendingAddSource : '') + (pl2 ? ' — potwierdź w tym panelu, jedno potwierdzenie wystarczy.' : ' — confirm in this panel, one confirmation is enough.');
     var saveBtn = document.createElement('button'); saveBtn.type = 'button';
-    saveBtn.textContent = pl2 ? 'Zapisz w kalendarzu' : 'Save to calendar';
+    saveBtn.textContent = pl2 ? 'Zatwierdź' : 'Confirm';
     saveBtn.style.cssText = 'margin-top:12px;border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
     saveBtn.onclick = function () {
       if (kind === 'attachment') saveLiveAttachment();
@@ -5864,8 +5864,8 @@ function liveAppTruthText(claimKind) {
               : 'Nothing has been deleted yet. One confirmation is enough: tap Delete in the panel above the text field or say “yes, delete”' + (d.label ? ' — ' + d.label : '') + '.';
   }
   if (kind === 'add' || kind === 'attachment') {
-    return pl ? 'Jeszcze nic nie zapisałam. Jedno potwierdzenie wystarczy: dotknij przycisku zapisu w panelu nad polem pisania albo powiedz „zatwierdzam”.'
-              : 'Nothing is saved yet. One confirmation is enough: tap the save button in the panel above the text field or say “I confirm”.';
+    return pl ? 'Jeszcze nic nie zapisałam. Jedno potwierdzenie wystarczy: dotknij „Zatwierdź” w panelu nad polem pisania albo powiedz „zatwierdzam”.'
+              : 'Nothing is saved yet. One confirmation is enough: tap Confirm in the panel above the text field or say “I confirm”.';
   }
   if (kind === 'taken') {
     return pl ? 'Jeszcze nic nie oznaczyłam. Jedno potwierdzenie wystarczy: dotknij przycisku w panelu nad polem pisania albo powiedz „zatwierdzam”.'
@@ -6750,38 +6750,16 @@ function liveApplyMedDefaultDuration(meds, raw) {
   return meds;
 }
 
-// Always ask before saving a medication: only today, daily, or a
-// specific number of days. Save stays disabled until the user picks
-// (tap, voice or typed answer) -- never assume an endless schedule.
+// No scope question in the confirmation panel (Bartosz 2026-12-27):
+// a medication without a stated duration is today only, never an
+// endless daily schedule. Scope words said in conversation
+// ('codziennie', 'przez 7 dni') still adjust it before confirming.
 window.liveMedScopeChosen = false;
 function liveMedScopeNeeded() {
   return !!(typeof quickPending !== 'undefined' && quickPending &&
-    (quickPending.meds || []).length && !window.liveMedScopeChosen);
+    (quickPending.meds || []).length);
 }
-function liveMedScopeAskText() {
-  return liveLang() === 'pl'
-    ? 'Czy lek ma być tylko na dziś, codziennie, czy przez określoną liczbę dni? Wybierz poniżej albo powiedz: „tylko dziś”, „codziennie” albo „przez 7 dni”.'
-    : liveLang() === 'ga'
-    ? 'An bhfuil an leigheas don lá inniu amháin, gach lá, nó ar feadh líon áirithe laethanta? Roghnaigh thíos.'
-    : 'Should the medication be only for today, daily, or for a specific number of days? Choose below or say: "today only", "daily" or "for 7 days".';
-}
-function liveMedScopeHtml() {
-  if (!quickPending || !(quickPending.meds || []).length) return '';
-  var pl = liveLang() === 'pl';
-  var preset = quickPending.meds[0].durationDays && quickPending.meds[0].durationDays > 1
-    ? quickPending.meds[0].durationDays : 7;
-  var btn = 'border:2px solid #d6336c;border-radius:999px;background:#fff;color:#d6336c;padding:10px 18px;font-size:16px;font-weight:700;cursor:pointer';
-  return '<div data-live-med-scope-box style="margin-top:14px">' +
-    '<div style="font-size:17px;line-height:1.45;font-weight:600">' + rEsc(liveMedScopeAskText()) + '</div>' +
-    '<div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center">' +
-    '<button type="button" data-live-med-scope="today" style="' + btn + '">' + (pl ? 'Tylko dziś' : 'Today only') + '</button>' +
-    '<button type="button" data-live-med-scope="daily" style="' + btn + '">' + (pl ? 'Codziennie' : 'Daily') + '</button>' +
-    '<span style="display:inline-flex;gap:6px;align-items:center">' +
-    '<button type="button" data-live-med-scope="days" style="' + btn + '">' + (pl ? 'Przez' : 'For') + '</button>' +
-    '<input type="number" min="2" max="365" value="' + preset + '" data-live-med-days aria-label="' + (pl ? 'Liczba dni' : 'Number of days') + '" style="width:64px;padding:9px;border:1px solid #ccc;border-radius:12px;font-size:16px">' +
-    '<span style="font-size:16px">' + (pl ? 'dni' : 'days') + '</span></span>' +
-    '</div></div>';
-}
+function liveMedScopeHtml() { return ''; }
 function liveMedScopeApply(scope, days) {
   if (!quickPending) return;
   (quickPending.meds || []).forEach(function (m) {
@@ -6793,32 +6771,8 @@ function liveMedScopeApply(scope, days) {
   try { renderQuickConfirm(); } catch (e) {}
 }
 function liveMedScopeWire(box, saveBtn, preserve) {
-  if (!quickPending || !(quickPending.meds || []).length) return;
-  if (!preserve) window.liveMedScopeChosen = false;
   window.liveMedScopeSaveBtn = saveBtn;
-  function refresh() {
-    var chosen = window.liveMedScopeChosen;
-    if (saveBtn) { saveBtn.disabled = !chosen; saveBtn.style.opacity = chosen ? '1' : '.45'; }
-    box.querySelectorAll('[data-live-med-scope]').forEach(function (b) {
-      var on = chosen && b.getAttribute('data-live-med-scope') === window.liveMedScopeValue;
-      b.style.background = on ? '#d6336c' : '#fff';
-      b.style.color = on ? '#fff' : '#d6336c';
-    });
-  }
-  box.querySelectorAll('[data-live-med-scope]').forEach(function (b) {
-    b.onclick = function () {
-      var scope = b.getAttribute('data-live-med-scope');
-      var inp = box.querySelector('[data-live-med-days]');
-      window.liveMedScopeValue = scope;
-      liveMedScopeApply(scope, inp ? inp.value : 7);
-      refresh(); liveAdjustForBox();
-    };
-  });
-  var daysInp = box.querySelector('[data-live-med-days]');
-  if (daysInp) daysInp.onchange = function () {
-    if (window.liveMedScopeValue === 'days') { liveMedScopeApply('days', daysInp.value); refresh(); }
-  };
-  refresh();
+  if (saveBtn) { saveBtn.disabled = false; saveBtn.style.opacity = '1'; }
 }
 function liveMedScopeAnswer(raw) {
   if (!liveMedScopeNeeded()) return false;
@@ -6834,18 +6788,13 @@ function liveMedScopeAnswer(raw) {
   var box = $('live-calendar');
   if (box) liveMedScopeWire(box, window.liveMedScopeSaveBtn, true);
   liveSystemText(liveLang() === 'pl'
-    ? (scope === 'today' ? 'Dobrze: tylko dziś. Teraz dotknij przycisku zapisu albo powiedz „zatwierdzam”.'
-      : scope === 'daily' ? 'Dobrze: codziennie. Teraz dotknij przycisku zapisu albo powiedz „zatwierdzam”.'
-      : 'Dobrze: przez ' + days + ' dni. Teraz dotknij przycisku zapisu albo powiedz „zatwierdzam”.')
-    : 'OK. Now tap the save button or say "I confirm".', true);
+    ? (scope === 'today' ? 'Dobrze: tylko dziś. Dotknij „Zatwierdź” w panelu albo powiedz „zatwierdzam”.'
+      : scope === 'daily' ? 'Dobrze: codziennie. Dotknij „Zatwierdź” w panelu albo powiedz „zatwierdzam”.'
+      : 'Dobrze: przez ' + days + ' dni. Dotknij „Zatwierdź” w panelu albo powiedz „zatwierdzam”.')
+    : 'OK. Tap Confirm in the panel or say "I confirm".', true);
   return true;
 }
-function liveMedScopeGuard() {
-  if (!liveMedScopeNeeded()) return false;
-  liveSystemText(liveMedScopeAskText(), true);
-  liveAdjustForBox();
-  return true;
-}
+function liveMedScopeGuard() { return false; }
 function liveAddSourceText(raw) {
   // What the user actually asked to add: drop show-calendar commands,
   // bare confirmations and standalone 'tak/yes' sentences.
@@ -7221,7 +7170,7 @@ $('live-file').addEventListener('change', function(){
       clearWatchdogs();
       liveClearPendingAdd();
       quickPending = { kind:'parsed', transcript:'Załącznik: '+f.name, date:rToday(), time:'',
-        meds:(result&&result.medications)||[], appts:(result&&result.appointments)||[],
+        meds:((result&&result.medications)||[]).map(function(m){ if(!m.durationDays && !m.endDate) m.durationDays=1; return m; }), appts:(result&&result.appointments)||[],
         glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
       try { renderQuickConfirm(); } catch (e) {}
       var parts = quickPending.meds.map(function(m){return m.name+(m.doseText?' '+m.doseText:'')+((m.times||[]).length?' '+((m.times||[]).join(', ')):'')+(m.durationDays?(liveLang()==='pl'?' przez '+m.durationDays+' dni':' for '+m.durationDays+' days'):(m.endDate?(liveLang()==='pl'?' do '+m.endDate:' until '+m.endDate):''))+(m.confidence==='low'?(liveLang()==='pl'?' (niepewny odczyt — sprawdź nazwę)':' (uncertain reading — check the name)'):'')})
@@ -7251,7 +7200,7 @@ $('live-file').addEventListener('change', function(){
       box.appendChild(cancelBtn);
       if (parts.length) {
         var saveBtn=document.createElement('button'); saveBtn.type='button';
-        saveBtn.textContent = liveLang() === 'pl' ? 'Zatwierdź i dodaj do kalendarza' : 'Confirm and add to calendar';
+        saveBtn.textContent = liveLang() === 'pl' ? 'Zatwierdź' : 'Confirm';
         saveBtn.style.cssText='margin-top:12px;border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
         saveBtn.onclick=function(){ saveLiveAttachment(); };
         if (quickPending.meds.length) {
@@ -7433,7 +7382,7 @@ function liveCombinedShowConfirm(spec, label, addText) {
     var addLabel = quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')+(m.durationDays===1?(liveLang()==='pl'?' (tylko dziś)':' (today only)'):(m.durationDays?(liveLang()==='pl'?' przez '+m.durationDays+' dni':' for '+m.durationDays+' days'):''))}).concat(
       quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || addText;
     window.liveCombinedPending = { spec: spec, label: label, addText: addText, addLabel: addLabel, done: false };
-    if (window.liveCombinedAutoConfirm && !quickPending.meds.length) {
+    if (window.liveCombinedAutoConfirm) {
       window.liveCombinedAutoConfirm = false;
       liveCombinedExecute();
       return;
@@ -7456,9 +7405,9 @@ function liveCombinedShowConfirm(spec, label, addText) {
     liveMedScopeWire(box, okBtn);
     var noBtn = box.querySelector('[data-live-combined-cancel]');
     if (noBtn) noBtn.onclick = liveCombinedCancel;
-    liveSystemText(quickPending.meds.length ? liveMedScopeAskText() : (pl
+    liveSystemText(pl
       ? 'Usunąć: ' + label + '. Dodać: ' + addLabel + '. Dotknij „Zatwierdź obie” nad polem pisania albo powiedz „zatwierdzam”.'
-      : 'Delete: ' + label + '. Add: ' + addLabel + '. Tap Confirm both above the text field or say “I confirm”.'), true);
+      : 'Delete: ' + label + '. Add: ' + addLabel + '. Tap Confirm both above the text field or say “I confirm”.', true);
     liveAdjustForBox();
   }).catch(function(){
     if (gen !== liveAddGeneration) return;
@@ -7585,7 +7534,7 @@ $('live-confirm-btn').addEventListener('click', function () {
     var info = document.createElement('div');
     info.textContent = 'Do dodania: ' + (quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')+(m.durationDays===1?(liveLang()==='pl'?' (tylko dziś)':' (today only)'):(m.durationDays?(liveLang()==='pl'?' przez '+m.durationDays+' dni':' for '+m.durationDays+' days'):''))}).concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || said);
     var save = document.createElement('button');
-    save.type='button'; save.textContent='Zapisz w kalendarzu';
+    save.type='button'; save.textContent = liveLang() === 'pl' ? 'Zatwierdź' : 'Confirm';
     save.style.cssText='margin-top:12px;border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
     var saveDone = false;
     var doSave = function(){
@@ -7628,8 +7577,7 @@ $('live-confirm-btn').addEventListener('click', function () {
     }
     box.appendChild(save);
     liveMedScopeWire(box, save);
-    if (liveExplicitConfirm(said) && !quickPending.meds.length) { doSave(); return; }
-    if (quickPending.meds.length) liveSystemText(liveMedScopeAskText(), true);
+    if (liveExplicitConfirm(said)) { doSave(); return; }
     liveAdjustForBox();
   }).catch(function(){
     if (gen !== liveAddGeneration) return;
@@ -7884,7 +7832,7 @@ $('r-chat-live').addEventListener('click', function () {
       liveWs.send(JSON.stringify({ setup: {
         model: cfg.model || 'models/gemini-live-1',
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: window.liveMode === 'xray' ? 'Puck' : 'Kore' } } } },
-        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zapisz w kalendarzu / Save, or say zatwierdzam). Only the app message confirms a real save. NEVER describe the calendar contents (what is/is not there, what you see, what is scheduled) and NEVER say a change still needs confirmation or that a process is pending — the app panel/preview is the only source of truth and one user confirmation in the panel or by voice is final. If asked about contents or a change, briefly ask the user to check the app preview/panel instead of stating contents yourself. The app CAN open, hide and refresh the calendar preview inside this conversation, so NEVER say you cannot open/show/hide/refresh the calendar or have no access to it; when the user asks, the app shows/hides/refreshes the preview itself.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
+        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zatwierdź / Confirm, or say zatwierdzam). Only the app message confirms a real save. NEVER describe the calendar contents (what is/is not there, what you see, what is scheduled) and NEVER say a change still needs confirmation or that a process is pending — the app panel/preview is the only source of truth and one user confirmation in the panel or by voice is final. If asked about contents or a change, briefly ask the user to check the app preview/panel instead of stating contents yourself. The app CAN open, hide and refresh the calendar preview inside this conversation, so NEVER say you cannot open/show/hide/refresh the calendar or have no access to it; when the user asks, the app shows/hides/refreshes the preview itself.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
         inputAudioTranscription: {},
         outputAudioTranscription: {}
       } }));
