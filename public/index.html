@@ -227,13 +227,14 @@
     #c77dff 0 75%, #ff9f43 0 100%); }
   /* Calendar filters (Profil / Pokaż) as slim iOS-style pills, like the
      calendar picker in Bartosz's screenshot: white pill, coloured dot,
-     grey text, up/down chevrons on the right. Low pills (26px) side by
-     side; the list expands downward from under the pills as an overlay
-     card, so neither pill moves or grows when opened. */
+     grey text, up/down chevrons on the right. Low pills (26px), one
+     under another, full width; the list expands downward from under
+     the tapped pill as an overlay card, so neither pill moves. */
   .r-cal-filters { position:relative; z-index:30; margin:6px 0; display:flex;
-    flex-wrap:nowrap; gap:8px; }
-  .r-cal-filters details { flex:1 1 0; min-width:0; background:#fff; border-radius:999px;
-    box-shadow:0 1px 6px rgba(0,0,0,.05); }
+    flex-direction:column; gap:6px; }
+  .r-cal-filters details { position:relative; width:100%; box-sizing:border-box;
+    background:#fff; border-radius:999px; box-shadow:0 1px 6px rgba(0,0,0,.05); }
+  .r-cal-filters details[open] { z-index:32; }
   .r-cal-filters summary { display:flex; align-items:center; gap:5px;
     height:26px; min-height:26px; box-sizing:border-box; padding:0 9px; cursor:pointer; list-style:none;
     font-size:13px; line-height:1; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
