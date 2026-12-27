@@ -5618,6 +5618,20 @@ function liveUnlockAudio() {
   } catch (e) {}
 }
 var liveCurUser = null, liveCurRuthy = null;
+function liveJoinTranscript(a, b) {
+  a = a || ''; b = b || '';
+  if (!a) return b;
+  if (!b) return a;
+  // Gemini sends transcription in chunks without the separating space:
+  // 'Cześć Ruthy.' + 'Słyszysz mnie?' arrived as 'Ruthy.Słyszysz', and a
+  // new sentence chunk 'Ok, dodaj...' glued onto 'zdjęcieOk'. Insert the
+  // missing space at sentence boundaries / capitalised new chunks, but
+  // leave mid-word streaming chunks untouched.
+  if (/\s$/.test(a) || /^\s/.test(b)) return a + b;
+  if (/[.!?;:,]$/.test(a) && /[\p{L}\p{N}]/u.test(b.charAt(0))) return a + ' ' + b;
+  if (/[\p{Ll}]$/u.test(a) && /[\p{Lu}]/u.test(b.charAt(0))) return a + ' ' + b;
+  return a + b;
+}
 function liveScroll() { var ov = $('live-overlay'); requestAnimationFrame(function(){ ov.scrollTop = ov.scrollHeight; }); }
 function liveAddText(role, text, replace) {
   if (!text) return;
@@ -5629,7 +5643,7 @@ function liveAddText(role, text, replace) {
     $('live-transcript').appendChild(cur);
     if (role === 'user') { liveCurUser = cur; liveCurRuthy = null; } else { liveCurRuthy = cur; liveCurUser = null; }
   }
-  if (replace) cur.textContent = text; else cur.textContent += text;
+  if (replace) cur.textContent = text; else cur.textContent = liveJoinTranscript(cur.textContent, text);
   liveScroll();
 }
 function liveAddImage(src) {
@@ -6705,6 +6719,21 @@ $('live-confirm-btn').addEventListener('click', function () {
     }
     renderQuickConfirm();
     box.innerHTML = '';
+    var cancelAdd = document.createElement('button'); cancelAdd.type = 'button';
+    cancelAdd.textContent = '\u00d7';
+    cancelAdd.setAttribute('aria-label', liveLang() === 'pl' ? 'Anuluj dodawanie' : liveLang() === 'ga' ? 'Cealaigh' : 'Cancel adding');
+    cancelAdd.title = cancelAdd.getAttribute('aria-label');
+    cancelAdd.style.cssText = 'position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:#e5e5ea;color:#111;font-size:20px;line-height:1;cursor:pointer;padding:0;z-index:2';
+    cancelAdd.onclick = function () {
+      quickPending = null;
+      window.liveLastExtracted = said; // cancelled: do not re-extract on close
+      $('live-user-text').textContent = '';
+      box.hidden = true; box.innerHTML = ''; box.style.paddingRight = '';
+      liveDefaultStatus(); liveAdjustForBox();
+      liveSystemText(liveLang() === 'pl' ? 'Anulowane \u2014 nic nie doda\u0142am do kalendarza.' : liveLang() === 'ga' ? 'Cealaithe \u2014 n\u00edor cuireadh rud ar bith leis an bhf\u00e9ilire.' : 'Cancelled \u2014 nothing was added to the calendar.', true);
+    };
+    box.style.paddingRight = '48px';
+    box.appendChild(cancelAdd);
     var info = document.createElement('div');
     info.textContent = 'Do dodania: ' + (quickPending.meds.map(function(m){return m.name+' '+(m.times||[]).join(', ')}).concat(quickPending.appts.map(function(a){return (a.date||'')+' '+(a.time||'')+' '+a.title})).join(' · ') || said);
     var save = document.createElement('button');
@@ -6714,7 +6743,7 @@ $('live-confirm-btn').addEventListener('click', function () {
       $('quick-save').click();
       setTimeout(function(){
         renderRuthyHomePreview();
-        liveCalShowMonth();
+        box.style.paddingRight=''; liveCalShowMonth();
         $('live-user-text').textContent='';
       }, 600);
     };
@@ -6988,12 +7017,12 @@ $('r-chat-live').addEventListener('click', function () {
       if (sc.inputTranscription && sc.inputTranscription.text) {
         if (liveDictationCapturing()) {
           liveDetectLang(sc.inputTranscription.text);
-          liveDictationText += sc.inputTranscription.text;
+          liveDictationText = liveJoinTranscript(liveDictationText, sc.inputTranscription.text);
           $('live-text-input').value = ((liveDictationBase ? liveDictationBase + ' ' : '') + liveDictationText).replace(/\s+/g, ' ').trim();
         } else if (liveIsEcho(sc.inputTranscription.text)) {
           // Speaker echo of Ruthy's own voice: no bubble, no commands.
         } else {
-          $('live-user-text').textContent += sc.inputTranscription.text;
+          $('live-user-text').textContent = liveJoinTranscript($('live-user-text').textContent, sc.inputTranscription.text);
           liveAddText('user', sc.inputTranscription.text);
           var spokenBubble = liveCurUser;
           var spokenText = spokenBubble ? spokenBubble.textContent : sc.inputTranscription.text;
@@ -7033,9 +7062,9 @@ $('r-chat-live').addEventListener('click', function () {
         }
       }
       if (sc.outputTranscription && sc.outputTranscription.text && !liveOutputSuppressed()) {
-        liveRecentOutput = (liveRecentOutput + sc.outputTranscription.text).slice(-600);
+        liveRecentOutput = liveJoinTranscript(liveRecentOutput, sc.outputTranscription.text).slice(-600);
         liveRecentOutputAt = Date.now();
-        $('live-ruthy-text').textContent += sc.outputTranscription.text;
+        $('live-ruthy-text').textContent = liveJoinTranscript($('live-ruthy-text').textContent, sc.outputTranscription.text);
         liveAddText('ruthy', sc.outputTranscription.text);
       }
       var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
