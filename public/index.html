@@ -5743,6 +5743,12 @@ function liveCalendarClaimKind(raw) {
   var contents = /(w kalendarzu|kalendarz)[^.!?]{0,80}\b(nie ma|jest|sa|widze|znajduje|brak|pusty|tylko)\b|\bwidze\b[^.!?]{0,80}(kalendarz|zaplanowan|spacer|wpis)|\bnie ma juz\b[^.!?]{0,60}(spacer|wpis|kalendarz)|\btylko zaplanowan|\bjeszcze sie nie pojawil|\bpowinn[ay] (juz )?byc widoczn|in (your|the) calendar[^.!?]{0,60}\b(is|are|there|no longer|only)\b|i (can )?see[^.!?]{0,60}(calendar|scheduled)/.test(n);
   var intent = /\b(dodam|zapisze|usune|skasuje|oznacze|i will (add|save|delete|remove)|i ll (add|save|delete|remove))\b/.test(n) &&
     /(kalendarz|spacer|wpis|lek|witamin|calendar|entry|event)/.test(n);
+  // False inability: the app CAN open/hide/refresh the calendar preview
+  // in this conversation (and it may already be visible, as in Bartosz's
+  // screenshot). Gemini claiming otherwise is suppressed and replaced by
+  // the app actually showing the preview.
+  var inability = /(nie mam|nie moge|nie jestem w stanie|brak mi)[^.!?]{0,80}(mozliwosci|dostepu|wgladu|otworzyc|otwarcia|pokazac|schowac|zamknac|odswiezyc|wyswietlic)[^.!?]{0,60}(kalendarz|widoku|podgladu)|nie moge[^.!?]{0,40}(otworzyc|pokazac|schowac|zamknac|odswiezyc|wyswietlic)[^.!?]{0,40}kalendarz|bezposredniego otwarcia|i (can t|cannot|am unable to|don t have|do not have)[^.!?]{0,80}(open|show|hide|close|refresh|access)[^.!?]{0,60}calendar|no direct access[^.!?]{0,40}calendar/.test(n);
+  if (inability) return 'inability';
   if (needsConfirm) return 'needs-confirm';
   if (done) return 'done';
   if (contents) return 'contents';
@@ -5824,6 +5830,10 @@ function liveAppTruthText(claimKind) {
   var pl = liveLang() === 'pl';
   var kind = livePendingKind();
   var verified = window.liveLastVerifiedAction;
+  if (claimKind === 'inability') {
+    return pl ? 'Kalendarz jest otwarty w podglądzie poniżej — aplikacja pokazuje go tutaj w rozmowie. Możesz też powiedzieć „pokaż kalendarz”, „schowaj kalendarz” albo „odśwież kalendarz”.'
+              : 'The calendar is open in the preview below — the app shows it here in the conversation. You can also say “show calendar”, “hide calendar” or “refresh calendar”.';
+  }
   if (kind === 'combined') {
     var p = window.liveCombinedPending;
     return pl ? 'Jeszcze nic nie zmieniłam. Jedno potwierdzenie wystarczy: dotknij „Zatwierdź obie” w panelu nad polem pisania albo powiedz „zatwierdzam”. Usunąć: ' + p.label + '. Dodać: ' + p.addLabel + '.'
@@ -5876,7 +5886,7 @@ function liveGuardCalendarClaim(turnText) {
   liveRecentOutput = ''; liveRecentOutputAt = 0;
   var hadPanel = liveReshowPendingPanel();
   liveSystemText(liveAppTruthText(kind), false);
-  if (!hadPanel && !(window.liveLastUserIntentAt && Date.now() - window.liveLastUserIntentAt < 8000)) {
+  if (!hadPanel && (kind === 'inability' || !(window.liveLastUserIntentAt && Date.now() - window.liveLastUserIntentAt < 8000))) {
     try { liveCalShowMonth(); } catch (e) {}
     liveAdjustForBox();
   }
@@ -7833,7 +7843,7 @@ $('r-chat-live').addEventListener('click', function () {
       liveWs.send(JSON.stringify({ setup: {
         model: cfg.model || 'models/gemini-live-1',
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: window.liveMode === 'xray' ? 'Puck' : 'Kore' } } } },
-        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zapisz w kalendarzu / Save, or say zatwierdzam). Only the app message confirms a real save. NEVER describe the calendar contents (what is/is not there, what you see, what is scheduled) and NEVER say a change still needs confirmation or that a process is pending — the app panel/preview is the only source of truth and one user confirmation in the panel or by voice is final. If asked about contents or a change, briefly ask the user to check the app preview/panel instead of stating contents yourself.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
+        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zapisz w kalendarzu / Save, or say zatwierdzam). Only the app message confirms a real save. NEVER describe the calendar contents (what is/is not there, what you see, what is scheduled) and NEVER say a change still needs confirmation or that a process is pending — the app panel/preview is the only source of truth and one user confirmation in the panel or by voice is final. If asked about contents or a change, briefly ask the user to check the app preview/panel instead of stating contents yourself. The app CAN open, hide and refresh the calendar preview inside this conversation, so NEVER say you cannot open/show/hide/refresh the calendar or have no access to it; when the user asks, the app shows/hides/refreshes the preview itself.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
         inputAudioTranscription: {},
         outputAudioTranscription: {}
       } }));
