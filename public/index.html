@@ -222,27 +222,29 @@
     box-shadow:inset 0 0 0 1px rgba(0,0,0,.10); }
   .r-filter-tag-all { background:conic-gradient(#ff6b6b 0 25%, #ffb020 0 50%,
     #c77dff 0 75%, #ff9f43 0 100%); }
-  /* Calendar filters (Profil / Pokaż) as one iOS grouped list card:
-     white card, hairline separators, label left, grey value right,
-     small chevron; no pink border, no teal bold, no triangle marker. */
-  .r-cal-filters { background:#fff; border-radius:16px; margin:12px 0;
-    box-shadow:0 2px 10px rgba(0,0,0,.05); overflow:hidden; }
-  .r-cal-filters details { padding:0 16px; }
-  .r-cal-filters details + details { border-top:.5px solid rgba(60,60,67,.18); }
-  .r-cal-filters summary { display:flex; align-items:center; gap:10px;
-    min-height:52px; cursor:pointer; list-style:none;
-    font-size:16.5px; color:var(--ink); -webkit-tap-highlight-color:transparent; }
+  /* Calendar filters (Profil / Pokaż) as slim iOS-style pills, like the
+     calendar picker in Bartosz's screenshot: white pill, coloured dot,
+     grey text, up/down chevrons on the right. Low height (42px). */
+  .r-cal-filters { margin:10px 0; display:flex; flex-wrap:wrap; gap:8px; }
+  .r-cal-filters details { flex:1 1 0; min-width:0; background:#fff; border-radius:999px;
+    box-shadow:0 1px 6px rgba(0,0,0,.05); overflow:hidden; }
+  .r-cal-filters details[open] { flex-basis:100%; border-radius:22px; }
+  .r-cal-filters summary { display:flex; align-items:center; gap:7px;
+    min-height:40px; padding:0 13px; cursor:pointer; list-style:none;
+    font-size:15px; color:#6e6e73; -webkit-tap-highlight-color:transparent; }
   .r-cal-filters summary::-webkit-details-marker { display:none; }
   .r-cal-filters summary::marker { content:''; }
   .r-cal-filters summary:active { opacity:.55; }
-  .r-filter-name { flex:none; }
-  .r-filter-value { margin-left:auto; color:#8e8e93; text-align:right;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:58%; }
-  .r-cal-filters summary::after { content:'\203A'; flex:none; color:#c7c7cc;
-    font-size:22px; line-height:1; transition:transform .2s ease; }
-  .r-cal-filters details[open] summary::after { transform:rotate(90deg); }
-  .r-filter-list { border-top:.5px solid rgba(60,60,67,.18); padding:4px 0 8px; }
-  .r-filter-row { display:flex; align-items:center; gap:11px; min-height:46px;
+  .r-filter-dot { flex:none; width:13px; height:13px; border-radius:50%; }
+  .r-filter-dot-profile { background:#d6336c; }
+  .r-filter-dot-show { background:#0ea6aa; }
+  .r-filter-name { flex:none; color:#8e8e93; }
+  .r-filter-value { color:#3a3a3c; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; min-width:0; }
+  .r-filter-chevrons { margin-left:auto; flex:none; display:flex; color:#8e8e93; }
+  .r-filter-chevrons svg { width:13px; height:18px; display:block; }
+  .r-filter-list { border-top:.5px solid rgba(60,60,67,.14); padding:2px 16px 6px; }
+  .r-filter-row { display:flex; align-items:center; gap:11px; min-height:42px;
     padding:4px 0; cursor:pointer; font-size:16px; color:var(--ink);
     -webkit-tap-highlight-color:transparent; }
   .r-filter-row + .r-filter-row { border-top:.5px solid rgba(60,60,67,.12); }
@@ -4499,16 +4501,17 @@ function rCalChips(s) {
   }
   return '<div class="r-cal-filters">' +
     '<details data-r-person-details' + (ruthyCalPersonOpen ? ' open' : '') + '>' +
-    '<summary><span class="r-filter-name">' + rEsc(ft().person) + '</span>' +
-    '<span class="r-filter-value">' + rEsc(personSummary) + '</span></summary>' +
+    '<summary><span class="r-filter-dot r-filter-dot-profile" aria-hidden="true"></span>' +
+    '<span class="r-filter-name">' + rEsc(ft().person) + ':</span>' +
+    '<span class="r-filter-value">' + rEsc(personSummary) + '</span>' + '<span class="r-filter-chevrons" aria-hidden="true"><svg viewBox="0 0 13 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5 6.5 2.5l4 4"/><path d="M2.5 11.5l4 4 4-4"/></svg></span>' + '</summary>' +
     '<div class="r-filter-list">' +
     personRow('all', ft().allFamily, !ruthyCalPersons, true) +
     profiles.map(function (pr) { return personRow(pr.id, profileDisplayName(pr), rCalPersonMatches(pr.id)); }).join('') +
     '</div></details>' +
     '<details data-r-filter-details' + (ruthyCalFilterOpen ? ' open' : '') + '>' +
-    '<summary><span class="r-filter-name">' +
-    rEsc(String(s.filterShow).replace(/[:\s]+$/, '')) + '</span>' +
-    '<span class="r-filter-value">' + rEsc(summary) + '</span></summary>' +
+    '<summary><span class="r-filter-dot r-filter-dot-show" aria-hidden="true"></span>' +
+    '<span class="r-filter-name">' + rEsc(s.filterShow) + '</span>' +
+    '<span class="r-filter-value">' + rEsc(summary) + '</span>' + '<span class="r-filter-chevrons" aria-hidden="true"><svg viewBox="0 0 13 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5 6.5 2.5l4 4"/><path d="M2.5 11.5l4 4 4-4"/></svg></span>' + '</summary>' +
     '<div class="r-filter-list">' +
     row('all', s.filterAll, !ruthyCalFilters, true) +
     R_CAL_TYPES.map(function (t) { return row(t, s.filters[t], rCalShow(t)); }).join('') +
