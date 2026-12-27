@@ -679,11 +679,14 @@
 #live-overlay{padding-top:calc(92px + env(safe-area-inset-top))!important}
 #live-orb{position:fixed!important;top:calc(12px + env(safe-area-inset-top))!important;left:50%!important;margin:0 0 0 -32px!important;width:64px!important;height:64px!important;aspect-ratio:1;z-index:1002!important;flex:none}
 #live-orb svg{width:64px;height:64px}
-#live-calendar{bottom:calc(66px + env(safe-area-inset-bottom))!important;max-height:min(46dvh,440px)!important}
+#live-calendar{bottom:calc(66px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 252px - env(safe-area-inset-top))!important}
+#live-calendar .ruthy-preview-main{flex-direction:column;gap:8px}
+#live-calendar .ruthy-mini-day{padding:3px 0;font-size:15px}
+#live-calendar .ruthy-preview-side{flex:none;width:100%}
 #live-input-bar{bottom:calc(12px + env(safe-area-inset-bottom))!important;z-index:1004!important}
 #live-transcript{padding-bottom:20px}
 /*live-status-fixed-visible*/
-#live-overlay{padding-top:calc(176px + env(safe-area-inset-top))!important}
+#live-overlay{padding-top:calc(188px + env(safe-area-inset-top))!important}
 #live-status-fixed{position:fixed!important;top:calc(80px + env(safe-area-inset-top))!important;left:50%!important;transform:translateX(-50%);z-index:1002!important;width:min(640px,calc(100vw - 140px));display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;box-sizing:border-box}
 #live-status{max-width:100%;box-sizing:border-box;text-align:center;font-size:16px;line-height:1.3;font-weight:600;color:#d6336c;background:rgba(255,255,255,.94);border-radius:14px;padding:3px 10px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 #live-status:empty{display:none}
@@ -6446,6 +6449,12 @@ function sendLiveText() {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     $('live-confirm-btn').click(); return;
   }
+  if (window.liveMode !== 'xray' && !livePendingDelete && !livePendingTaken && !livePendingAddSaveFn &&
+      /\b(dodaj|zapisz|wpisz|add|save)\b/i.test(txt) && !liveDeleteIntent(txt) && !liveTakenIntent(txt)) {
+    $('live-user-text').textContent = liveJoinTranscript($('live-user-text').textContent, txt);
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
+    $('live-confirm-btn').click(); return;
+  }
   if ((!liveWs || liveWs.readyState !== WebSocket.OPEN) && !livePendingDelete && !livePendingTaken && !/\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(txt)) && !liveTakenIntent(txt)) return;
   if (/tylko pisa|tylko odpisy|bez głosu|bez glosu|text only/i.test(txt)) {
     window.liveMutedFlag = true; liveMuted = true;
@@ -6886,7 +6895,13 @@ $('live-confirm-btn').addEventListener('click', function () {
     var doSave = function(){
       if (saveDone) return;
       saveDone = true; save.disabled = true;
-      $('quick-save').click();
+      var countSaved = function(){ return ['rsr-ruthy-medications-v1','rsr-ruthy-appointments-v1','rsr-ruthy-activities-v1','rsr-ruthy-notes-v1','rsr-glucose-readings-v1','rsr-blood-pressure-readings-v1'].reduce(function(n,k){ return n + rPreviewLoad(k).length; }, 0); };
+      var beforeCount = countSaved();
+      var savedDay = (quickPending.appts && quickPending.appts[0] && quickPending.appts[0].date) || rToday();
+      try { $('quick-save').click(); } catch (e) {}
+      var actuallySaved = countSaved() > beforeCount;
+      if (actuallySaved) window.liveLastActualSaveAt = Date.now();
+      window.rPreviewSelected = savedDay;
       // Clear pending immediately: a later 'Tak, zatwierdzam' or
       // 'Pokaż kalendarz' must not resurrect this prompt.
       liveLastSavedAddNorm = sourceNorm;
@@ -6897,6 +6912,9 @@ $('live-confirm-btn').addEventListener('click', function () {
       setTimeout(function(){
         renderRuthyHomePreview();
         if (gen2 === liveAddGeneration) { box.style.paddingRight=''; liveCalShowMonth(); }
+        liveSystemText(actuallySaved
+          ? (liveLang() === 'pl' ? 'Zapisane w kalendarzu — sprawdź podgląd poniżej, dzień ' + savedDay + '.' : 'Saved to the calendar — check the preview below, day ' + savedDay + '.')
+          : (liveLang() === 'pl' ? 'Nie udało się zapisać — nic nie trafiło do kalendarza. Spróbuj jeszcze raz.' : 'Saving failed — nothing was added to the calendar. Please try again.'), true);
         liveAdjustForBox();
       }, 600);
     };
@@ -7141,7 +7159,7 @@ $('r-chat-live').addEventListener('click', function () {
       liveWs.send(JSON.stringify({ setup: {
         model: cfg.model || 'models/gemini-live-1',
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: window.liveMode === 'xray' ? 'Puck' : 'Kore' } } } },
-        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
+        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zapisz w kalendarzu / Save, or say zatwierdzam). Only the app message confirms a real save.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
         inputAudioTranscription: {},
         outputAudioTranscription: {}
       } }));
@@ -7184,6 +7202,7 @@ $('r-chat-live').addEventListener('click', function () {
         } else if (liveIsEcho(sc.inputTranscription.text)) {
           // Speaker echo of Ruthy's own voice: no bubble, no commands.
         } else {
+          window.liveFalseClaimWarned = false;
           $('live-user-text').textContent = liveJoinTranscript($('live-user-text').textContent, sc.inputTranscription.text);
           liveAddText('user', sc.inputTranscription.text);
           var spokenBubble = liveCurUser;
@@ -7209,6 +7228,18 @@ $('r-chat-live').addEventListener('click', function () {
               var srcNow = liveAddSourceText($('live-user-text').textContent);
               if (srcNow.length >= 3 && liveAddNormText(srcNow) !== liveLastSavedAddNorm) $('live-confirm-btn').click();
             }, 800);
+          } else if (window.liveMode !== 'xray' && spokenBubble && !spokenBubble.dataset.liveAddHandled &&
+                     /\b(dodaj|zapisz|wpisz|add|save)\b/i.test(spokenText) &&
+                     !liveDeleteIntent(spokenText) && !liveTakenIntent(spokenText) &&
+                     !livePendingDelete && !livePendingTaken && !livePendingAddSaveFn) {
+            if (window.liveAddTimer) clearTimeout(window.liveAddTimer);
+            window.liveAddTimer = setTimeout(function () {
+              window.liveAddTimer = null;
+              if (spokenBubble.dataset.liveAddHandled) return;
+              if (livePendingDelete || livePendingTaken || livePendingAddSaveFn || liveAddExtractBusy) return;
+              spokenBubble.dataset.liveAddHandled = '1';
+              $('live-confirm-btn').click();
+            }, 4000);
           } else if (window.liveMode !== 'xray' && spokenBubble && !spokenBubble.dataset.liveTakenHandled &&
                      liveTakenIntent(spokenText)) {
             if (liveTakenTimer) clearTimeout(liveTakenTimer);
@@ -7229,6 +7260,19 @@ $('r-chat-live').addEventListener('click', function () {
               handleLiveDeleteRequest(spokenBubble.textContent);
             }, 1500);
           }
+        }
+      }
+      if (sc.outputTranscription && sc.outputTranscription.text && !liveOutputSuppressed() &&
+          window.liveMode !== 'xray' &&
+          /dodałam|zapisałam|został dodany|została dodana|zostało dodane|added to (your|the) calendar|saved to (your|the) calendar/i.test(sc.outputTranscription.text) &&
+          Date.now() - (window.liveLastActualSaveAt || 0) > 15000) {
+        // Gemini claiming a save the app never made: stop it and say so.
+        liveSuppressOutputUntil = Date.now() + 5000; liveStopPlayback();
+        if (!window.liveFalseClaimWarned) {
+          window.liveFalseClaimWarned = true;
+          liveSystemText(liveLang() === 'pl'
+            ? 'Jeszcze nic nie zapisałam — potwierdź w okienku nad polem pisania (Zapisz w kalendarzu albo powiedz „zatwierdzam”).'
+            : 'Nothing is saved yet — confirm in the panel above the text field (Save to calendar, or say “I confirm”).', true);
         }
       }
       if (sc.outputTranscription && sc.outputTranscription.text && !liveOutputSuppressed()) {
