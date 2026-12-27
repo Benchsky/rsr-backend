@@ -6408,41 +6408,46 @@ function liveStripAddConfirmation(raw) {
     .replace(/\b(tak|yes)\s+(dodaj|zapisz|add|save)\b/gi, ' ')
     .replace(/\s+/g, ' ').trim();
 }
+function liveCalCmdNorm(raw) {
+  return liveDelNorm(raw).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+var LIVE_SHOW_CAL_RE = /\b(poka[zż]|pokaza[cć]|wy[sś]wietl|wy[sś]wietli[cć]|otw[oó]rz|otworzy[cć])( mi)?( ten| ta| to)? (kalendarz|kalendarza|kalendarzem|podgl[aą]d( kalendarza)?|go)\b|\b(show|open|display)( me)?( the)? calendar( preview)?\b|\b(taispeain|oscail)( dom)?( an)? feilire\b/g;
+var LIVE_HIDE_CAL_RE = /\b(schowa[jć]|scho[łl]aj|chowaj|ukry[jć]|zamkni[jć]|zwi[ńn][aą][cć]|zwi[ńn]|wy[łl][aą]cz)( mi)?( ten| ta| to)? (kalendarz|kalendarza|kalendarzem|podgl[aą]d( kalendarza)?|go|to)\b|\b(nie poka[zż]uj|przesta[ńn] pokazywa[cć])( mi)?( ten| ta| to)? (kalendarz|kalendarza|podgl[aą]d( kalendarza)?|go|to)\b|\b(kalendarz|podgl[aą]d kalendarza) (schowaj|ukryj|zamknij|zwi[ńn])\b|\b(hide|close)( me)?( the)? (calendar( preview)?|preview)\b|\b(folaigh|dun)( dom)?( an)? (feilire|reamhamharc)\b/g;
 function liveIsShowCalendarCommand(raw) {
-  var n = liveDelNorm(raw).replace(/[.!?,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!n || /\b(dodaj|zapisz|usun|skasuj|wzialem|wzielam|add|save|delete|remove)\b/.test(n)) return false;
-  return /^(czy )?(mozesz |moze )?(prosze )?(pokaz|pokazac|wyswietl|otworz)( mi)? (kalendarz|kalendarza)\b/.test(n) ||
-    /^(can you |could you |please )?(show|open|display)( me)? (the )?calendar\b/.test(n) ||
-    /^(taispeain|oscail)( dom)? (an )?feilire\b/.test(n) ||
-    /^(kalendarz|calendar|feilire)( prosze| please)?$/.test(n);
+  // Anywhere in the utterance: voice transcripts accumulate in one
+  // bubble and often start with 'Ruthy,' or a previous sentence
+  // without punctuation, so anchoring to the start missed commands.
+  var n = liveCalCmdNorm(raw);
+  if (!n) return false;
+  LIVE_SHOW_CAL_RE.lastIndex = 0;
+  return LIVE_SHOW_CAL_RE.test(n) || /^(kalendarz|calendar|feilire)( prosze| please)?$/.test(n);
 }
 function liveContainsShowCalendarCommand(raw) {
-  return String(raw || '').split(/[.!?]+/).some(function (part) {
-    return liveIsShowCalendarCommand(part);
-  });
+  return liveIsShowCalendarCommand(raw);
 }
 function liveIsHideCalendarCommand(raw) {
-  var n = liveDelNorm(raw).replace(/[.!?,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!n || /\b(dodaj|zapisz|usun|skasuj|wzialem|wzielam|add|save|delete|remove)\b/.test(n)) return false;
-  return /^(czy )?(mozesz |moze )?(prosze )?(schowaj|schowac|ukryj|ukryc|zamknij|zamknac|zwin|zwinac|wylacz)( mi)? (ten |ta |to )?(kalendarz|kalendarza|podglad( kalendarza)?)\b/.test(n) ||
-    /^(nie pokazuj|przestan pokazywac)( mi)? (ten |ta |to )?(kalendarz|kalendarza|podglad( kalendarza)?)\b/.test(n) ||
-    /^(kalendarz|podglad kalendarza) (schowaj|ukryj|zamknij|zwin)\b/.test(n) ||
-    /^(can you |could you |please )?(hide|close)( me)? (the )?(calendar( preview)?|preview)\b/.test(n) ||
-    /^(folaigh|dun)( dom)? (an )?(feilire|reamhamharc)\b/.test(n);
+  var n = liveCalCmdNorm(raw);
+  if (!n) return false;
+  LIVE_HIDE_CAL_RE.lastIndex = 0;
+  return LIVE_HIDE_CAL_RE.test(n);
 }
 function liveContainsHideCalendarCommand(raw) {
-  return String(raw || '').split(/[.!?]+/).some(function (part) {
-    return liveIsHideCalendarCommand(part);
-  });
+  return liveIsHideCalendarCommand(raw);
 }
 function liveLastCalendarCommand(raw) {
-  // Latest show/hide command in the utterance wins.
-  var last = null;
-  String(raw || '').split(/[.!?]+/).forEach(function (part) {
-    if (liveIsHideCalendarCommand(part)) last = 'hide';
-    else if (liveIsShowCalendarCommand(part)) last = 'show';
-  });
+  // Latest show/hide command in the utterance wins, by position.
+  var n = liveCalCmdNorm(raw), last = null, lastAt = -1, m;
+  LIVE_HIDE_CAL_RE.lastIndex = 0;
+  while ((m = LIVE_HIDE_CAL_RE.exec(n))) { if (m.index >= lastAt) { lastAt = m.index; last = 'hide'; } }
+  LIVE_SHOW_CAL_RE.lastIndex = 0;
+  while ((m = LIVE_SHOW_CAL_RE.exec(n))) { if (m.index >= lastAt) { lastAt = m.index; last = 'show'; } }
+  if (!last && /^(kalendarz|calendar|feilire)( prosze| please)?$/.test(n)) last = 'show';
   return last;
+}
+function liveStripCalendarCommands(raw) {
+  var n = String(raw || '');
+  LIVE_HIDE_CAL_RE.lastIndex = 0; LIVE_SHOW_CAL_RE.lastIndex = 0;
+  return n.replace(LIVE_HIDE_CAL_RE, ' ').replace(LIVE_SHOW_CAL_RE, ' ');
 }
 function liveAddSourceText(raw) {
   // What the user actually asked to add: drop show-calendar commands,
@@ -6450,8 +6455,7 @@ function liveAddSourceText(raw) {
   var parts = String(raw || '').match(/[^.!?]+[.!?]?/g) || [];
   var kept = [];
   parts.forEach(function (part) {
-    if (liveIsShowCalendarCommand(part) || liveIsHideCalendarCommand(part)) return;
-    var stripped = liveStripAddConfirmation(part);
+    var stripped = liveStripAddConfirmation(liveStripCalendarCommands(part));
     var norm = liveAddNormText(stripped);
     if (norm.length < 3 || /^(tak|yes|ok|okej|dobrze|sea)$/.test(norm)) return;
     kept.push(stripped);
@@ -6497,10 +6501,11 @@ function liveHideCalendarPreview() {
     return false;
   }
   var wasOpen = !!(box && !box.hidden);
+  if (wasOpen) window.liveCalHiddenAt = Date.now();
   if (box) box.hidden = true;
   var btn = $('live-calendar-btn'); if (btn) btn.setAttribute('aria-pressed', 'false');
   liveAdjustForBox();
-  if (!wasOpen) {
+  if (!wasOpen && Date.now() - (window.liveCalHiddenAt || 0) > 8000) {
     liveSystemText(liveLang() === 'pl' ? 'Kalendarz jest już schowany.'
       : liveLang() === 'ga' ? 'Tá an féilire folaithe cheana.'
       : 'The calendar is already hidden.', true);
