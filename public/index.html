@@ -515,6 +515,20 @@
   }
   input[type=date]::-webkit-calendar-picker-indicator,
   input[type=time]::-webkit-calendar-picker-indicator { margin:0; padding:0; }
+
+  /* Filter dropdown rows must stay compact: #ruthy label/input rules
+     otherwise turn each check into a full-width empty pill and stack
+     icon/name below it. Icon, name and check stay inline. */
+  #ruthy label.r-filter-row { display:flex; align-items:center; gap:10px;
+    min-height:36px; margin:0; padding:4px 0; box-sizing:border-box;
+    font-size:14.5px; font-weight:400; line-height:1.25; text-align:left; }
+  #ruthy .r-filter-row .r-filter-avatar { flex:0 0 24px; width:24px; height:24px; }
+  #ruthy .r-filter-row .r-filter-tag { flex:0 0 13px; }
+  #ruthy .r-filter-row .r-filter-row-label { flex:1 1 auto; min-width:0; }
+  #ruthy .r-filter-row input[type="checkbox"] { flex:0 0 20px;
+    width:20px; min-width:20px; max-width:20px;
+    height:20px; min-height:20px; max-height:20px;
+    margin:0; padding:0; box-sizing:border-box; }
 </style>
 </head>
 <body>
