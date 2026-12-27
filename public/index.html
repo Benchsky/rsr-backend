@@ -614,7 +614,7 @@
       <button type="button" id="live-calendar-btn" style="border:0;border-radius:999px;background:linear-gradient(180deg,#eef7fa,#ffffff);padding:0;width:48px;height:48px;border-radius:50%"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d6336c" stroke-width="2" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
       <button type="button" id="live-confirm-btn" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:0;width:48px;height:48px;border-radius:50%;font-size:24px;font-weight:700">✓</button>
       </div>
-      <div style="position:fixed;bottom:12px;left:12px;right:12px;margin:0 auto;z-index:1002;width:auto;display:flex;gap:8px;max-width:640px;box-sizing:border-box;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
+      <div id="live-input-bar" style="position:fixed;bottom:12px;left:12px;right:12px;margin:0 auto;z-index:1004;width:auto;display:flex;gap:8px;max-width:640px;box-sizing:border-box;align-items:center;background:#fff;border:1px solid #d1d1d6;border-radius:999px;padding:3px 3px 3px 10px">
         <label aria-label="Dodaj zdjęcie" title="Dodaj zdjęcie" style="border:0;background:transparent;padding:0;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font-size:28px;font-weight:200;line-height:1;color:#111">+</span><input id="live-file" type="file" accept="image/*" hidden></label>
         <button type="button" id="live-mute" aria-label="Mikrofon" style="border:0;border-radius:50%;width:40px;height:40px;flex:none;background:#fde7f1;color:#d6336c;font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 4l16 16"/></svg></button>
         <input id="live-text-input" type="text" placeholder="Mów do Ruthy…" style="flex:1 1 auto;border:0;outline:0;padding:4px;font-size:16px;min-width:0">
@@ -622,7 +622,15 @@
       </div>
       <button type="button" id="live-voice-toggle" aria-label="Głos" aria-pressed="false" style="position:fixed;top:16px;right:16px;z-index:1002;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,#eef7fa,#ffffff);font-size:22px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M9 7h6M5 18a7 7 0 0 1 14 0zM3 21h18"/></svg></button><button type="button" id="live-stop" aria-label="Wróć do wyniku" title="Wróć do wyniku" style="position:fixed;top:16px;left:16px;z-index:1002;width:48px;height:48px;aspect-ratio:1;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px">×</button>
     </div>
-    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}/*bell-pink-press*/#live-voice-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,box-shadow .2s ease,opacity .2s ease}#live-voice-toggle svg{display:block;margin:auto;transition:stroke .2s ease}#live-voice-toggle.voice-on{background:linear-gradient(180deg,#f06ba8,#d6336c)!important;opacity:1!important;box-shadow:0 4px 16px rgba(214,51,108,.45)}#live-voice-toggle.voice-on svg{stroke:#fff}#live-voice-toggle:active{transform:scale(.86)}#live-voice-toggle.bell-pressed{animation:liveBellPress .38s ease}@keyframes liveBellPress{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}.ios-ev-wrap{z-index:1005!important}.r-dose-bubble-wrap{z-index:1006!important}/*zoom-layout-fix*/html,body{max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}#live-overlay{width:100%;max-width:100vw;overflow-x:hidden;touch-action:manipulation;overscroll-behavior:contain}#live-overlay *{touch-action:manipulation}#live-transcript{width:100%;min-width:0;max-width:100%}.live-bubble{overflow-wrap:anywhere}.live-bubble-photo{max-width:100%}.live-bubble-photo img{max-width:100%!important;max-height:52dvh;object-fit:contain}#live-text-input{min-width:0!important;font-size:16px!important}#live-calendar button{max-width:100%;white-space:normal}@media(pointer:coarse){input,select,textarea{font-size:16px!important}}</style>
+    <style>#live-overlay:not([hidden]){display:flex}.live-bubble{font-size:16px;line-height:1.45;color:#333;max-width:85%;width:fit-content;text-align:left;border-radius:22px;padding:12px 16px;margin-top:10px;white-space:pre-wrap;word-break:break-word}.live-bubble-user{margin-left:auto;background:#efe6da}.live-bubble-ruthy{margin-right:auto;background:#f2f2f7}#live-calendar .ruthy-preview-main{display:flex;flex-wrap:wrap;gap:16px;width:100%}#live-calendar .ruthy-preview{width:100%;box-sizing:border-box}#live-calendar .ruthy-mini-cal{flex:1 1 220px;min-width:200px}#live-calendar .ruthy-preview-side{flex:1 1 200px;min-width:180px}#live-calendar-btn[aria-pressed="true"]{outline:3px solid #f28bb4}.live-bubble-photo{padding:6px;margin-left:auto}.live-bubble-photo img{display:block;max-width:min(260px,68vw);width:auto;height:auto;border-radius:16px}/*echo-icons-fix*/#live-overlay{box-sizing:border-box;overflow-x:hidden}#live-transcript{box-sizing:border-box;padding:0 58px}#live-status,#live-voice-face{box-sizing:border-box;padding-left:58px;padding-right:58px}#live-stop,#live-voice-toggle,#live-calendar-btn,#live-confirm-btn{box-sizing:border-box;flex:none}#live-stop{top:calc(16px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#live-voice-toggle{top:calc(16px + env(safe-area-inset-top))!important;right:calc(16px + env(safe-area-inset-right))!important}/*bell-pink-press*/#live-voice-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,box-shadow .2s ease,opacity .2s ease}#live-voice-toggle svg{display:block;margin:auto;transition:stroke .2s ease}#live-voice-toggle.voice-on{background:linear-gradient(180deg,#f06ba8,#d6336c)!important;opacity:1!important;box-shadow:0 4px 16px rgba(214,51,108,.45)}#live-voice-toggle.voice-on svg{stroke:#fff}#live-voice-toggle:active{transform:scale(.86)}#live-voice-toggle.bell-pressed{animation:liveBellPress .38s ease}@keyframes liveBellPress{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@media(max-width:640px){#live-transcript{padding:0 56px}#live-status,#live-voice-face{padding-left:56px;padding-right:56px}.live-bubble{max-width:100%}}.ios-ev-wrap{z-index:1005!important}.r-dose-bubble-wrap{z-index:1006!important}/*zoom-layout-fix*/html,body{max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}#live-overlay{width:100%;max-width:100vw;overflow-x:hidden;touch-action:manipulation;overscroll-behavior:contain}#live-overlay *{touch-action:manipulation}#live-transcript{width:100%;min-width:0;max-width:100%}.live-bubble{overflow-wrap:anywhere}.live-bubble-photo{max-width:100%}.live-bubble-photo img{max-width:100%!important;max-height:52dvh;object-fit:contain}#live-text-input{min-width:0!important;font-size:16px!important}#live-calendar button{max-width:100%;white-space:normal}@media(pointer:coarse){input,select,textarea{font-size:16px!important}}
+/*live-orb-fixed-confirm-compact*/
+#live-overlay{padding-top:calc(92px + env(safe-area-inset-top))!important}
+#live-orb{position:fixed!important;top:calc(12px + env(safe-area-inset-top))!important;left:50%!important;margin:0 0 0 -32px!important;width:64px!important;height:64px!important;aspect-ratio:1;z-index:1002!important;flex:none}
+#live-orb svg{width:64px;height:64px}
+#live-calendar{bottom:calc(66px + env(safe-area-inset-bottom))!important;max-height:min(46dvh,440px)!important}
+#live-input-bar{bottom:calc(12px + env(safe-area-inset-bottom))!important;z-index:1004!important}
+#live-transcript{padding-bottom:20px}
+</style>
   <section id="loading" hidden>
     <div class="panel-top"><button type="button" class="home-icon-btn" id="loading-home" aria-label="Back to home" title="Back to home"><img src="/logo-cross.png" alt="" aria-hidden="true"></button></div>
     <div class="status"><div class="spinner" aria-hidden="true"></div><span id="loading-text"></span></div>
@@ -1334,7 +1342,9 @@ function liveLang() {
 }
 function liveDetectLang(text) {
   var str = String(text || '');
-  if (!/[ąćęłńóśźż]/i.test(str) && !/\b(usun|notatk\w*|dzisiaj|kalendarz\w*|czesc|prosze|spacer|jestem|przewodniczk\w*|dziekuje|zalacznik\w*)\b/i.test(str.toLowerCase())) return;
+  if (!/[ąćęłńóśźż]/i.test(str) && !/\b(usun\w*|usuw\w*|notatk\w*|dzisiaj|kalendarz\w*|czesc|prosze|spacer|jestem|przewodniczk\w*|dziekuje|zalacznik\w*|gdzie|zatwierdz\w*|ktory|ktora|rano|chce|tak)\b/i.test(str.toLowerCase())) return;
+  var inp = document.getElementById('live-text-input');
+  if (inp) inp.placeholder = window.liveMode === 'xray' ? 'Mów do X-Ray…' : 'Mów do Ruthy…';
   if (window.liveLangOverride === 'pl') return;
   window.liveLangOverride = 'pl';
   // Status may already be showing in English (e.g. dictation) before the
@@ -1711,12 +1721,16 @@ function readFileAsBase64(file) {
   });
 }
 
-function postJson(path, body) {
+function postJson(path, body, timeoutMs) {
+  var ctrl = (timeoutMs && typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, timeoutMs) : null;
   return fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal: ctrl ? ctrl.signal : undefined
   }).then(function(res) {
+    if (timer) clearTimeout(timer);
     return res.json().catch(function(){ return {}; }).then(function(json) {
       if (!res.ok) {
         var err = new Error((json.error && json.error.message) || ('HTTP ' + res.status));
@@ -1726,7 +1740,7 @@ function postJson(path, body) {
       }
       return json;
     });
-  });
+  }).catch(function(err){ if (timer) clearTimeout(timer); throw err; });
 }
 
 /* Add-to-calendar prompt after a scan result: short question, person
@@ -5530,6 +5544,31 @@ function liveAddImage(src) {
   liveScroll();
 }
 function liveFinishTurn() { liveCurUser = null; liveCurRuthy = null; liveScroll(); }
+function liveSystemText(text, suppressGemini) {
+  // System/action result as its OWN bubble: never appended into Ruthy's
+  // streaming bubble (that interleaved '...ósmąNie znalazłam...'), and
+  // Ruthy's next chunks never append into this bubble either.
+  liveCurRuthy = null; liveCurUser = null;
+  liveAddText('ruthy', text);
+  liveCurRuthy = null;
+  if (suppressGemini) {
+    // The action was done by the app, not Gemini: stop Gemini's parallel
+    // spoken/written claim ('Usuwam... wpis został usunięty') which may
+    // contradict what actually happened.
+    try { liveSuppressOutputUntil = Date.now() + 7000; liveStopPlayback(); } catch (e) {}
+  }
+  liveScroll();
+}
+function liveAdjustForBox() {
+  // Confirmation/calendar box is fixed above the input; give the
+  // transcript room so the newest bubble is not hidden underneath it.
+  var box = $('live-calendar'), ov = $('live-overlay');
+  if (!box || !ov) return;
+  requestAnimationFrame(function(){
+    ov.style.paddingBottom = box.hidden ? '' : (box.offsetHeight + 96) + 'px';
+    liveScroll();
+  });
+}
 function stopLiveConversation() {
   liveActive = false; updateLiveVoiceFace();
   if (typeof stopLiveDictation === 'function') stopLiveDictation();
@@ -5555,6 +5594,18 @@ function stopLiveConversation() {
 $('live-stop').addEventListener('click', stopLiveConversation);
 // ---- Ruthy live: delete a calendar entry by voice/text, with confirmation ----
 var livePendingDelete = null; // {spec,label} or {list:[{spec,label}]}
+var liveLastDeleteContext = ''; // last specific delete request, for 'Tak, chcę usunąć'
+function liveDeleteIntent(raw) {
+  return /\b(usun|usunac|usunie|usuniesz|usunmy|usuwa|usuwam|usuwasz|usuwamy|skasuj|skasowac|skasuje|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(raw));
+}
+function liveRememberDeleteContext(raw) {
+  var n = liveDelNorm(raw);
+  if (!liveDeleteIntent(raw)) return;
+  // A bare confirmation ('Tak, chcę usunąć') must not overwrite the
+  // specific request it confirms ('który Apap usuwasz dzisiaj o 8:00?').
+  var rest = n.replace(/\b(tak|chce|usun|usunac|usuwa|usuwam|usuwasz|prosze|please|yes|delete|remove|it)\b/g, ' ').replace(/[^a-z0-9: ]/g, ' ').trim();
+  if (rest.length >= 3) liveLastDeleteContext = String(raw || '');
+}
 var liveDeleteTimer = null;
 function liveDelNorm(s) {
   return String(s || '').toLowerCase()
@@ -5617,15 +5668,15 @@ function liveDelEntries() {
       e.systolic + '/' + e.diastolic, 'bp:' + (e.id || ('~' + e.date + '|' + (e.time || '') + '|' + e.systolic + '/' + e.diastolic))); });
     // Medication: deleting removes only that day's dose, never the schedule.
     var excluded = rLoad(R_KEYS.doseExcluded);
-    [liveDelToday(-1), liveDelToday(0), liveDelToday(1), liveDelToday(2)].forEach(function (date) {
-      rLoad(R_KEYS.meds).forEach(function (med) {
-        (med.times || []).forEach(function (time) {
-          var spec = 'dose:' + med.id + '|' + date + '|' + time;
-          if (excluded.indexOf(med.id + '|' + date + '|' + time) >= 0) return;
-          add('meds', 'Lek', date, time, med.name, spec);
+    var medsNorm = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
+    for (var off = -7; off <= 14; off++) {
+      (function (date) {
+        RSRRuthy.doseStatusForDate(medsNorm, rLoad(R_KEYS.doses), date, liveDelToday(0)).forEach(function (x) {
+          if (excluded.indexOf(x.medId + '|' + date + '|' + x.time) >= 0) return;
+          add('meds', 'Lek', date, x.time, x.name, 'dose:' + x.medId + '|' + date + '|' + x.time);
         });
-      });
-    });
+      })(liveDelToday(off));
+    }
   } catch (e) {}
   return out;
 }
@@ -5651,12 +5702,22 @@ function liveDelCandidates(raw) {
     'dzisiaj dzis jutro pojutrze wczoraj today tomorrow yesterday na z ze w we do mi prosze please ' +
     'note notatki notatke notatka wizyte wizyta spacer wydarzenie przypomnienie lek leki skan posilek ' +
     'poniedzialek wtorek sroda srode czwartek piatek sobota sobote niedziela niedziele ' +
-    'monday tuesday wednesday thursday friday saturday sunday o godzinie godzina').split(' ');
+    'monday tuesday wednesday thursday friday saturday sunday o godzinie godzina tak chce ktory ktora ktore gdzie zatwierdzic zatwierdzam rano wieczorem usuwasz usuwa usuwam usuniesz dawke dawki').split(' ');
   var tokens = n.replace(/[^a-z0-9: ]/g, ' ').split(/\s+/).filter(function (w) {
     return w.length >= 3 && stop.indexOf(w) < 0 && !/^\d{1,2}:\d{2}$/.test(w) && !/^20\d{2}$/.test(w);
   });
   var timeM = n.match(/\b(\d{1,2})[:.](\d{2})\b/);
   var wantedTime = timeM ? ('0' + timeM[1]).slice(-2) + ':' + timeM[2] : '';
+  if (!wantedTime) {
+    var hw = { pierwszej:'01:00', drugiej:'02:00', trzeciej:'03:00', czwartej:'04:00', piatej:'05:00',
+      szostej:'06:00', siodmej:'07:00', osmej:'08:00', dziewiatej:'09:00', dziesiatej:'10:00',
+      jedenastej:'11:00', dwunastej:'12:00' };
+    Object.keys(hw).forEach(function (w) { if (new RegExp('\\b' + w + '\\b').test(n)) wantedTime = hw[w]; });
+  }
+  if (!wantedTime) {
+    var bare = n.match(/\b(?:o|godzinie|godzina)\s*(\d{1,2})\b/) || n.match(/\b(\d{1,2})\s*(rano|wieczorem)\b/);
+    if (bare) { var bh = +bare[1]; if (/wieczorem/.test(n) && bh < 12) bh += 12; wantedTime = ('0' + bh).slice(-2) + ':00'; }
+  }
   var scored = liveDelEntries().map(function (e) {
     var hay = liveDelNorm(e.label + ' ' + e.text);
     var score = 0;
@@ -5701,6 +5762,34 @@ function liveDelShowBox(html) {
   box.innerHTML = html;
   box.hidden = false;
   var btn = $('live-calendar-btn'); if (btn) btn.setAttribute('aria-pressed', 'true');
+  liveAdjustForBox();
+}
+function liveDelShowConfirm(c) {
+  var T = liveDelTexts();
+  liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.ask + c.label + '?') + '</div>' +
+    '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
+    '<button type="button" data-live-delete="' + rEsc(c.spec) + '" data-live-delete-label="' + rEsc(c.label) +
+    '" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.del) + '</button>' +
+    '<button type="button" data-live-delete-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button></div>');
+}
+function liveDelShowList(cands) {
+  var T = liveDelTexts();
+  liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.askMany) + '</div>' +
+    cands.map(function (c) {
+      return '<button type="button" data-live-delete="' + rEsc(c.spec) + '" data-live-delete-label="' + rEsc(c.label) +
+        '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#fff;padding:12px 16px;font-size:16px">🗑 ' + rEsc(c.label) + '</button>';
+    }).join('') +
+    '<button type="button" data-live-delete-cancel="1" style="margin-top:12px;border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button>');
+}
+function liveDelReshowPending() {
+  if (!livePendingDelete) return false;
+  if (livePendingDelete.spec) liveDelShowConfirm(livePendingDelete);
+  else if (livePendingDelete.list) liveDelShowList(livePendingDelete.list);
+  else return false;
+  liveSystemText(liveLang() === 'pl'
+    ? 'Potwierdzenie jest tuż nad polem pisania — dotknij czerwonego przycisku „Usuń”, różowego ✓ po prawej, albo powiedz „tak, usuń”.'
+    : 'The confirmation is just above the text field — tap the red Delete button, the pink ✓ on the right, or say “yes, delete”.', true);
+  return true;
 }
 function liveDelRefreshCalendar() {
   try { liveCalShowMonth(); } catch (e) {}
@@ -5783,7 +5872,7 @@ function liveCalDoseToggle(btn) {
 }
 function liveDelExecute(spec, label) {
   var T = liveDelTexts();
-  livePendingDelete = null; livePendingTaken = null;
+  livePendingDelete = null; livePendingTaken = null; liveLastDeleteContext = '';
   var ok = false;
   try { ok = rCalDeleteSpec(spec); } catch (e) {}
   if (ok) {
@@ -5792,10 +5881,11 @@ function liveDelExecute(spec, label) {
       $('live-user-text').textContent = $('live-user-text').textContent
         .replace(/[^.!?]*(usuń|usun|skasuj|wykasuj|delete|remove)[^.!?]*/gi, ' ').trim();
     } catch (e) {}
-    liveAddText('ruthy', T.done + label + T.check); liveCurRuthy = null;
+    liveSystemText(T.done + label + T.check, true);
+    window.rPreviewSelected = (label.match(/20\d{2}-\d{2}-\d{2}/) || [])[0] || window.rPreviewSelected;
     liveDelRefreshCalendar();
   } else {
-    liveAddText('ruthy', T.none); liveCurRuthy = null;
+    liveSystemText(T.none, true);
   }
   return ok;
 }
@@ -5803,7 +5893,8 @@ function liveDelCancel() {
   livePendingDelete = null;
   $('live-calendar').hidden = true;
   var btn = $('live-calendar-btn'); if (btn) btn.setAttribute('aria-pressed', 'false');
-  liveAddText('ruthy', liveDelTexts().cancelled); liveCurRuthy = null;
+  liveAdjustForBox();
+  liveSystemText(liveDelTexts().cancelled, true);
 }
 function handleLiveDeleteRequest(raw) {
   liveDetectLang(raw);
@@ -5811,33 +5902,29 @@ function handleLiveDeleteRequest(raw) {
   // Marking taken is never a deletion, even if the sentence mentions removing.
   if (liveTakenIntent(raw)) return false;
   var n = liveDelNorm(raw);
-  if (!/\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(n)) return false;
+  if (/\b(gdzie|where)\b/.test(n) && /zatwierdz|potwierdz|confirm/.test(n) && liveDelReshowPending()) return true;
+  if (!liveDeleteIntent(raw)) return false;
+  liveRememberDeleteContext(raw);
+  // 'Tak, chcę usunąć' after discussing a specific dose: use that dose.
+  var rest = n.replace(/\b(tak|chce|usun|usunac|prosze|please|yes|delete|remove|it)\b/g, ' ').replace(/[^a-z0-9: ]/g, ' ').trim();
+  if (rest.length < 3 && liveLastDeleteContext) raw = liveLastDeleteContext;
   livePendingTaken = null;
   var T = liveDelTexts();
   var cands = liveDelCandidates(raw);
   if (!cands.length) {
     livePendingDelete = null;
-    liveAddText('ruthy', T.none); liveCurRuthy = null;
+    liveSystemText(T.none, true);
     liveDelRefreshCalendar();
     return true;
   }
   if (cands.length === 1) {
     livePendingDelete = { spec: cands[0].spec, label: cands[0].label };
-    liveAddText('ruthy', T.ask + cands[0].label + '?'); liveCurRuthy = null;
-    liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.ask + cands[0].label + '?') + '</div>' +
-      '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
-      '<button type="button" data-live-delete="' + rEsc(cands[0].spec) + '" data-live-delete-label="' + rEsc(cands[0].label) +
-      '" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.del) + '</button>' +
-      '<button type="button" data-live-delete-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button></div>');
+    liveSystemText(T.ask + cands[0].label + '? ' + (liveLang() === 'pl' ? 'Dotknij „Usuń” nad polem pisania albo powiedz „tak, usuń”.' : 'Tap Delete above the text field or say “yes, delete”.'), true);
+    liveDelShowConfirm(cands[0]);
   } else {
     livePendingDelete = { list: cands };
-    liveAddText('ruthy', T.askMany); liveCurRuthy = null;
-    liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.askMany) + '</div>' +
-      cands.map(function (c) {
-        return '<button type="button" data-live-delete="' + rEsc(c.spec) + '" data-live-delete-label="' + rEsc(c.label) +
-          '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#fff;padding:12px 16px;font-size:16px">🗑 ' + rEsc(c.label) + '</button>';
-      }).join('') +
-      '<button type="button" data-live-delete-cancel="1" style="margin-top:12px;border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button>');
+    liveSystemText(T.askMany, true);
+    liveDelShowList(cands);
   }
   return true;
 }
@@ -6028,14 +6115,14 @@ function liveTakenExecute(list) {
   if (already.length) msg += (msg ? ' ' : '') + T.already + already.map(function (d) { return d.label; }).join('; ') + '.';
   if (tooEarly.length) msg += (msg ? ' ' : '') + tooEarly.map(function (d) { return rTooEarlyText(d.date, d.time); }).join(' ');
   if (!msg) msg = T.none;
-  liveAddText('ruthy', msg); liveCurRuthy = null;
+  liveSystemText(msg, true);
   return done.length > 0;
 }
 function liveTakenCancel() {
   livePendingTaken = null;
   $('live-calendar').hidden = true;
   var btn = $('live-calendar-btn'); if (btn) btn.setAttribute('aria-pressed', 'false');
-  liveAddText('ruthy', liveTakenTexts().cancelled); liveCurRuthy = null;
+  liveSystemText(liveTakenTexts().cancelled, true);
 }
 function handleLiveTakenRequest(raw) {
   liveDetectLang(raw);
@@ -6047,7 +6134,7 @@ function handleLiveTakenRequest(raw) {
   var list = found.list || [];
   if (!list.length) {
     livePendingTaken = null;
-    liveAddText('ruthy', T.none); liveCurRuthy = null;
+    liveSystemText(T.none, true);
     liveDelRefreshCalendar();
     return true;
   }
@@ -6061,14 +6148,14 @@ function handleLiveTakenRequest(raw) {
       var msg = list.every(function (d) { return d.status === 'taken'; })
         ? T.already + list.map(function (d) { return d.label; }).join('; ') + '.'
         : T.askAll + '—' + T.later;
-      liveAddText('ruthy', msg); liveCurRuthy = null;
+      liveSystemText(msg, true);
       liveDelRefreshCalendar();
       return true;
     }
     livePendingTaken = { list: eligible, allToday: true };
     var askAll = T.askAll + eligible.map(function (d) { return d.time + ' ' + d.name; }).join('; ') + '?' +
       (later.length ? T.later : '');
-    liveAddText('ruthy', askAll); liveCurRuthy = null;
+    liveSystemText(askAll, true);
     liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(askAll) + '</div>' +
       '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
       '<button type="button" data-live-taken="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.mark) + '</button>' +
@@ -6078,13 +6165,13 @@ function handleLiveTakenRequest(raw) {
   if (list.length === 1) {
     if (list[0].status === 'taken') {
       livePendingTaken = null;
-      liveAddText('ruthy', T.already + list[0].label + '.'); liveCurRuthy = null;
+      liveSystemText(T.already + list[0].label + '.', true);
       window.rPreviewSelected = list[0].date;
       liveDelRefreshCalendar();
       return true;
     }
     livePendingTaken = { list: list, allToday: false };
-    liveAddText('ruthy', T.ask + list[0].label + '?'); liveCurRuthy = null;
+    liveSystemText(T.ask + list[0].label + '?', true);
     liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.ask + list[0].label + '?') + '</div>' +
       '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
       '<button type="button" data-live-taken="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.mark) + '</button>' +
@@ -6104,14 +6191,14 @@ function handleLiveTakenRequest(raw) {
     livePendingTaken = { list: elig, allToday: false };
     var askMulti = T.ask + elig.map(function (d) { return d.time + ' ' + d.name; }).join('; ') + '?' +
       (late.length ? T.later : '');
-    liveAddText('ruthy', askMulti); liveCurRuthy = null;
+    liveSystemText(askMulti, true);
     liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(askMulti) + '</div>' +
       '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' +
       '<button type="button" data-live-taken="1" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.mark) + '</button>' +
       '<button type="button" data-live-taken-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button></div>');
   } else {
     livePendingTaken = { list: list, choose: true };
-    liveAddText('ruthy', T.askMany); liveCurRuthy = null;
+    liveSystemText(T.askMany, true);
     liveDelShowBox('<div style="font-size:17px;line-height:1.45">' + rEsc(T.askMany) + '</div>' +
       list.map(function (d, i) {
         return '<button type="button" data-live-taken-one="' + i + '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#fff;padding:12px 16px;font-size:16px">💊 ' + rEsc(d.label) + '</button>';
@@ -6163,7 +6250,8 @@ function sendLiveText() {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     liveDelExecute(pendDel.spec, pendDel.label); return;
   }
-  if (window.liveMode !== 'xray' && /\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(txt))) {
+  if (window.liveMode !== 'xray' && (liveDeleteIntent(txt) ||
+      (/\b(gdzie|where)\b/.test(liveDelNorm(txt)) && /zatwierdz|potwierdz|confirm/.test(liveDelNorm(txt)) && livePendingDelete))) {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     handleLiveDeleteRequest(txt); return;
   }
@@ -6341,7 +6429,7 @@ $('live-file').addEventListener('change', function(){
   liveAttachmentBusy = true;
   $('live-file').value = ''; // allow choosing the same photo again after a failure
   var reader = new FileReader();
-  reader.onerror = function(){ liveAttachmentBusy = false; liveAddText('ruthy', liveLang() === 'pl' ? 'Nie udało się wczytać zdjęcia. Spróbuj jeszcze raz.' : 'Could not load the photo. Please try again.'); liveCurRuthy = null; };
+  reader.onerror = function(){ liveAttachmentBusy = false; $('live-status').textContent=''; liveSystemText(liveLang() === 'pl' ? 'Nie udało się wczytać zdjęcia. Spróbuj jeszcze raz.' : 'Could not load the photo. Please try again.'); };
   reader.onload = function(){
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var lp=$('live-image-preview'); if(lp){lp.hidden=true;lp.removeAttribute('src');}
@@ -6352,19 +6440,28 @@ $('live-file').addEventListener('change', function(){
     // Convert webp/HEIC/large photos to a modest JPEG and retry smaller
     // on network errors too: Safari reports a dropped connection (e.g.
     // server restart) as 'Load failed', which is worth retrying.
-    var attempts = [[1800, 0.86], [1400, 0.82], [1024, 0.75]];
+    var attempts = [[1800, 0.86, 50000], [1400, 0.82, 35000], [1024, 0.75, 25000]];
+    var watchdog1 = setTimeout(function(){
+      if (readingBubble && liveAttachmentBusy) readingBubble.textContent = liveLang() === 'pl' ? 'Nadal czytam załącznik… serwer może się budzić, poczekaj jeszcze chwilę.' : 'Still reading the attachment… the server may be waking up, please wait a moment.';
+      $('live-status').textContent = liveLang() === 'pl' ? 'Nadal czytam załącznik…' : 'Still reading the attachment…';
+    }, 20000);
+    var watchdog2 = setTimeout(function(){
+      if (readingBubble && liveAttachmentBusy) readingBubble.textContent = liveLang() === 'pl' ? 'Czytanie załącznika trwa dłużej niż zwykle… jeszcze próbuję mniejszym zdjęciem.' : 'Reading the attachment is taking longer than usual… retrying with a smaller photo.';
+    }, 55000);
+    function clearWatchdogs(){ clearTimeout(watchdog1); clearTimeout(watchdog2); }
     function tryAttempt(i) {
       return downscaleImage(reader.result, attempts[i][0], attempts[i][1]).then(function(small){
-        return postJson('/v1/extract-medications', { imageDataUrl: small, language: liveLang() });
+        return postJson('/v1/extract-medications', { imageDataUrl: small, language: liveLang() }, attempts[i][2]);
       }).catch(function(err){
         var retryable = !err || !err.status || err.status === 413 || err.status === 400 || err.status >= 500;
         if (retryable && i + 1 < attempts.length) {
-          return new Promise(function(res){ setTimeout(res, 1500 * (i + 1)); }).then(function(){ return tryAttempt(i + 1); });
+          return new Promise(function(res){ setTimeout(res, 1200 * (i + 1)); }).then(function(){ return tryAttempt(i + 1); });
         }
         throw err;
       });
     }
     tryAttempt(0).then(function(result){
+      clearWatchdogs();
       quickPending = { kind:'parsed', transcript:'Załącznik: '+f.name, date:rToday(), time:'',
         meds:(result&&result.medications)||[], appts:(result&&result.appointments)||[],
         glucose:(result&&result.glucoseReadings)||[], bp:(result&&result.bpReadings)||[] };
@@ -6387,7 +6484,7 @@ $('live-file').addEventListener('change', function(){
       cancelBtn.style.cssText='position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:#e5e5ea;color:#111;font-size:20px;line-height:1;cursor:pointer;padding:0';
       cancelBtn.onclick=function(){
         window.liveAttachmentPending=false; quickPending=null; liveAttachmentBusy=false;
-        box.hidden=true; box.innerHTML=''; box.style.paddingRight='';
+        box.hidden=true; box.innerHTML=''; box.style.paddingRight=''; $('live-status').textContent=''; liveAdjustForBox();
         liveCurRuthy=null;
         liveAddText('ruthy', liveLang() === 'pl' ? 'Anulowane \u2014 nic nie doda\u0142am do kalendarza.' : liveLang() === 'ga' ? 'Cealaithe \u2014 n\u00edor cuireadh rud ar bith leis an bhf\u00e9ilire.' : 'Cancelled \u2014 nothing was added to the calendar.');
         liveCurRuthy=null; liveScroll();
@@ -6402,6 +6499,10 @@ $('live-file').addEventListener('change', function(){
         box.appendChild(saveBtn);
       }
       liveAttachmentBusy = false;
+      $('live-status').textContent = parts.length
+        ? (liveLang() === 'pl' ? 'Załącznik odczytany — sprawdź poniżej i zatwierdź albo anuluj ×' : 'Attachment read — check below and confirm or cancel ×')
+        : (liveLang() === 'pl' ? 'Załącznik odczytany' : 'Attachment read');
+      liveAdjustForBox();
       if (readingBubble) readingBubble.textContent = (liveLang() === 'pl' ? 'Z załącznika odczytałam: ' : 'From the attachment I read: ')+found+'.';
       else { liveCurRuthy = null; liveAddText('ruthy', (liveLang() === 'pl' ? 'Z załącznika odczytałam: ' : 'From the attachment I read: ')+found+'.'); liveCurRuthy = null; }
       liveScroll();
@@ -6409,7 +6510,11 @@ $('live-file').addEventListener('change', function(){
         liveWs.send(JSON.stringify({ clientContent:{ turns:[{role:'user',parts:[{text:'Użytkownik wysłał zdjęcie załącznika. Odczytano: '+found+'. Przeczytaj to na głos, zapytaj czy wszystko się zgadza i pozwól poprawiać na bieżąco.'}]}], turnComplete:true } }));
       }
     }).catch(function(err){
-      var msg = err && err.code === 'daily_limit_reached'
+      clearWatchdogs();
+      $('live-status').textContent = '';
+      var msg = err && err.name === 'AbortError'
+        ? (liveLang() === 'pl' ? 'Czytanie załącznika trwało zbyt długo i zostało przerwane. Spróbuj jeszcze raz — serwer powinien już być obudzony.' : 'Reading the attachment took too long and was stopped. Please try again — the server should be awake now.')
+        : err && err.code === 'daily_limit_reached'
         ? (liveLang() === 'pl' ? 'Dzienny limit odczytów został wykorzystany. Spróbuj jutro.' : 'The daily reading limit has been reached. Please try tomorrow.')
         : (liveLang() === 'pl' ? 'Nie udało się odczytać załącznika' : 'Could not read the attachment') +
           (err && err.message ? ' ('+err.message+')' : '') +
@@ -6460,6 +6565,7 @@ function saveLiveAttachment() {
   savedDates.sort();
   if (savedDates.length) window.rPreviewSelected = savedDates[0];
   try { renderRuthy(); } catch(e){}
+  $('live-status').textContent='';
   try { $('live-calendar').style.paddingRight=''; liveCalShowMonth(); } catch(e){}
   liveCurRuthy = null;
   liveAddText('ruthy', savedCount
@@ -6472,7 +6578,9 @@ $('live-confirm-btn').addEventListener('click', function () {
   if (window.liveAttachmentPending) { saveLiveAttachment(); return; }
   if (livePendingTaken && !livePendingTaken.choose) { var pt = livePendingTaken; liveTakenExecute(pt.list); return; }
   if (livePendingDelete && livePendingDelete.spec) { var pd = livePendingDelete; liveDelExecute(pd.spec, pd.label); return; }
+  if (livePendingDelete && livePendingDelete.list) { liveDelReshowPending(); return; }
   var said = $('live-user-text').textContent.trim();
+  if (window.liveMode !== 'xray' && liveDeleteIntent(said)) { handleLiveDeleteRequest(said); return; }
   if (window.liveMode !== 'xray' && liveTakenIntent(said)) { handleLiveTakenRequest(said); return; } if(window.liveMode==='xray'){ stopLiveConversation(); return; }
   var box = $('live-calendar'); box.hidden = false;
   if (said.length < 3) { box.textContent = 'Najpierw powiedz Ruthy, co dodać.'; return; }
@@ -6784,6 +6892,7 @@ $('r-chat-live').addEventListener('click', function () {
           liveAddText('user', sc.inputTranscription.text);
           var spokenBubble = liveCurUser;
           var spokenText = spokenBubble ? spokenBubble.textContent : sc.inputTranscription.text;
+          liveRememberDeleteContext(spokenText);
           if (livePendingTaken && !livePendingTaken.choose && liveTakenIsConfirm(spokenText)) {
             var ptv = livePendingTaken;
             setTimeout(function(){ if (livePendingTaken === ptv) liveTakenExecute(ptv.list); }, 600);
@@ -6806,7 +6915,8 @@ $('r-chat-live').addEventListener('click', function () {
               handleLiveTakenRequest(spokenBubble.textContent);
             }, 1500);
           } else if (window.liveMode !== 'xray' && spokenBubble && !spokenBubble.dataset.liveDeleteHandled &&
-                     /\b(usun|usunac|skasuj|skasowac|wykasuj|delete|remove|scrios)\b/.test(liveDelNorm(spokenText))) {
+                     liveDeleteIntent(spokenText) ||
+                     (/\b(gdzie|where)\b/.test(liveDelNorm(spokenText)) && /zatwierdz|potwierdz|confirm/.test(liveDelNorm(spokenText)) && livePendingDelete)) {
             if (liveDeleteTimer) clearTimeout(liveDeleteTimer);
             liveDeleteTimer = setTimeout(function () {
               liveDeleteTimer = null;
