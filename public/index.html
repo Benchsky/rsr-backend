@@ -4534,7 +4534,9 @@ var R_CAL_COLORS = { glucose:'#ff6b6b', bp:'#ff9f43', meds:'#ffb020',
 function rCalShow(type) { return !ruthyCalFilters || ruthyCalFilters.indexOf(type) >= 0; }
 function rCalChips(s) {
   // Expandable dropdown: All, or ticked types only.
-  var summary = !ruthyCalFilters ? s.filterAll
+  // With nearly every type selected, the long list makes the pill huge;
+  // show the short "All" label instead (the ticks still show the truth).
+  var summary = (!ruthyCalFilters || ruthyCalFilters.length >= R_CAL_TYPES.length - 2) ? s.filterAll
     : (ruthyCalFilters.length
         ? ruthyCalFilters.map(function (t) { return s.filters[t]; }).join(', ')
         : '—');
