@@ -4328,7 +4328,7 @@ var RUTHY_STRINGS = {
     apptKinds:{ examination: 'Examination', visit: 'Doctor visit' },
     calendarIntro:'Your glucose and blood-pressure readings, medication, appointments, care checks and daily entries, day by day. Create your profile to keep all your results in one place.',
     calendarEmpty:'No readings yet. Add glucose or blood-pressure readings in the diary and they will appear here.',
-    filterShow:'Show:', filterAll:'All', noneFiltered:'Nothing to show for the selected filters.',
+    filterShow:'Show:', filterAll:'All', filterNone:'None', noneFiltered:'Nothing to show for the selected filters.',
     filters:{glucose:'Glucose',bp:'Blood pressure',meds:'Medication',appointments:'Appointments & examinations',activity:'Activity',care:'Care checks',daily:'Sleep, weight & mood',reminders:'Reminders',period:'Menstrual cycle',scan:'Scans',notes:'Notes',diet:'Diet'},
     glucose:'Glucose', bp:'Blood pressure',
     careIntro:'A local diary of how your teeth colour and smile, skin and nails look over time. Educational and cosmetic only — not a diagnosis. A photo stays in this browser and is never uploaded.',
@@ -4401,7 +4401,7 @@ var RUTHY_STRINGS = {
     apptKinds:{ examination: 'Badanie', visit: 'Wizyta lekarska' },
     calendarIntro:'Twoje pomiary cukru i ciśnienia, leki, wizyty, kontrole pielęgnacyjne i wpisy dzienne, dzień po dniu. Stwórz swój profil, żeby mieć wszystkie wyniki w jednym miejscu.',
     calendarEmpty:'Brak pomiarów. Dodaj pomiary cukru lub ciśnienia w dzienniku, a pojawią się tutaj.',
-    filterShow:'Pokaż:', filterAll:'Wszystko', noneFiltered:'Brak wpisów dla wybranych filtrów.',
+    filterShow:'Pokaż:', filterAll:'Wszystko', filterNone:'Nic', noneFiltered:'Brak wpisów dla wybranych filtrów.',
     filters:{glucose:'Cukier',bp:'Ciśnienie krwi',meds:'Leki',appointments:'Wizyty i badania',activity:'Aktywność',care:'Kontrole pielęgnacyjne',daily:'Sen, waga i nastrój',reminders:'Przypomnienia',period:'Cykl menstruacyjny',scan:'Zdjęcia medyczne',notes:'Notatki',diet:'Dieta'},
     glucose:'Cukier', bp:'Ciśnienie krwi',
     careIntro:'Lokalny dziennik wyglądu koloru zębów i uśmiechu, skóry i paznokci w czasie. Tylko edukacyjnie i kosmetycznie — to nie diagnoza. Zdjęcie zostaje w tej przeglądarce i nigdy nie jest wysyłane.',
@@ -4474,7 +4474,7 @@ var RUTHY_STRINGS = {
     apptKinds:{ examination: 'Scrúdú', visit: 'Cuairt dochtúra' },
     calendarIntro:'Do léamha glúcóis agus brú fola, cógas, coinní, seiceálacha cúraim agus iontrálacha laethúla, lá i ndiaidh lae. Cruthaigh do phróifíl chun do thorthaí go léir a choinneáil in aon áit amháin.',
     calendarEmpty:'Níl aon léamha go fóill. Cuir léamha glúcóis nó brú fola leis sa dialann agus beidh siad le feiceáil anseo.',
-    filterShow:'Taispeáin:', filterAll:'Gach rud', noneFiltered:'Níl aon rud le taispeáint do na scagairí roghnaithe.',
+    filterShow:'Taispeáin:', filterAll:'Gach rud', filterNone:'Faic', noneFiltered:'Níl aon rud le taispeáint do na scagairí roghnaithe.',
     filters:{glucose:'Glúcós',bp:'Brú fola',meds:'Cógas',appointments:'Coinní & scrúduithe',activity:'Gníomhaíocht',care:'Seiceálacha cúraim',daily:'Codladh, meáchan & giúmar',reminders:'Meabhrúcháin',period:'Timthriall míosta',scan:'Scantaí',notes:'Nótaí',diet:'Aiste bia'},
     glucose:'Glúcós', bp:'Brú fola',
     careIntro:'Dialann áitiúil ar dhath do chuid fiacla agus do mheangadh, do chraiceann agus d’ingne le himeacht ama. Oideachasúil agus cosmaideach amháin — ní diagnóis í. Fanann grianghraf sa bhrabhsálaí seo agus ní sheoltar riamh é.',
@@ -4553,7 +4553,7 @@ function rCalChips(s) {
   var summary = (!ruthyCalFilters || ruthyCalFilters.length >= R_CAL_TYPES.length - 2) ? s.filterAll
     : (ruthyCalFilters.length
         ? ruthyCalFilters.map(function (t) { return s.filters[t]; }).join(', ')
-        : '—');
+        : (s.filterNone || '—'));
   function row(value, label, checked, bold) {
     return '<label class="r-filter-row">' +
       '<input type="checkbox" data-r-filter-check="' + value + '"' + (checked ? ' checked' : '') + '>' +
@@ -9207,10 +9207,17 @@ $('ruthy').addEventListener('change', function (event) {
   }
   var box = event.target.closest ? event.target.closest('[data-r-filter-check]') : null;
   if (!box) return;
-  ruthyCalFilterOpen = false; // close the Pokaż bar after choosing
   var f = box.getAttribute('data-r-filter-check');
-  if (f === 'all') ruthyCalFilters = null;
-  else {
+  if (f === 'all') {
+    // "Wszystko" is a master toggle: when everything is on, tapping it
+    // turns every type off (empty list, not null=all) so the user can
+    // then tick just one type, e.g. Cukier. Tapping it again turns
+    // everything back on. Keep the list open for that next choice.
+    var allOn = !ruthyCalFilters || ruthyCalFilters.length === R_CAL_TYPES.length;
+    ruthyCalFilters = allOn ? [] : null;
+    ruthyCalFilterOpen = true;
+  } else {
+    ruthyCalFilterOpen = false; // close the Pokaż bar after choosing a type
     var current = ruthyCalFilters ? ruthyCalFilters.slice() : R_CAL_TYPES.slice();
     if (current.indexOf(f) >= 0) current = current.filter(function (x) { return x !== f; });
     else current.push(f);
