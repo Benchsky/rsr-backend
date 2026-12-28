@@ -10,7 +10,7 @@ import { HttpError } from './validation.mjs';
  * memory for one request. Photo metadata is stripped by image.mjs before
  * this module sees the bytes, the user's file name is never used, and
  * nothing is stored or logged here. The email goes to REPORT_EMAIL
- * (default rsr.app.support@gmail.com); the attached photo is to be
+ * (default bjl.medig@gmail.com); the attached photo is to be
  * deleted from that inbox once the report is resolved (stated in the
  * consent wording and the privacy policy).
  *
@@ -32,7 +32,7 @@ const LANGUAGES = ['en', 'pl', 'ga'];
 export function reportConfigFromEnv(env = process.env) {
   const port = Number.parseInt(env.REPORT_SMTP_PORT ?? '', 10);
   return {
-    email: env.REPORT_EMAIL?.trim() || 'rsr.app.support@gmail.com',
+    email: env.REPORT_EMAIL?.trim() || 'bjl.medig@gmail.com',
     smtpHost: env.REPORT_SMTP_HOST?.trim() || 'smtp.gmail.com',
     smtpPort: Number.isFinite(port) && port > 0 ? port : 465,
     smtpUser: env.REPORT_SMTP_USER?.trim() || '',
