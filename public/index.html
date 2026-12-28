@@ -1485,7 +1485,7 @@ function liveCleanTranscript(text) {
   // garbage for silence, echo or Polish speech. The app languages
   // (en/pl/ga) are Latin-script, so strip other scripts; a chunk with
   // nothing Latin/digit left is dropped entirely (no bubble/command).
-  var cleaned = String(text || '').replace(/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff\u3040-\u30ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f\uff00-\uffef]/g, '');
+  var cleaned = String(text || '').replace(/\bOFIM\b/g,'Ophim').replace(/\bOfim\b/g,'Ophim').replace(/\bOFI\b/g,'Ophi').replace(/\bOfi\b/g,'Ophi').replace(/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff\u3040-\u30ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f\uff00-\uffef]/g, '');
   return /[A-Za-z\u00c0-\u017e0-9]/.test(cleaned) ? cleaned : '';
 }
 function liveDetectLang(text) {
