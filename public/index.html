@@ -8151,6 +8151,13 @@ $('r-chat-live').addEventListener('click', function () {
       if (liveActive && !window.liveSetupDone && !window.liveRetried) { window.liveRetried=true; window.liveRetryEmpty=true; $('live-status').textContent=(document.documentElement.lang==='pl' ? 'Ponawiam połączenie…' : 'Retrying connection…'); setTimeout(function(){ $('r-chat-live').click(); },700); return; }
       if (liveActive) {
         $('live-status').textContent = /quota/i.test(window.liveCloseCode||'') ? (document.documentElement.lang==='pl' ? 'Rozmowa na żywo chwilowo niedostępna — dzienny limit został wykorzystany. Spróbuj ponownie po 08:00.' : document.documentElement.lang==='ga' ? 'Níl comhrá beo ar fáil faoi láthair — tá an teorainn laethúil sroichte. Bain triail eile as tar éis 08:00.' : 'Live conversation is temporarily unavailable — the daily limit has been reached. Please try again after 08:00.') : t.liveError + ' (' + (window.liveCloseCode || 'close') + ')';
+        if (!/quota/i.test(window.liveCloseCode||'') && (window.liveReconnects||0) < 5) {
+          window.liveReconnects = (window.liveReconnects||0)+1;
+          $('live-status').textContent = liveLang()==='pl' ? 'Połączenie przerwane — łączę ponownie…' : 'Connection lost — reconnecting…';
+          window.liveSetupDone=false;
+          setTimeout(function(){ if (liveActive) $('r-chat-live').click(); }, 1200);
+          return;
+        }
         setTimeout(stopLiveConversation, 6000);
       }
     };
