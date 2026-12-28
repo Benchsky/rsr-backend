@@ -7545,6 +7545,32 @@ $('live-confirm-btn').addEventListener('click', function () {
   if (livePendingAddSaveFn && quickPending && livePendingAddSource) { livePendingAddSaveFn(); return; }
   if (liveAddExtractBusy) return;
   var said = liveAddSourceText($('live-user-text').textContent);
+  // Create a family profile by voice, e.g. 'stwórz profil psa Ophi'.
+  var profM = said.match(/(?:stwórz|stworz|utwórz|utworz|dodaj|create|add)\s+(?:profil|profile)(?:\s+(?:mojego|mojej|my))?\s+(psa|pies|dog|kota|kot|cat|syna|son|córki|corki|daughter|żony|zony|wife|męża|meza|husband|matki|mother|ojca|father)?\s*([A-ZĄĆĘŁŃÓŚŹŻ][\p{L}]+)?/iu);
+  if (window.liveMode !== 'xray' && profM && /profil|profile/i.test(said)) {
+    var relMap = {psa:'dog',pies:'dog',dog:'dog',kota:'cat',kot:'cat',cat:'cat',syna:'son',son:'son','córki':'daughter',corki:'daughter',daughter:'daughter','żony':'wife',zony:'wife',wife:'wife','męża':'husband',meza:'husband',husband:'husband',matki:'mother',mother:'mother',ojca:'father',father:'father'};
+    var rel = relMap[String(profM[1]||'').toLowerCase()] || 'other';
+    var pname = profM[2] || '';
+    if (/ofi/i.test(said)) pname = 'Ophi';
+    if (!pname) { liveSystemText(liveLang()==='pl'?'Jak ma się nazywać profil?':'What should the profile be called?', true); return; }
+    var existing = loadProfiles().filter(function(x){return x.name && x.name.toLowerCase()===pname.toLowerCase();})[0];
+    if (existing) { liveSystemText(liveLang()==='pl'?('Profil '+pname+' już istnieje.'):('Profile '+pname+' already exists.'), true); return; }
+    var pbox = $('live-calendar'); pbox.hidden = false;
+    livePendingAddSource = (liveLang()==='pl'?'Profil: ':'Profile: ') + pname;
+    livePendingAddSaveFn = function(){
+      var list = loadProfiles();
+      list.push({id:'p'+Date.now().toString(36), name:pname, relationship:rel, ageGroup:'adult'});
+      saveProfiles(list);
+      liveClearPendingAdd(); $('live-user-text').textContent='';
+      liveSystemText(liveLang()==='pl'?('Profil '+pname+' utworzony.'):('Profile '+pname+' created.'), true);
+      liveShowCalendarPreview();
+    };
+    quickPending = {kind:'profile'};
+    pbox.innerHTML = '<div style="font-size:17px;line-height:1.5">' + rEsc(liveLang()==='pl'?('Do dodania: profil '+pname):('To add: profile '+pname)) + '</div><div style="display:flex;gap:10px;margin-top:14px"><button type="button" id="live-profile-confirm" style="border:0;border-radius:999px;background:#0ea6aa;color:#fff;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(liveLang()==='pl'?'Zatwierdź':'Confirm') + '</button></div>';
+    document.getElementById('live-profile-confirm').onclick = function(){ if (livePendingAddSaveFn) livePendingAddSaveFn(); };
+    liveAdjustForBox();
+    return;
+  }
   if (window.liveMode !== 'xray' && liveSplitDeleteAdd(said)) { handleLiveCombinedRequest(said); return; }
   if (window.liveMode !== 'xray' && liveDeleteIntent(said)) { handleLiveDeleteRequest(said); return; }
   if (window.liveMode !== 'xray' && liveTakenIntent(said)) { handleLiveTakenRequest(said); return; }
