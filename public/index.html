@@ -6426,6 +6426,12 @@ function handleLiveDeleteRequest(raw) {
   if (rest.length < 3 && liveLastDeleteContext) raw = liveLastDeleteContext;
   livePendingTaken = null;
   var T = liveDelTexts();
+  if (/\b(wszystk\w*|all)\b[^.!?]*\b(wydarzen\w*|wpis\w*|events|entries)\b/.test(n) || /\b(wszystko|everything)\b[^.!?]*\b(kalendarz\w*|calendar)\b/.test(n)) {
+    livePendingDelete = { spec: 'all:all', label: liveLang()==='pl' ? 'wszystkie wydarzenia z kalendarza' : 'all calendar events' };
+    liveSystemText(T.ask + livePendingDelete.label + '?', true);
+    liveDelShowConfirm({spec:'all:all', label:livePendingDelete.label});
+    return true;
+  }
   var cands = liveDelCandidates(raw);
   if (!cands.length) {
     livePendingDelete = null;
@@ -8830,6 +8836,11 @@ function rCalDeleteSpec(spec) {
   if (!spec) return false;
   var idx = spec.indexOf(':');
   var kind = spec.slice(0, idx), id = spec.slice(idx + 1);
+  if (kind === 'all') {
+    ['notes','appts','activities','scans','meals','care','daily','period','reminders','glucose','bp','meds','doses','doseExcluded'].forEach(function(k){ if (R_KEYS[k]) rSave(R_KEYS[k], []); });
+    glucoseReadings = []; bpReadings = [];
+    renderRuthy(); return true;
+  }
   if (kind === 'medfuture') {
     // Keep today's dose, remove every future day: end the schedule
     // today. Other times of the same medication continue tomorrow
