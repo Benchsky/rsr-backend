@@ -1518,7 +1518,7 @@ var scanCalAnsweredKey = null; // result key already answered, so language chang
 var speaking = false;
 
 function $(id) { return document.getElementById(id); }
-function t() { return STRINGS[language]; }
+function t() { return STRINGS[window.liveLangOverride || language] || STRINGS[language]; }
 
 /* ---- Ruthy family profiles + period (shared by diary and Ruthy) ----
    Profiles and period entries stay in this browser, and in your account if you log in to sync. The user
@@ -7580,6 +7580,10 @@ $('live-confirm-btn').addEventListener('click', function () {
     // Never invent a companion the user did not mention.
     if (!/ophi/i.test(said)) quickPending.appts.forEach(function (a) {
       a.title = String(a.title || '').replace(/\s+(z|with)\s+Ophi\b/i, '');
+    });
+    if (/weterynarz/i.test(said)) quickPending.appts.forEach(function (a) {
+      a.title = String(a.title || '').replace(/lekarza/i, 'weterynarza');
+      if (/ofi/i.test(said) && !/ofi/i.test(a.title)) a.title += ' z Ofim';
     });
     if (!quickPending.appts.length && /spacer|walk|fit/i.test(said)) {
       var tm = said.match(/(\d{1,2})[:.](\d{2})/);
