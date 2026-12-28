@@ -1495,6 +1495,7 @@ function liveDetectLang(text) {
   if (inp) inp.placeholder = window.liveMode === 'xray' ? 'Mów do X-Ray…' : 'Mów do Ruthy…';
   if (window.liveLangOverride === 'pl') return;
   window.liveLangOverride = 'pl';
+  var vlab = document.getElementById('live-voice-face-label'); if (vlab) vlab.textContent = (window.liveMode === 'xray' ? 'X-Ray' : 'Ruthy') + ' · głos połączony';
   // Status may already be showing in English (e.g. dictation) before the
   // Polish greeting/speech was recognised — translate it in place.
   var st = document.getElementById('live-status'); if (!st) return;
@@ -5816,7 +5817,7 @@ function livePanelVisible() {
 function liveCalendarClaimKind(raw) {
   var n = liveDelNorm(raw);
   if (!n) return '';
-  var needsConfirm = /(potwierdz|zatwierdz)[^.!?]{0,60}(panel|przycisk|powyzej|ponizej)|(panelu|panel)[^.!?]{0,40}(powyzej|ponizej|nad polem)|confirm[^.!?]{0,60}(panel|button above)|(wymaga|potrzebuje|trzeba|musisz|nalezy)[^.!?]{0,60}(potwierdzen|zatwierdzen|potwierdzic|zatwierdzic)|proces (usuwania|dodawania|zapisu)|jeszcze nie (zostal|zostala|zostalo|usun|dodan|zapisan)|nie zostal[ao]? (jeszcze )?(usuniet|dodan|zapisan)|still needs? (your )?confirmation|requires? confirmation|not (yet )?(deleted|added|saved)|has not been (deleted|added|saved)/.test(n);
+  var needsConfirm = /(dotkniesz|dotknij|kliknij|nacisnij)[^.!?]{0,80}(przycisk|zatwierdz|potwierdz)|(rozow\w*|pink)[^.!?]{0,40}(przycisk|button)|przycisku? zatwierdz|(potwierdz|zatwierdz)[^.!?]{0,60}(panel|przycisk|powyzej|ponizej)|(panelu|panel)[^.!?]{0,40}(powyzej|ponizej|nad polem)|confirm[^.!?]{0,60}(panel|button above)|(wymaga|potrzebuje|trzeba|musisz|nalezy)[^.!?]{0,60}(potwierdzen|zatwierdzen|potwierdzic|zatwierdzic)|proces (usuwania|dodawania|zapisu)|jeszcze nie (zostal|zostala|zostalo|usun|dodan|zapisan)|nie zostal[ao]? (jeszcze )?(usuniet|dodan|zapisan)|still needs? (your )?confirmation|requires? confirmation|not (yet )?(deleted|added|saved)|has not been (deleted|added|saved)/.test(n);
   var done = /\b(dodalam|dodalem|zapisałam|zapisałem|zapisalam|zapisalem|usunelam|usunalem|skasowalam|oznaczylam jako wziete|zostal[ao]? (usuniet|dodan|zapisan|oznaczon)|usunieto|dodano|zapisano|i (have )?(added|saved|deleted|removed)|has been (added|saved|deleted|removed)|was (added|saved|deleted|removed))\b/.test(n) ||
     /(spacer|wpis|wydarzenie|lek|witamina|entry|event)[^.!?]{0,40}\b(zostal|zostala|zostalo|was|has been)\b[^.!?]{0,30}\b(usuniet|dodan|zapisan|deleted|added|saved)/.test(n);
   var contents = /(w kalendarzu|kalendarz)[^.!?]{0,80}\b(nie ma|jest|sa|widze|znajduje|brak|pusty|tylko)\b|\bwidze\b[^.!?]{0,80}(kalendarz|zaplanowan|spacer|wpis)|\bnie ma juz\b[^.!?]{0,60}(spacer|wpis|kalendarz)|\btylko zaplanowan|\bjeszcze sie nie pojawil|\bpowinn[ay] (juz )?byc widoczn|in (your|the) calendar[^.!?]{0,60}\b(is|are|there|no longer|only)\b|i (can )?see[^.!?]{0,60}(calendar|scheduled)/.test(n);
@@ -5992,7 +5993,7 @@ function liveGuardCalendarClaim(turnText) {
 }
 function liveExplicitConfirm(raw) {
   var n = liveDelNorm(raw);
-  if (/\b(nie|no|anuluj|cancel)\b[^.!?]{0,30}\b(zatwierdzam|potwierdzam|confirm|usun|dodaj)\b/.test(n)) return false;
+  if (/\b(nie|anuluj|cancel)\b[^.!?]{0,30}\b(zatwierdzam|potwierdzam|confirm|usun|dodaj)\b/.test(n) || /\bno\b[^.!?]{0,20}\b(confirm|delete|add|save)\b/.test(n)) return false;
   return /\b(zatwierdzam|potwierdzam|i confirm|confirm it|tak,? usun|tak,? dodaj|tak,? zapisz|yes,? delete|yes,? add|yes,? save)\b/.test(n);
 }
 function liveAdjustForBox() {
@@ -6904,6 +6905,17 @@ function liveShowCalendarPreview() {
   $('live-calendar').style.paddingRight = '';
   try { renderRuthy(); } catch (e) {}
   liveCalShowMonth();
+  if (livePendingAddSaveFn && quickPending && livePendingAddSource) {
+    var pendBar = document.createElement('div');
+    pendBar.style.cssText = 'margin-top:12px;padding:12px;background:#fff;border-radius:16px;font-size:16px;line-height:1.45';
+    pendBar.textContent = (liveLang() === 'pl' ? 'Do zatwierdzenia: ' : 'To confirm: ') + livePendingAddSource;
+    var pendBtn = document.createElement('button'); pendBtn.type = 'button';
+    pendBtn.textContent = liveLang() === 'pl' ? 'Zatwierdź' : 'Confirm';
+    pendBtn.style.cssText = 'display:block;margin-top:10px;border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 22px;font-size:17px;font-weight:700';
+    pendBtn.onclick = function(){ if (livePendingAddSaveFn) livePendingAddSaveFn(); };
+    pendBar.appendChild(pendBtn);
+    $('live-calendar').appendChild(pendBar);
+  }
   liveAdjustForBox();
 }
 function liveRefreshCalendarPreview() {
@@ -8000,7 +8012,7 @@ $('r-chat-live').addEventListener('click', function () {
               spokenBubble.dataset.liveAddHandled = '1';
               handleLiveCombinedRequest(spokenBubble.textContent);
             }, 2500);
-          } else if (!/\b(nie|no)\b/i.test(sc.inputTranscription.text) && /zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
+          } else if (!/\bnie\b/i.test(sc.inputTranscription.text) && /zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
             setTimeout(function(){
               // Confirmation alone never creates a pending add: only
               // confirm a shown prompt or a real earlier request.
