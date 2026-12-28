@@ -6294,8 +6294,9 @@ function liveDelShowList(cands) {
       return '<button type="button" data-live-delete="' + rEsc(c.spec) + '" data-live-delete-label="' + rEsc(c.label) +
         '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#fff;padding:12px 16px;font-size:16px">🗑 ' + rEsc(c.label) + '</button>';
     }).join('') +
-    '<button type="button" data-live-delete="medsall:all" data-live-delete-label="' + (liveLang()==='pl'?'wszystkie powtarzające się wydarzenia':'all repeating events') + '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#ffe3ee;padding:12px 16px;font-size:16px;font-weight:700">🗑 ' + (liveLang()==='pl'?'Usuń wszystkie powtarzające się wydarzenia':'Delete all repeating events') + '</button>' +
-    '<button type="button" data-live-delete-cancel="1" style="margin-top:12px;border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button>');
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">' +
+    '<button type="button" data-live-delete-cancel="1" style="border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button>' +
+    '<button type="button" data-live-delete="medsall:all" data-live-delete-label="' + (liveLang()==='pl'?'wszystkie powtarzające się wydarzenia':'all repeating events') + '" style="border:0;border-radius:999px;background:#d6336c;color:#fff;padding:12px 20px;font-size:17px;font-weight:700">' + (liveLang()==='pl'?'Usuń wszystkie':'Delete all') + '</button></div>');
 }
 function liveDelReshowPending() {
   if (!livePendingDelete) return false;
