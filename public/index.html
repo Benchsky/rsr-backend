@@ -1634,7 +1634,8 @@ function savePeriodEntries(list) {
 }
 function profileDisplayName(profile) {
   if (!profile) return ft().unknownPerson;
-  if (profile.name) return profile.name;
+  var emo = profile.relationship==='dog' ? '🐶 ' : profile.relationship==='cat' ? '🐱 ' : '';
+  if (profile.name) return emo + profile.name;
   return profile.id === 'me' ? ft().me
     : (ft().relationships[profile.relationship] || ft().unknownPerson);
 }
@@ -7573,7 +7574,7 @@ $('live-confirm-btn').addEventListener('click', function () {
     var relMap = {psa:'dog',pies:'dog',dog:'dog',kota:'cat',kot:'cat',cat:'cat',syna:'son',son:'son','córki':'daughter',corki:'daughter',daughter:'daughter','żony':'wife',zony:'wife',wife:'wife','męża':'husband',meza:'husband',husband:'husband',matki:'mother',mother:'mother',ojca:'father',father:'father'};
     var rel = relMap[String(profM[1]||'').toLowerCase()] || 'other';
     var pname = profM[2] || '';
-    if (/ofi/i.test(said)) pname = 'Ophi';
+    if (/ofi|ophi/i.test(said)) { pname='Ophi'; if (rel==='other') rel='dog'; }
     if (!pname) { liveSystemText(liveLang()==='pl'?'Jak ma się nazywać profil?':'What should the profile be called?', true); return; }
     var existing = loadProfiles().filter(function(x){return x.name && x.name.toLowerCase()===pname.toLowerCase();})[0];
     if (existing) { liveSystemText(liveLang()==='pl'?('Profil '+pname+' już istnieje.'):('Profile '+pname+' already exists.'), true); return; }
