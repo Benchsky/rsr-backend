@@ -6427,9 +6427,9 @@ function handleLiveDeleteRequest(raw) {
   livePendingTaken = null;
   var T = liveDelTexts();
   if (/\b(wszystk\w*|all)\b[^.!?]*\b(wydarzen\w*|wpis\w*|events|entries)\b/.test(n) || /\b(wszystko|everything)\b[^.!?]*\b(kalendarz\w*|calendar)\b/.test(n)) {
-    livePendingDelete = { spec: 'all:all', label: liveLang()==='pl' ? 'wszystkie wydarzenia z kalendarza' : 'all calendar events' };
+    var keepVet = /weterynarz|vet/.test(n); livePendingDelete = { spec: keepVet ? 'all:keepvet' : 'all:all', label: liveLang()==='pl' ? (keepVet ? 'wszystkie wydarzenia oprócz wizyty u weterynarza' : 'wszystkie wydarzenia z kalendarza') : 'all calendar events' };
     liveSystemText(T.ask + livePendingDelete.label + '?', true);
-    liveDelShowConfirm({spec:'all:all', label:livePendingDelete.label});
+    liveDelShowConfirm({spec:livePendingDelete.spec, label:livePendingDelete.label});
     return true;
   }
   var cands = liveDelCandidates(raw);
@@ -8837,7 +8837,10 @@ function rCalDeleteSpec(spec) {
   var idx = spec.indexOf(':');
   var kind = spec.slice(0, idx), id = spec.slice(idx + 1);
   if (kind === 'all') {
-    ['notes','appts','activities','scans','meals','care','daily','period','reminders','glucose','bp','meds','doses','doseExcluded'].forEach(function(k){ if (R_KEYS[k]) rSave(R_KEYS[k], []); });
+    ['notes','activities','scans','meals','care','daily','period','reminders','glucose','bp','meds','doses','doseExcluded'].forEach(function(k){ if (R_KEYS[k]) rSave(R_KEYS[k], []); });
+    if (id === 'keepvet') {
+      rSave(R_KEYS.appts, rLoad(R_KEYS.appts).filter(function(e){ return /weterynarz|vet|ophi/i.test([e.title,e.place,e.note].join(' ')); }));
+    } else rSave(R_KEYS.appts, []);
     glucoseReadings = []; bpReadings = [];
     renderRuthy(); return true;
   }
