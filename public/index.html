@@ -5994,7 +5994,7 @@ function liveGuardCalendarClaim(turnText) {
 function liveExplicitConfirm(raw) {
   var n = liveDelNorm(raw);
   if (/\b(nie|anuluj|cancel)\b[^.!?]{0,30}\b(zatwierdzam|potwierdzam|confirm|usun|dodaj)\b/.test(n) || /\bno\b[^.!?]{0,20}\b(confirm|delete|add|save)\b/.test(n)) return false;
-  return /\b(zatwierdzam|potwierdzam|i confirm|confirm it|tak,? usun|tak,? dodaj|tak,? zapisz|yes,? delete|yes,? add|yes,? save)\b/.test(n);
+  return /\b(zatwierdzam|potwierdzam|i confirm|i do confirm|do confirm|yes,? i confirm|confirm it|tak,? usun|tak,? dodaj|tak,? zapisz|yes,? delete|yes,? add|yes,? save)\b/.test(n);
 }
 function liveAdjustForBox() {
   // Confirmation/calendar panel and the input bar are fixed at the
@@ -8012,7 +8012,7 @@ $('r-chat-live').addEventListener('click', function () {
               spokenBubble.dataset.liveAddHandled = '1';
               handleLiveCombinedRequest(spokenBubble.textContent);
             }, 2500);
-          } else if (!/\bnie\b/i.test(sc.inputTranscription.text) && /zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text)) {
+          } else if (!/\bnie\b/i.test(sc.inputTranscription.text) && (liveExplicitConfirm(sc.inputTranscription.text) || /zatwierdzam|tak,? dodaj|yes,? add/i.test(sc.inputTranscription.text))) {
             setTimeout(function(){
               // Confirmation alone never creates a pending add: only
               // confirm a shown prompt or a real earlier request.
@@ -8076,7 +8076,18 @@ $('r-chat-live').addEventListener('click', function () {
         if (part.inlineData && part.inlineData.data && !window.liveMutedFlag && !window.liveClaimSuppressedTurn) livePlayPcm24(part.inlineData.data);
       });
       if (sc.turnComplete) {
+        var ruthyTurn = window.liveGeminiTurnText || '';
         window.liveGeminiTurnText = '';
+        // Ruthy asked to confirm adding: show the confirmation panel
+        // at that moment, extracted from her proposal.
+        if (window.liveMode !== 'xray' && !livePendingAddSaveFn && !liveAddExtractBusy &&
+            /(do you confirm|confirm adding|czy zatwierdzasz|zatwierdzasz dodanie|potwierdzasz dodanie)/i.test(ruthyTurn)) {
+          var proposal = ruthyTurn.replace(/do you confirm[^?]*\?/i,'').replace(/czy zatwierdzasz[^?]*\?/i,'').trim();
+          if (proposal.length >= 10 && liveAddNormText(proposal) !== liveLastSavedAddNorm) {
+            $('live-user-text').textContent = proposal;
+            setTimeout(function(){ if (!livePendingAddSaveFn) $('live-confirm-btn').click(); }, 300);
+          }
+        }
         window.liveClaimSuppressedTurn = false;
         if (!liveDictationCapturing()) liveFinishTurn();
       }
