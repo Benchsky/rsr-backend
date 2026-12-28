@@ -166,7 +166,7 @@ not include your name or other personal data in the photo. The same applies if y
 <h2>Problem reports</h2>
 <p>If you use “Report a problem”, your description, the device/browser
 details you choose to add, and a contact email if you give one are emailed
-to our support inbox, <strong>bjl.medig@gmail.com</strong>, so we can
+to our support inbox, <strong>support@rsr-med.com</strong>, so we can
 investigate. Reports are delivered through our email provider,
 <strong>Resend</strong>, which processes the report (and any consented
 photo) only to deliver that email. You may optionally attach a photo (for example a screenshot).
