@@ -6294,6 +6294,7 @@ function liveDelShowList(cands) {
       return '<button type="button" data-live-delete="' + rEsc(c.spec) + '" data-live-delete-label="' + rEsc(c.label) +
         '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#fff;padding:12px 16px;font-size:16px">🗑 ' + rEsc(c.label) + '</button>';
     }).join('') +
+    '<button type="button" data-live-delete="medsall:all" data-live-delete-label="' + (liveLang()==='pl'?'wszystkie powtarzające się wydarzenia':'all repeating events') + '" style="display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:16px;background:#ffe3ee;padding:12px 16px;font-size:16px;font-weight:700">🗑 ' + (liveLang()==='pl'?'Usuń wszystkie powtarzające się wydarzenia':'Delete all repeating events') + '</button>' +
     '<button type="button" data-live-delete-cancel="1" style="margin-top:12px;border:0;border-radius:999px;background:#e5e5ea;color:#111;padding:12px 24px;font-size:17px;font-weight:700">' + rEsc(T.cancel) + '</button>');
 }
 function liveDelReshowPending() {
@@ -6431,6 +6432,10 @@ function handleLiveDeleteRequest(raw) {
     liveSystemText(T.ask + livePendingDelete.label + '?', true);
     liveDelShowConfirm({spec:livePendingDelete.spec, label:livePendingDelete.label});
     return true;
+  }
+  if (/powtarzaj|repeating|recurring/.test(n)) {
+    var c2={spec:'medsall:all',label:liveLang()==='pl'?'wszystkie powtarzające się wydarzenia (leki)':'all repeating events'};
+    livePendingDelete=c2; liveSystemText(T.ask+c2.label+'?',true); liveDelShowConfirm(c2); return true;
   }
   if (/rutyn|routine/.test(n)) {
     var meds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
@@ -8854,6 +8859,7 @@ function rCalDeleteSpec(spec) {
     glucoseReadings = []; bpReadings = [];
     renderRuthy(); return true;
   }
+  if (kind === 'medsall') { rSave(R_KEYS.meds, []); renderRuthy(); return true; }
   if (kind === 'medall') {
     var before = rLoad(R_KEYS.meds).length;
     rSave(R_KEYS.meds, rLoad(R_KEYS.meds).filter(function(m){ return m.id !== id; }));
