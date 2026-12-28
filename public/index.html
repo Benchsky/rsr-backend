@@ -6432,6 +6432,16 @@ function handleLiveDeleteRequest(raw) {
     liveDelShowConfirm({spec:livePendingDelete.spec, label:livePendingDelete.label});
     return true;
   }
+  if (/rutyn|routine/.test(n)) {
+    var meds = rLoad(R_KEYS.meds).map(RSRRuthy.normaliseMedication).filter(Boolean);
+    var toks = n.replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(function(w){return w.length>=3 && !/^(usun|rutyn\w*|lek|leki|rano|wieczorem|godzin\w*|prosze)$/.test(w) && !/^\d+$/.test(w);});
+    var hit = meds.filter(function(m){ var h=liveDelNorm(m.name); return toks.some(function(w){return h.indexOf(w)>=0;}); });
+    if (hit.length) {
+      var c = {spec:'medall:'+hit[0].id, label:(liveLang()==='pl'?'rutynę ':'routine ')+hit[0].name};
+      livePendingDelete = c; liveSystemText(T.ask + c.label + '?', true); liveDelShowConfirm(c); return true;
+    }
+    liveSystemText(T.none, true); return true;
+  }
   var cands = liveDelCandidates(raw);
   if (!cands.length) {
     livePendingDelete = null;
@@ -8843,6 +8853,11 @@ function rCalDeleteSpec(spec) {
     } else rSave(R_KEYS.appts, []);
     glucoseReadings = []; bpReadings = [];
     renderRuthy(); return true;
+  }
+  if (kind === 'medall') {
+    var before = rLoad(R_KEYS.meds).length;
+    rSave(R_KEYS.meds, rLoad(R_KEYS.meds).filter(function(m){ return m.id !== id; }));
+    renderRuthy(); return rLoad(R_KEYS.meds).length < before;
   }
   if (kind === 'medfuture') {
     // Keep today's dose, remove every future day: end the schedule
