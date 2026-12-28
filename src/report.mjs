@@ -43,7 +43,7 @@ export function reportConfigFromEnv(env = process.env) {
     // Until a sending domain is verified in Resend, the shared
     // onboarding@resend.dev sender can only deliver to the Resend
     // account owner's own inbox — which is the support inbox here.
-    from: env.REPORT_FROM?.trim() || 'RSR Radiology Screen Reader <onboarding@resend.dev>',
+    from: env.REPORT_FROM?.trim() || 'RSR Radiology Screen Reader <login@rsr-med.com>',
   };
 }
 
