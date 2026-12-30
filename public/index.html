@@ -8222,7 +8222,7 @@ document.addEventListener('click', function (event) {
   var days = Math.max(0, Math.round((new Date(date + 'T12:00:00') - new Date(new Date().toISOString().slice(0,10) + 'T12:00:00')) / 86400000));
   var meds = [];
   try { meds = rLoad(R_KEYS.meds); } catch (e) {}
-  var lines = meds.filter(function(m){ return m.stock != null; }).map(function(m){
+  var lines = meds.filter(function(m){ return m.stock != null && m.stock > 0; }).map(function(m){
     var perDay = (m.times && m.times.length) ? m.times.length : 1;
     var left = m.stock - perDay * days;
     return m.name + ': ' + (language === 'pl' ? 'teraz ' : 'now ') + m.stock + ', ' +
@@ -8240,6 +8240,8 @@ document.addEventListener('click', function (event) {
     rEsc(date) + '<br><br>' + (lines.length ? lines.map(rEsc).join('<br>') :
       rEsc(language === 'pl' ? 'Brak wpisanych zapasów leków.' : 'No medication stock recorded.')) +
     '<div style="display:grid;gap:8px;margin-top:14px">' +
+    '<label>' + (language==='pl'?'Tytuł':'Title') + ' <input type="text" id="r-appt-edit-title" value="' + rEsc(appt.title||'') + '"></label>' +
+    '<label>' + (language==='pl'?'Notatka':'Note') + ' <textarea id="r-appt-edit-note" rows="2">' + rEsc(appt.note||'') + '</textarea></label>' +
     '<label>' + (language==='pl'?'Data':'Date') + ' <input type="date" id="r-appt-edit-date" value="' + rEsc(appt.date||date) + '"></label>' +
     '<label>' + (language==='pl'?'Godzina':'Time') + ' <input type="time" id="r-appt-edit-time" value="' + rEsc(appt.time||'') + '"></label>' +
     '<label>Alert (min) <input type="number" id="r-appt-edit-alert" min="0" value="' + (appt.alertMinutes||0) + '"></label>' +
@@ -8250,6 +8252,8 @@ document.addEventListener('click', function (event) {
     ev.stopPropagation();
     var list = rLoad(R_KEYS.appts).map(function(a){
       if (a.id !== apptId) return a;
+      a.title = document.getElementById('r-appt-edit-title').value.trim() || a.title;
+      a.note = document.getElementById('r-appt-edit-note').value.trim();
       a.date = document.getElementById('r-appt-edit-date').value || a.date;
       a.time = document.getElementById('r-appt-edit-time').value;
       a.alertMinutes = parseInt(document.getElementById('r-appt-edit-alert').value,10)||0;
@@ -8263,7 +8267,7 @@ document.addEventListener('click', function (event) {
     rSave(R_KEYS.appts, rLoad(R_KEYS.appts).filter(function(a){ return a.id !== apptId; }));
     d.remove(); renderRuthy();
   });
-  d.addEventListener('click', function(){ d.remove(); });
+  d.addEventListener('click', function(ev){ if (ev.target === d) d.remove(); });
   document.body.appendChild(d);
 });
 
