@@ -5820,7 +5820,10 @@ function liveCalendarClaimKind(raw) {
   if (!n) return '';
   var needsConfirm = /(dotkniesz|dotknij|kliknij|nacisnij)[^.!?]{0,80}(przycisk|zatwierdz|potwierdz)|(rozow\w*|pink)[^.!?]{0,40}(przycisk|button|ptaszk\w*)|ptaszk\w*|przycisku? zatwierdz|(potwierdz|zatwierdz)[^.!?]{0,60}(panel|przycisk|powyzej|ponizej)|(panelu|panel)[^.!?]{0,40}(powyzej|ponizej|nad polem)|confirm[^.!?]{0,60}(panel|button above)|(wymaga|potrzebuje|trzeba|musisz|nalezy)[^.!?]{0,60}(potwierdzen|zatwierdzen|potwierdzic|zatwierdzic)|proces (usuwania|dodawania|zapisu)|jeszcze nie (zostal|zostala|zostalo|usun|dodan|zapisan)|nie zostal[ao]? (jeszcze )?(usuniet|dodan|zapisan)|still needs? (your )?confirmation|requires? confirmation|not (yet )?(deleted|added|saved)|has not been (deleted|added|saved)/.test(n);
   var done = /\b(dodalam|dodalem|zapisałam|zapisałem|zapisalam|zapisalem|usunelam|usunalem|skasowalam|oznaczylam jako wziete|zostal[ao]? (usuniet|dodan|zapisan|oznaczon)|usunieto|dodano|zapisano|i (have )?(added|saved|deleted|removed)|has been (added|saved|deleted|removed)|was (added|saved|deleted|removed))\b/.test(n) ||
-    /(spacer|wpis|wydarzenie|lek|witamina|entry|event)[^.!?]{0,40}\b(zostal|zostala|zostalo|was|has been)\b[^.!?]{0,30}\b(usuniet|dodan|zapisan|deleted|added|saved)/.test(n);
+    /(spacer|wpis|wydarzenie|lek|witamina|entry|event)[^.!?]{0,40}\b(zostal|zostala|zostalo|was|has been)\b[^.!?]{0,30}\b(usuniet|dodan|zapisan|deleted|added|saved)/.test(n) ||
+    // 'wszystko zapisało się pomyślnie', 'przypomnienie jest bezpieczne
+    // w Twoim kalendarzu' (Bartosz 2027-01-02): same false claim, other words.
+    /\b(zapisalo|dodalo|ustawilo) sie\b|\b(wszystko|pomyslnie)\b[^.!?]{0,40}\b(zapisal\w*|dodal\w*|ustawil\w*)\b|\b(zapisan\w*|dodan\w*|ustawion\w*) pomyslnie\b|udalo sie (dodac|zapisac|ustawic|utworzyc)|\b(przypomnien\w*|wizyt\w*|wpis|wydarzenie)\b[^.!?]{0,60}\b(jest|zostal\w*)\b[^.!?]{0,40}\b(bezpieczn\w*|zapisan\w*|dodan\w*|ustawion\w*)\b|bezpieczn\w* w (twoim |twojej )?(kalendarzu|kalendarz)|\bjest (juz )?w (twoim )?kalendarzu\b|znajduje sie w (twoim )?kalendarzu|saved successfully|successfully (saved|added|set)|safely (saved|stored|in your calendar)|reminder is set|all set\b|it is in your calendar|its in your calendar/.test(n);
   var contents = /(w kalendarzu|kalendarz)[^.!?]{0,80}\b(nie ma|jest|sa|widze|znajduje|brak|pusty|tylko)\b|\bwidze\b[^.!?]{0,80}(kalendarz|zaplanowan|spacer|wpis)|\bnie ma juz\b[^.!?]{0,60}(spacer|wpis|kalendarz)|\btylko zaplanowan|\bjeszcze sie nie pojawil|\bpowinn[ay] (juz )?byc widoczn|in (your|the) calendar[^.!?]{0,60}\b(is|are|there|no longer|only)\b|i (can )?see[^.!?]{0,60}(calendar|scheduled)/.test(n);
   var intent = /\b(dodam|zapisze|usune|skasuje|oznacze|i will (add|save|delete|remove)|i ll (add|save|delete|remove))\b/.test(n) &&
     /(kalendarz|spacer|wpis|lek|witamin|calendar|entry|event)/.test(n);
@@ -6826,6 +6829,125 @@ function liveLastCalendarCommand(raw) {
   if (!last && /^(kalendarz|calendar|feilire)( prosze| please)?$/.test(n)) last = 'show';
   return last;
 }
+function liveAddIntent(raw) {
+  // 'Przypomnij za rok...', 'utwórz wizytę...', 'zaplanuj...' are add
+  // requests too, not only 'dodaj/zapisz' (Bartosz 2027-01-02: the
+  // 4th-vaccination visit was never created).
+  return /\b(dodaj|zapisz|wpisz|utworz|stworz|przypomnij|zaplanuj|umow|ustaw przypomnien\w*|add|save|create|remind|schedule|book)\b/.test(liveDelNorm(raw));
+}
+var LIVE_MONTH_NAMES = [
+  ['stycznia','styczniu','styczen','january','jan','eanair'],
+  ['lutego','lutym','luty','february','feb','feabhra'],
+  ['marca','marcu','marzec','march','mar','marta'],
+  ['kwietnia','kwietniu','kwiecien','april','apr','aibrean'],
+  ['maja','maju','maj','may','bealtaine'],
+  ['czerwca','czerwcu','czerwiec','june','jun','meitheamh'],
+  ['lipca','lipcu','lipiec','july','jul','iuil'],
+  ['sierpnia','sierpniu','sierpien','august','aug','lunasa'],
+  ['wrzesnia','wrzesniu','wrzesien','september','sep','sept','mean fomhair'],
+  ['pazdziernika','pazdzierniku','pazdziernik','october','oct','deireadh fomhair'],
+  ['listopada','listopadzie','listopad','november','nov','samhain'],
+  ['grudnia','grudniu','grudzien','december','dec','nollaig']];
+function liveRequestedCalendarMonth(raw) {
+  // 'Pokaż styczeń 2028' / 'otwórz kalendarz na styczeń 2028' /
+  // 'przejdź do stycznia 2028' / 'show January 2028' (Bartosz
+  // 2027-01-02: Ruthy did not open the requested month because the
+  // old command only matched 'pokaż kalendarz').
+  var n = liveCalCmdNorm(raw);
+  if (!n) return null;
+  var month = 0, at = -1;
+  for (var i = 0; i < LIVE_MONTH_NAMES.length; i++) {
+    for (var j = 0; j < LIVE_MONTH_NAMES[i].length; j++) {
+      var m = new RegExp('\\b' + LIVE_MONTH_NAMES[i][j] + '\\b').exec(n);
+      if (m && (at < 0 || m.index < at)) { month = i + 1; at = m.index; }
+    }
+  }
+  var num = n.match(/\b(20\d{2}) (0?[1-9]|1[0-2])\b/) || n.match(/\b(0?[1-9]|1[0-2]) (20\d{2})\b/);
+  if (!month && num) {
+    if (num[1].length === 4) { month = +num[2]; at = num.index; }
+    else { month = +num[1]; at = num.index; }
+  }
+  if (!month) return null;
+  var ym = n.slice(Math.max(0, at - 14), at + 30).match(/\b(20\d{2})\b/);
+  var year = ym ? +ym[1] : 0;
+  var showVerb = /\b(pokaz|pokazac|wyswietl|wyswietlic|otworz|otworzyc|przejdz|idz|przewin|ustaw|show|open|display|go|jump|taispeain|oscail)\b/.test(n);
+  var calWord = /\b(kalendarz|kalendarza|kalendarzem|miesiac|miesiaca|calendar|month|feilire)\b/.test(n);
+  var bare = n.replace(/\b(ruthy|prosze|please|mi|me|the|na|do|w|in|to)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  var bareMonth = bare.split(' ').length <= 3 && !!year;
+  if (!showVerb && !calWord && !bareMonth) return null;
+  if (liveAddIntent(raw) && !showVerb) return null;
+  if (!year) {
+    var now = new Date();
+    year = now.getFullYear() + (month < now.getMonth() + 1 ? 1 : 0);
+  }
+  return { year: year, month: month };
+}
+function liveShowCalendarMonth(raw) {
+  var req = typeof raw === 'object' && raw ? raw : liveRequestedCalendarMonth(raw);
+  if (!req) return false;
+  var cur = window.rPreviewSelected || rToday();
+  var day = Math.min(+cur.slice(8, 10) || 1,
+    new Date(req.year, req.month, 0).getDate());
+  var date = req.year + '-' + ('0' + req.month).slice(-2) + '-' +
+    ('0' + day).slice(-2);
+  window.rPreviewSelected = date;
+  try { ruthyCalSelected = date; ruthyCalMonth = date.slice(0, 7); } catch (e) {}
+  liveShowCalendarPreview();
+  // Voice transcripts stream in chunks: one feedback bubble only.
+  var key = date.slice(0, 7);
+  if (!(window.liveLastMonthCmd && window.liveLastMonthCmd.key === key &&
+        Date.now() - window.liveLastMonthCmd.at < 5000)) {
+    window.liveLastMonthCmd = { key: key, at: Date.now() };
+    var label = new Date(req.year, req.month - 1, 1)
+      .toLocaleDateString(liveLang() === 'pl' ? 'pl-PL' : liveLang() === 'ga' ? 'ga-IE' : 'en-GB',
+        { month: 'long', year: 'numeric' });
+    liveSystemText(liveLang() === 'pl' ? 'Pokazuję: ' + label + '.'
+      : liveLang() === 'ga' ? 'Ag taispeáint: ' + label + '.'
+      : 'Showing: ' + label + '.', true);
+  }
+  liveAdjustForBox();
+  return true;
+}
+function liveVetVaccinationFallback(said) {
+  // Deterministic: 'przypomnij o 4 szczepieniu Ophiego za 12 miesięcy'
+  // must become a vet appointment exactly 12 months ahead, even if
+  // the backend extractor misses the relative date. Returns the
+  // appointment or null; the user still confirms in the panel.
+  var n = liveDelNorm(said);
+  if (!/szczepien|vaccin/.test(n)) return null;
+  var months = 0;
+  var mm = n.match(/\bza\s+(\d{1,2})\s+miesi/) || n.match(/\bpo\s+(\d{1,2})\s+miesi/) ||
+           n.match(/\bin\s+(\d{1,2})\s+months?\b/);
+  if (mm) months = +mm[1];
+  else if (/\b(za|po)\s+(rok|dwunastu|dwanascie miesi)/.test(n) || /\bin a year\b/.test(n)) months = 12;
+  else if (/\bza\s+(pol roku|6 miesi)/.test(n)) months = 6;
+  if (!months) return null;
+  var base = new Date();
+  var target = new Date(base.getFullYear(), base.getMonth() + months, 1);
+  var lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(base.getDate(), lastDay));
+  var date = target.getFullYear() + '-' + ('0' + (target.getMonth() + 1)).slice(-2) +
+    '-' + ('0' + target.getDate()).slice(-2);
+  var tm = String(said).match(/(\d{1,2})[:.](\d{2})/);
+  var fourth = /\b(4|czwart\w*|fourth)\b/.test(n);
+  var pl = liveLang() === 'pl';
+  var title = pl
+    ? 'Wizyta u weterynarza z Ophim – ' + (fourth ? '4. szczepienie' : 'szczepienie')
+    : 'Vet visit with Ophi – ' + (fourth ? '4th vaccination' : 'vaccination');
+  return { title: title, date: date,
+    time: tm ? ('0' + tm[1]).slice(-2) + ':' + tm[2] : '09:00', place: '' };
+}
+function liveApplyVetFallback(said) {
+  var vet = liveVetVaccinationFallback(said);
+  if (!vet || !quickPending) return;
+  quickPending.appts = [vet];
+  try {
+    var ophi = loadProfiles().filter(function (x) {
+      return /ophi/i.test(x.name || '') || x.relationship === 'dog';
+    })[0];
+    if (ophi) { fillPersonSelect($('quick-person'), ophi.id); $('quick-person').value = ophi.id; }
+  } catch (e) {}
+}
 function liveStripCalendarCommands(raw) {
   var n = String(raw || '');
   LIVE_HIDE_CAL_RE.lastIndex = 0; LIVE_SHOW_CAL_RE.lastIndex = 0; LIVE_REFRESH_CAL_RE.lastIndex = 0;
@@ -6900,6 +7022,7 @@ function liveAddSourceText(raw) {
     var stripped = liveStripAddConfirmation(liveStripCalendarCommands(part));
     var norm = liveAddNormText(stripped);
     if (norm.length < 3 || /^(tak|yes|ok|okej|dobrze|sea)$/.test(norm)) return;
+    if (liveRequestedCalendarMonth(part) && !liveAddIntent(part)) return;
     kept.push(stripped);
   });
   return kept.join(' ').replace(/\s+/g, ' ').trim();
@@ -7004,6 +7127,10 @@ function sendLiveText() {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     liveRefreshCalendarPreview(); return;
   }
+  if (window.liveMode !== 'xray' && liveRequestedCalendarMonth(txt)) {
+    liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
+    liveShowCalendarMonth(txt); return;
+  }
   if (window.liveMode !== 'xray' && liveIsShowCalendarCommand(txt)) {
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     liveShowCalendarPreview(); return;
@@ -7020,7 +7147,7 @@ function sendLiveText() {
     $('live-confirm-btn').click(); return;
   }
   if (window.liveMode !== 'xray' && !livePendingDelete && !livePendingTaken && !livePendingAddSaveFn &&
-      /\b(dodaj|zapisz|wpisz|add|save)\b/i.test(txt) && !liveDeleteIntent(txt) && !liveTakenIntent(txt)) {
+      liveAddIntent(txt) && !liveDeleteIntent(txt) && !liveTakenIntent(txt)) {
     $('live-user-text').textContent = liveJoinTranscript($('live-user-text').textContent, txt);
     liveAddText('user', txt); liveCurUser = null; $('live-text-input').value = '';
     $('live-confirm-btn').click(); return;
@@ -7479,6 +7606,7 @@ function liveCombinedShowConfirm(spec, label, addText) {
     if (!/ophi/i.test(addText)) quickPending.appts.forEach(function (a) {
       a.title = String(a.title || '').replace(/\s+(z|with)\s+Ophi\b/i, '');
     });
+    liveApplyVetFallback(addText);
     if (!quickPending.appts.length && !quickPending.meds.length && /spacer|walk|fit/i.test(addText)) {
       var tm = addText.match(/(\d{1,2})[:.](\d{2})/);
       var walkM = addText.match(/spacer(?:\s+z\s+[\p{L}]+)?/iu);
@@ -7634,6 +7762,7 @@ $('live-confirm-btn').addEventListener('click', function () {
       a.title = String(a.title || '').replace(/lekarza/i, 'weterynarza');
       if (/ofi/i.test(said) && !/ofi/i.test(a.title)) a.title += ' z Ofim';
     });
+    liveApplyVetFallback(said);
     if (!quickPending.appts.length && /spacer|walk|fit/i.test(said)) {
       var tm = said.match(/(\d{1,2})[:.](\d{2})/);
       var daysM = said.match(/(\d+)\s*dni/);
@@ -7969,7 +8098,7 @@ $('r-chat-live').addEventListener('click', function () {
       liveWs.send(JSON.stringify({ setup: {
         model: cfg.model || 'models/gemini-4-live',
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: window.liveMode === 'xray' ? 'Puck' : 'Kore' } } } },
-        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zatwierdź / Confirm, or say zatwierdzam). Only the app message confirms a real save. NEVER describe the calendar contents (what is/is not there, what you see, what is scheduled) and NEVER say a change still needs confirmation or that a process is pending — the app panel/preview is the only source of truth and one user confirmation in the panel or by voice is final. If asked about contents or a change, briefly ask the user to check the app preview/panel instead of stating contents yourself. The app CAN open, hide and refresh the calendar preview inside this conversation, so NEVER say you cannot open/show/hide/refresh the calendar or have no access to it; when the user asks, the app shows/hides/refreshes the preview itself.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
+        systemInstruction: { parts: [{ text: (cfg.instruction || 'You are Ruthy, a friendly care assistant. Never diagnose or advise changing medication doses.') + '\n\nCALENDAR HONESTY: You cannot add, save or delete anything yourself; the app does it only after the user confirms in the confirmation panel. NEVER say you added/saved/deleted something or that it is in the calendar. When the user asks to add something, briefly repeat what will be added and ask them to confirm in the panel above the text field (tap Zatwierdź / Confirm, or say zatwierdzam). Only the app message confirms a real save. NEVER say everything saved successfully, that a reminder is safely in the calendar, or that anything is all set. NEVER describe the calendar contents (what is/is not there, what you see, what is scheduled) and NEVER say a change still needs confirmation or that a process is pending — the app panel/preview is the only source of truth and one user confirmation in the panel or by voice is final. If asked about contents or a change, briefly ask the user to check the app preview/panel instead of stating contents yourself. The app CAN open, hide and refresh the calendar preview inside this conversation, so NEVER say you cannot open/show/hide/refresh the calendar or have no access to it; when the user asks, the app shows/hides/refreshes the preview itself.' + (liveLang() === 'pl' ? '\n\nJĘZYK: Mów i pisz wyłącznie po polsku. Powitanie też wyłącznie po polsku. Nigdy nie używaj koreańskiego ani innych alfabetów.' : liveLang() === 'ga' ? '\n\nLANGUAGE: Speak and write only in Irish (Gaeilge), including the greeting. Never use Korean or other scripts.' : '\n\nLANGUAGE: Speak and write only in English, including the greeting. Never use Korean or other scripts.') }] },
         inputAudioTranscription: {},
         outputAudioTranscription: {}
       } }));
@@ -8031,15 +8160,17 @@ $('r-chat-live').addEventListener('click', function () {
             setTimeout(function(){ if (livePendingDelete === pdv) liveDelExecute(pdv.spec, pdv.label); }, 600);
           } else if (livePendingDelete && liveDelIsCancel(spokenText)) {
             setTimeout(function(){ if (livePendingDelete) liveDelCancel(); }, 600);
-          } else if (window.liveMode !== 'xray' && liveLastCalendarCommand(spokenText)) {
+          } else if (window.liveMode !== 'xray' && (liveRequestedCalendarMonth(spokenText) || liveLastCalendarCommand(spokenText))) {
             var calCmd = liveLastCalendarCommand(spokenText);
+            var monthReq = liveRequestedCalendarMonth(spokenText);
             setTimeout(function(){
-              if (calCmd === 'hide') liveHideCalendarPreview();
+              if (monthReq && calCmd !== 'hide') liveShowCalendarMonth(monthReq);
+              else if (calCmd === 'hide') liveHideCalendarPreview();
               else if (calCmd === 'refresh') liveRefreshCalendarPreview();
               else liveShowCalendarPreview();
             }, 300);
             if (spokenBubble && !spokenBubble.dataset.liveAddHandled &&
-                /\b(dodaj|zapisz|wpisz|add|save)\b/i.test(spokenText) &&
+                liveAddIntent(spokenText) &&
                 !liveDeleteIntent(spokenText) && !liveTakenIntent(spokenText)) {
               if (window.liveAddTimer) clearTimeout(window.liveAddTimer);
               window.liveAddTimer = setTimeout(function () {
@@ -8074,7 +8205,7 @@ $('r-chat-live').addEventListener('click', function () {
               if (srcNow.length >= 3 && liveAddNormText(srcNow) !== liveLastSavedAddNorm) $('live-confirm-btn').click();
             }, 800);
           } else if (window.liveMode !== 'xray' && spokenBubble && !spokenBubble.dataset.liveAddHandled &&
-                     /\b(dodaj|zapisz|wpisz|add|save)\b/i.test(spokenText) &&
+                     liveAddIntent(spokenText) &&
                      !liveDeleteIntent(spokenText) && !liveTakenIntent(spokenText) &&
                      !livePendingDelete && !livePendingTaken && !livePendingAddSaveFn) {
             if (window.liveAddTimer) clearTimeout(window.liveAddTimer);
