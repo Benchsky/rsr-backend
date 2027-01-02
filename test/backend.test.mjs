@@ -2942,3 +2942,36 @@ test('quick add from home: note normalise/group/preview/backup, phrases', async 
     assert.ok(html.includes("$('r-top-calendar').scrollIntoView"));
   });
 });
+
+test('usage counters count completed X-Ray analyses and Ruthy chat, aggregate only', async () => {
+  let call = 0;
+  const provider = stubProvider(async () => {
+    call += 1;
+    return call === 1
+      ? structuredClone(DESCRIBE_OK)
+      : { reply: 'Cześć!', action: { type: 'none', title: '', date: '', time: '' } };
+  });
+  await withServer({ provider }, async (base) => {
+    const before = await (await fetch(`${base}/v1/stats`)).json();
+    assert.equal(before.totals.xrayAnalyses, 0);
+    assert.equal(before.totals.ruthyLiveConversations, 0);
+    assert.equal(before.resetsOnRestart, true);
+    assert.ok(before.since);
+
+    const describe = await post(base, '/v1/describe-scan',
+      pngBody({ scanType: 'kidney_ct', style: 'plain' }));
+    assert.equal(describe.status, 200);
+    const chat = await post(base, '/v1/ruthy-chat',
+      { consent: true, message: 'Cześć', language: 'pl' });
+    assert.equal(chat.status, 200);
+
+    const stats = await (await fetch(`${base}/v1/stats`)).json();
+    assert.equal(stats.totals.xrayAnalyses, 1);
+    assert.equal(stats.totals.ruthyChatMessages, 1);
+    assert.equal(stats.totals.ruthyLiveConversations, 0);
+    assert.equal(JSON.stringify(stats).includes('Cześć'), false);
+
+    const badRange = await fetch(`${base}/v1/stats?from=2027-01-10&to=2027-01-01`);
+    assert.equal(badRange.status, 400);
+  });
+});
