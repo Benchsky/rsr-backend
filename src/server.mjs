@@ -40,6 +40,7 @@ import {
  *   POST /v1/extract-blood-pressure  (handwritten BP note -> readings to confirm)
  *   POST /v1/extract-medications  (doctor recommendations photo -> meds to confirm)
  *   POST /v1/report-issue     (problem report emailed to support; optional
+ *   GET  /v1/stats            (anonymous aggregate usage counters)
  *                              consented photo, metadata stripped, not stored)
  *
  * Privacy: images live only in memory for one request, metadata segments
@@ -189,6 +190,10 @@ app removes them. Your language choice and your consent choice are also
 remembered only on your device or in your browser.</p>
 
 <h2>What we do not do</h2>
+<p>We keep anonymous aggregate counters of completed X-Ray analyses and
+Ruthy live conversations by day, with no personal data, to understand
+usage. These counters are held in server memory and reset when the
+server restarts.</p>
 <p>An account is optional and only used to synchronise your entries
 between devices; we do not collect your name or location. Your account
 email address is held by our account provider (Supabase) for login, and
@@ -258,6 +263,45 @@ function sendAsset(res, asset, extraHeaders = {}) {
     ...extraHeaders,
   });
   res.end(asset.body);
+}
+
+
+/**
+ * Anonymous aggregate usage counters for the private Saturday report:
+ * completed X-Ray analyses and Ruthy conversations, by UTC day. No user,
+ * IP, image, message or calendar data is recorded. In memory only (free
+ * tier, no database), so counts reset on deploy/restart; `since` in the
+ * /v1/stats response says from when the current counts run, so a partial
+ * period is never presented as a full week. Days older than 90 days are
+ * pruned.
+ */
+export const USAGE_COUNTER_NAMES = [
+  'xrayAnalyses', 'ruthyLiveConversations', 'xrayLiveConversations', 'ruthyChatMessages',
+];
+export function createUsageCounters(now = () => new Date()) {
+  const startedAt = now().toISOString();
+  const byDay = new Map();
+  const emptyDay = () => Object.fromEntries(USAGE_COUNTER_NAMES.map((n) => [n, 0]));
+  return {
+    increment(name) {
+      if (!USAGE_COUNTER_NAMES.includes(name)) return;
+      const day = now().toISOString().slice(0, 10);
+      if (!byDay.has(day)) byDay.set(day, emptyDay());
+      byDay.get(day)[name] += 1;
+      const cutoff = new Date(now().getTime() - 90 * 86_400_000).toISOString().slice(0, 10);
+      for (const key of byDay.keys()) if (key < cutoff) byDay.delete(key);
+    },
+    snapshot(from, to) {
+      const totals = emptyDay();
+      const days = {};
+      for (const day of [...byDay.keys()].sort()) {
+        if (day < from || day > to) continue;
+        days[day] = { ...byDay.get(day) };
+        for (const name of USAGE_COUNTER_NAMES) totals[name] += byDay.get(day)[name];
+      }
+      return { since: startedAt, from, to, totals, byDay: days, resetsOnRestart: true };
+    },
+  };
 }
 
 /**
@@ -368,6 +412,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
   const allowRequest = createRateLimiter(config.rateLimitPerMinute);
   const allowAnalysis = createDailyAnalysisLimiter(config.dailyAnalysisLimit ?? 50);
   const allowReport = createDailyAnalysisLimiter(config.dailyReportLimit ?? 20);
+  const usage = createUsageCounters();
   const reportConfig = config.report ?? reportConfigFromEnv({});
   const sendReport = reportSender ?? ((report, photoBuffer) => sendReportEmail(reportConfig, report, photoBuffer));
   // Base64 inflates bytes by ~4/3; allow JSON envelope overhead on top.
@@ -405,6 +450,22 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
           reportConfigured: reportConfigured(reportConfig),
           educationalUseOnly: true,
         }, cors);
+        return;
+      }
+
+
+      if (path === '/v1/stats') {
+        if (req.method !== 'GET') throw new HttpError(405, 'method_not_allowed', 'Use GET for /v1/stats.');
+        const dayRe = /^\d{4}-\d{2}-\d{2}$/;
+        const today = new Date().toISOString().slice(0, 10);
+        const to = dayRe.test(url.searchParams.get('to') || '') ? url.searchParams.get('to') : today;
+        const fromParam = url.searchParams.get('from');
+        const from = dayRe.test(fromParam || '')
+          ? fromParam
+          : new Date(Date.parse(to) - 6 * 86_400_000).toISOString().slice(0, 10);
+        if (from > to) throw new HttpError(400, 'invalid_request', 'from must not be after to.');
+        status = 200;
+        sendJson(res, 200, usage.snapshot(from, to), cors);
         return;
       }
 
@@ -554,6 +615,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
         if (!tokenName) {
           throw new HttpError(502, 'gemini_token_failed', 'Could not start a live conversation. Please try again later.');
         }
+        usage.increment(rawBody.mode === 'xray' ? 'xrayLiveConversations' : 'ruthyLiveConversations');
         status = 200;
         sendJson(res, 200, { token: tokenName, model: liveModel, instruction }, cors);
         return;
@@ -597,6 +659,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
             time: /^\d{2}:\d{2}$/.test(a.time || '') ? a.time : '',
           } };
         });
+        usage.increment('ruthyChatMessages');
         status = 200; sendJson(res, 200, result, cors); return;
       }
       const body = validateClientRequest(rawBody, isDetect ? 'detect' : isGlucose ? 'glucose' : isBloodPressure ? 'blood_pressure' : isMedications ? 'medications' : 'describe');
@@ -650,6 +713,7 @@ export function createServer({ config = configFromEnv(), provider, reportSender,
             imageBuffer,
             mimeType: body.mimeType,
           }, (raw) => validateDescription(raw, body.scanType, body.language));
+        if (isDescribe) usage.increment('xrayAnalyses');
         status = 200;
         sendJson(res, 200, result, cors);
       }
